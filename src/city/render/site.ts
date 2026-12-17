@@ -356,17 +356,19 @@ export function drawCitySite(ctx: CanvasRenderingContext2D, frame: SiteFrame): v
 
   /* 吊住的方團團或飛行中的方團團 / the hanging block or the falling one */
   const isCollapsing = tower.phase === 'collapsing';
-  const hookY = isCollapsing ? planeY - size / 2 : hangCenterY - size / 2;
+  const bobY = tower.phase === 'ready' ? tower.craneBobY : 0;
+  const hookY = isCollapsing ? planeY - size / 2 : hangCenterY + bobY - size / 2;
   drawCrane(ctx, frame, hookY, planeY, size);
 
   if (tower.phase === 'ready' && !isCollapsing) {
-    drawCharacter(ctx, art, tower.nextCharacter, tower.cranePosition, hangCenterY, size, 0);
+    drawCharacter(ctx, art, tower.nextCharacter, tower.cranePosition, hangCenterY + bobY, size, 0);
   } else if (tower.phase === 'falling' && tower.release !== null) {
     const release = tower.release;
-    const gap = CITY_SITE.craneGap + size / 2;
+    const startY = hangCenterY + release.bobY;
+    const gap = CITY_SITE.craneGap - release.bobY;
     const position = flightAt(
       release.x0,
-      hangCenterY,
+      startY,
       release.vx,
       gap,
       config.block.fallMs,

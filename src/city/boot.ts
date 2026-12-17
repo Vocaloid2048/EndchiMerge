@@ -1,10 +1,12 @@
 /**
- * 團團方城市入口：載入配置與品牌、建立棋盤與工地、接上音樂、返回閘門與本機存檔。
- * Endchi City boot: loads config and branding, builds the board and site, and wires music, the back gate and local persistence.
+ * 團團方城市入口：載入配置與品牌、建立棋盤與工地、接上音樂、設定彈窗、返回閘門與本機存檔。
+ * Endchi City boot: loads config and branding, builds the board and site, and wires music, the
+ * settings popup, the back gate and local persistence.
  */
 
 import { loadBranding, loadCityConfig } from '../core/configLoader';
-import { i18nAriaLabel, t } from '../i18n';
+import type { PreferencesStore } from '../game/preferences';
+import { i18n, i18nAriaLabel, t } from '../i18n';
 import { attachBackToMenu } from '../ui/backToMenu';
 import { createConfirmDialog, type ConfirmDialog } from '../ui/confirmDialog';
 import { el } from '../ui/dom';
@@ -14,6 +16,7 @@ import { createNotice } from '../ui/notice';
 import { cellGroup, ringMultiplier } from './core/cells';
 import { City, type CityBuildingRecord } from './core/city';
 import type { CityConfig } from './core/config';
+import { motionForMode, type CraneMotion } from './core/mode';
 import { createCityPersistence, type CityPrefs } from './core/store';
 import { TowerSession } from './core/tower';
 import { CITY_SITE } from './design';
@@ -22,17 +25,18 @@ import { drawCitySite, type SiteFlash, type SiteMiss, type SiteWobble } from './
 import { createBoardScreen } from './ui/boardScreen';
 import { createBuildScreen, type BuildScreen } from './ui/buildScreen';
 import { createCityResult } from './ui/result';
+import { createCitySettings } from './ui/settings';
 import { createCityStage } from './ui/stage';
 
 export interface CityBootOptions {
   readonly host: HTMLElement;
-  readonly musicMuted: boolean;
-  readonly onMusicMutedChange: (muted: boolean) => void;
+  readonly preferences: PreferencesStore;
 }
 
 interface ActiveBuild {
   readonly tower: TowerSession;
   readonly screen: BuildScreen;
+  refresh(): void;
   dispose(): void;
 }
 
@@ -41,9 +45,12 @@ interface ActiveBuild {
  * Boots the city game into the host; the back button reloads the menu.
  */
 export async function bootCity(options: CityBootOptions): Promise<void> {
+  const { preferences } = options;
   const [config, branding] = await Promise.all([loadCityConfig(), loadBranding()]);
 
-  document.title = `${t('game.citybloxx.name')} · ${branding.gameName}`;
+  i18n.setLocale(preferences.locale);
+  const titleFor = (): string => `${t('game.citybloxx.name')} · ${branding.gameName}`;
+  document.title = titleFor();
 
   const stage = createCityStage(options.host);
   const persistence = createCityPersistence({ defaultAimPreview: config.projectile.aimPreview });
@@ -62,28 +69,58 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
 
   const art = await loadCityArt(config.roster);
 
-  /* 全域音樂鍵：棋盤與工地共用同一顆與同一個播放器。 */
-  /* Global music toggle: the board and the site share one button and one player. */
+  /* 全域音樂鍵：棋盤與工地共用同一顆與同一個播放器，靜音偏好沿用共用設定。 */
+  /* Global music toggle: the board and the site share one button and one player, with the shared mute preference. */
   const musicButton = el('button', 'city-iconbtn city-music');
   musicButton.type = 'button';
   i18nAriaLabel(musicButton, 'chrome.music');
   musicButton.append(createAssetIcon('music'));
-  createMusicToggle({
+  const musicToggle = createMusicToggle({
     button: musicButton,
     src: `${import.meta.env.BASE_URL}assets/music/take-a-walk.mp3`,
-    muted: options.musicMuted,
-    onMutedChange: options.onMusicMutedChange,
+    muted: preferences.musicMuted,
+    onMutedChange: preferences.setMusicMuted,
   });
 
   const noticeWrap = el('footer', 'city-notice');
   noticeWrap.append(createNotice({ zh: branding.noticeZh, en: branding.notice }));
 
-  const board = createBoardScreen({ config, city, onBuild: (typeId, x, y): void => startBuild(typeId, x, y) });
+  let active: ActiveBuild | null = null;
+
+  const settings = createCitySettings({
+    host: stage.stage,
+    getPrefs: (): CityPrefs => prefs,
+    getLocale: () => preferences.locale,
+    onAimPreviewChange: (on): void => {
+      prefs = { ...prefs, aimPreview: on };
+      persistence.savePrefs(prefs);
+    },
+    onModeChange: (mode): void => {
+      prefs = { ...prefs, gameMode: mode };
+      persistence.savePrefs(prefs);
+    },
+    onMotionChange: (motion): void => {
+      prefs = { ...prefs, motion };
+      persistence.savePrefs(prefs);
+      if (active !== null && active.tower.mode === 'new') active.tower.setMotion(motion);
+    },
+    onLocaleChange: (locale): void => {
+      preferences.setLocale(locale);
+    },
+  });
+
+  const board = createBoardScreen({
+    config,
+    city,
+    layout: stage.layout,
+    onBuild: (typeId, x, y): void => startBuild(typeId, x, y),
+    onOpenSettings: (): void => settings.open(),
+  });
   const result = createCityResult();
 
   stage.stage.append(board.root, noticeWrap, result.root, musicButton);
+  stage.onLayoutChange((layout): void => board.setLayout(layout));
 
-  let active: ActiveBuild | null = null;
   let rafId = 0;
 
   const devState: { readonly city: City; tower: TowerSession | null; readonly prefs: CityPrefs } = {
@@ -132,20 +169,34 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     result.hide();
 
     const towerConfig = effectiveConfig();
+    const mode = prefs.gameMode;
     const tower = new TowerSession({
       config: towerConfig,
       buildingType: type,
       group: cellGroup(x, y, config.roster),
       ringMultiplier: ringMultiplier(x, y, config.board.size, config.ring),
+      mode,
+      motion: motionForMode(mode, prefs.motion),
     });
     const screen = createBuildScreen({
       config: towerConfig,
       type,
-      aimPreview: prefs.aimPreview,
-      onAimPreviewChange: (value): void => {
-        prefs = { aimPreview: value };
-        persistence.savePrefs(prefs);
+      showSkills: mode === 'new',
+      onOpenSettings: (): void => settings.open(),
+      onUseSkill: (skill): void => {
+        tower.useSkill(skill);
       },
+      ...(mode === 'new'
+        ? {
+            onMotionToggle: (): void => {
+              const next: CraneMotion = tower.motion === 'pendulum' ? 'slide' : 'pendulum';
+              if (!tower.setMotion(next)) return;
+              prefs = { ...prefs, motion: next };
+              persistence.savePrefs(prefs);
+              settings.refresh();
+            },
+          }
+        : {}),
     });
 
     board.root.hidden = true;
@@ -164,6 +215,13 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     const session: ActiveBuild = {
       tower,
       screen,
+      refresh(): void {
+        quitDialog?.dispose();
+        finishDialog?.dispose();
+        quitDialog = null;
+        finishDialog = null;
+        screen.update(tower);
+      },
       dispose(): void {
         stopRaf();
         quitDialog?.dispose();
@@ -299,18 +357,20 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
       const dt = Math.min(Math.max(now - lastTime, 0), 50);
       lastTime = now;
 
-      tower.step(dt);
-      if (wobble !== null) {
-        wobble.ageMs += dt;
-        if (wobble.ageMs >= towerConfig.lean.wobbleMs) wobble = null;
-      }
-      if (flash !== null) {
-        flash.ageMs += dt;
-        if (flash.ageMs >= 800) flash = null;
-      }
-      if (miss !== null) {
-        miss.ageMs += dt;
-        if (miss.ageMs >= miss.durationMs) miss = null;
+      if (!settings.visible) {
+        tower.step(dt);
+        if (wobble !== null) {
+          wobble.ageMs += dt;
+          if (wobble.ageMs >= towerConfig.lean.wobbleMs) wobble = null;
+        }
+        if (flash !== null) {
+          flash.ageMs += dt;
+          if (flash.ageMs >= 800) flash = null;
+        }
+        if (miss !== null) {
+          miss.ageMs += dt;
+          if (miss.ageMs >= miss.durationMs) miss = null;
+        }
       }
 
       const target = Math.max(
@@ -330,7 +390,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
         tower,
         art,
         reducedMotion,
-        aimPreview: screen.aimPreview,
+        aimPreview: prefs.aimPreview,
         cameraY: camera,
         wobble,
         flash,
@@ -342,4 +402,26 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     screen.canvas.focus({ preventScroll: true });
     rafId = requestAnimationFrame(frame);
   }
+
+  /*
+   * 語系切換：`applyTo()` 重寫所有靜態文字，動態文字由各畫面重畫，對話框重新建立以換語系。
+   * Locale change: `applyTo()` rewrites static copy, dynamic text is refreshed per screen, and dialogs rebuild for the new locale.
+   */
+  const unsubscribeI18n = i18n.subscribe((): void => {
+    i18n.applyTo(stage.stage);
+    i18n.setDocumentLang();
+    document.title = titleFor();
+    board.update();
+    active?.refresh();
+    settings.refresh();
+  });
+
+  /* 共用偏好：語系寫入 `i18n`，音樂靜音同步按鈕；設定彈窗只改偏好，不直接碰 i18n。 */
+  /* Shared preferences: locale goes to `i18n`, mute syncs the button; the settings popup writes preferences only. */
+  const unsubscribePreferences = preferences.subscribe((): void => {
+    if (i18n.locale !== preferences.locale) i18n.setLocale(preferences.locale);
+    musicToggle.setMuted(preferences.musicMuted);
+  });
+  void unsubscribeI18n;
+  void unsubscribePreferences;
 }

@@ -5,6 +5,14 @@
 
 import { STORAGE_PREFIX } from '../../core/constants';
 import type { CitySnapshot } from './city';
+import {
+  DEFAULT_CITY_GAME_MODE,
+  DEFAULT_CRANE_MOTION,
+  isCityGameMode,
+  isCraneMotion,
+  type CityGameMode,
+  type CraneMotion,
+} from './mode';
 
 export const CITY_STATE_KEY = `${STORAGE_PREFIX}:citybloxx:city`;
 export const CITY_PREFS_KEY = `${STORAGE_PREFIX}:citybloxx:prefs`;
@@ -18,6 +26,8 @@ export interface CityStorageBackend {
 
 export interface CityPrefs {
   readonly aimPreview: boolean;
+  readonly gameMode: CityGameMode;
+  readonly motion: CraneMotion;
 }
 
 export interface CityStoreOptions {
@@ -102,14 +112,35 @@ export function createCityPersistence(options: CityStoreOptions = {}): CityPersi
 
     loadPrefs(): CityPrefs {
       const parsed = parseJson(readText(backend, prefsKey));
-      if (parsed === null) return { aimPreview: defaultAimPreview };
-      const value = (parsed as Record<string, unknown>)['aimPreview'];
-      return { aimPreview: typeof value === 'boolean' ? value : defaultAimPreview };
+      const defaults: CityPrefs = {
+        aimPreview: defaultAimPreview,
+        gameMode: DEFAULT_CITY_GAME_MODE,
+        motion: DEFAULT_CRANE_MOTION,
+      };
+      if (parsed === null) return defaults;
+
+      const record = parsed as Record<string, unknown>;
+      const aimPreview = record['aimPreview'];
+      const gameMode = record['gameMode'];
+      const motion = record['motion'];
+
+      return {
+        aimPreview: typeof aimPreview === 'boolean' ? aimPreview : defaults.aimPreview,
+        gameMode: isCityGameMode(gameMode) ? gameMode : defaults.gameMode,
+        motion: isCraneMotion(motion) ? motion : defaults.motion,
+      };
     },
 
     savePrefs(prefs: CityPrefs): void {
       try {
-        backend.setItem(prefsKey, JSON.stringify({ aimPreview: prefs.aimPreview }));
+        backend.setItem(
+          prefsKey,
+          JSON.stringify({
+            aimPreview: prefs.aimPreview,
+            gameMode: prefs.gameMode,
+            motion: prefs.motion,
+          }),
+        );
       } catch {
         /* 同上：失敗不拋錯。 */
       }

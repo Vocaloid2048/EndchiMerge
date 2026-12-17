@@ -12,8 +12,8 @@ const { landing, lean: leanCfg, accuracy } = DEFAULT_CITY_CONFIG;
 describe('classifyLanding', () => {
   it('classifies at the exact boundaries, inclusive of the better tier', () => {
     expect(classifyLanding(0, landing)).toBe('perfect');
-    expect(classifyLanding(11, landing)).toBe('perfect');
-    expect(classifyLanding(11.001, landing)).toBe('good');
+    expect(classifyLanding(22, landing)).toBe('perfect');
+    expect(classifyLanding(22.001, landing)).toBe('good');
     expect(classifyLanding(52, landing)).toBe('good');
     expect(classifyLanding(-52, landing)).toBe('good');
     expect(classifyLanding(52.001, landing)).toBe('crooked');
@@ -30,10 +30,10 @@ describe('classifyLanding', () => {
 
 describe('accuracyFor', () => {
   it('gives full marks for PERFECT and interpolates GOOD and CROOKED', () => {
-    expect(accuracyFor('perfect', 11, landing, accuracy)).toBe(1);
-    expect(accuracyFor('good', 11, landing, accuracy)).toBeCloseTo(0.9, 10);
+    expect(accuracyFor('perfect', 22, landing, accuracy)).toBe(1);
+    expect(accuracyFor('good', 22, landing, accuracy)).toBeCloseTo(0.9, 10);
     expect(accuracyFor('good', 52, landing, accuracy)).toBeCloseTo(0.7, 10);
-    expect(accuracyFor('good', 31.5, landing, accuracy)).toBeCloseTo(0.8, 10);
+    expect(accuracyFor('good', 37, landing, accuracy)).toBeCloseTo(0.8, 10);
     expect(accuracyFor('crooked', 52, landing, accuracy)).toBeCloseTo(0.7, 10);
     expect(accuracyFor('crooked', 80, landing, accuracy)).toBeCloseTo(0.4, 10);
     expect(accuracyFor('miss', 100, landing, accuracy)).toBe(0);

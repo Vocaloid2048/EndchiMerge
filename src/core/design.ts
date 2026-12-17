@@ -37,13 +37,10 @@ export const LAYOUT_RECTS = {
   /** ⑤ SKILL LIST 面板（`1408:2694`）。 */
   skill: { x: 64, y: 375, width: 435, height: 641 },
   /**
-   * 返回選單（`1408:2092`）：與 SCORE 面板共用左上角，設計稿的 z-order 把它壓在面板之下而看不見。
-   * 現在改為畫在面板之上（見 `ui/layout.ts`），座標本身照設計稿不變。
-   * Back to the menu (`1408:2092`): it shares the SCORE panel's top-left corner and the mock's
-   * z-order buries it under the panel. It is now drawn above the panel (see `ui/layout.ts`); the
-   * rectangle itself stays exactly as designed.
+   * 返回選單（`1408:2092`）：沿用左上角但改為 96×96，與音樂鍵同一個圓形膠囊大小，畫在 SCORE 面板之上。
+   * Back to the menu (`1408:2092`): same top-left spot at 96×96, matching the music toggle's circular pill, drawn above the SCORE panel.
    */
-  back: { x: 64, y: 64, width: 128, height: 128 },
+  back: { x: 64, y: 64, width: 96, height: 96 },
   /** ⑥ 容器（`1408:2110`，含透視偏移的完整包圍盒）。 */
   container: { x: 627, y: 140, width: 667, height: 845 },
   /** ③ NEXT 卡（`1408:2236`）。 */

@@ -43,7 +43,7 @@ describe('TowerSession basics', () => {
     expect(seen.size).toBe(4);
     expect(tower.nextCharacter).toBe(tower.floors[0]!.character);
     expect(tower.periodMs).toBe(firstPeriod);
-    expect(DEFAULT_CITY_CONFIG.crane.periodMs).toBe(2400);
+    expect(DEFAULT_CITY_CONFIG.crane.periodMs).toBe(3200);
   });
 
   it('spends three chances on misses and fails on the third', () => {
@@ -173,7 +173,7 @@ describe('TowerSession skills', () => {
     placePerfect(tower, 2);
     dropAt(tower, 60);
     dropAt(tower, 30);
-    dropAt(tower, 20);
+    dropAt(tower, 25);
     expect(tower.floorCount).toBe(5);
     expect(tower.skillPoints).toBe(1);
     expect(tower.lean).toBeGreaterThan(0.4);
@@ -193,5 +193,47 @@ describe('TowerSession skills', () => {
     expect(tower.lean).toBe(0);
     expect(tower.skillPoints).toBe(0);
     expect(tower.canUseSkill('fix')).toBe(false);
+  });
+});
+
+describe('TowerSession modes', () => {
+  it('gives traditional mode no skill points or skills and locks the pendulum', () => {
+    const tower = makeTower({ mode: 'traditional', motion: 'slide' });
+    expect(tower.mode).toBe('traditional');
+    expect(tower.skillsEnabled).toBe(false);
+    expect(tower.motion).toBe('pendulum');
+    expect(tower.setMotion('slide')).toBe(false);
+
+    placePerfect(tower, 5);
+    expect(tower.skillPoints).toBe(0);
+    expect(tower.canUseSkill('immune')).toBe(false);
+    expect(tower.useSkill('immune')).toBe(false);
+    expect(tower.phase).toBe('ready');
+  });
+
+  it('lets new mode switch freely between pendulum and side-to-side only while ready', () => {
+    const tower = makeTower({ mode: 'new', motion: 'pendulum' });
+    expect(tower.motion).toBe('pendulum');
+    expect(tower.setMotion('pendulum')).toBe(false);
+
+    tower.step(123);
+    expect(tower.swingPhase).toBeGreaterThan(0);
+    expect(tower.setMotion('slide')).toBe(true);
+    expect(tower.motion).toBe('slide');
+    expect(tower.swingPhase).toBe(0);
+
+    expect(tower.drop()).toBe(true);
+    expect(tower.setMotion('pendulum')).toBe(false);
+    tower.step(tower.config.block.fallMs);
+    expect(tower.setMotion('pendulum')).toBe(true);
+    expect(tower.motion).toBe('pendulum');
+  });
+
+  it('keeps pendulum landings and skills working in new mode', () => {
+    const tower = makeTower({ mode: 'new', motion: 'pendulum' });
+    placePerfect(tower, 5);
+    expect(tower.skillPoints).toBe(1);
+    expect(tower.useSkill('chance')).toBe(true);
+    expect(tower.chanceCap).toBe(4);
   });
 });

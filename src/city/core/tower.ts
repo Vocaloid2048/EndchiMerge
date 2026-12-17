@@ -4,7 +4,13 @@
  */
 
 import { DEFAULT_CITY_CONFIG, type CityBuildingType, type CityConfig } from './config';
-import { advancePhase, craneVx, craneX } from './crane';
+import { advancePhase, cranePose } from './crane';
+import {
+  DEFAULT_CRANE_MOTION,
+  motionForMode,
+  type CityGameMode,
+  type CraneMotion,
+} from './mode';
 import { landingX } from './projectile';
 import { accuracyFor, classifyLanding, isCollapsed, landedX, settleLean, type LandingVerdict } from './landing';
 import { buildingPopulation } from './score';
@@ -28,6 +34,7 @@ export interface TowerFloor {
 export interface TowerRelease {
   readonly x0: number;
   readonly vx: number;
+  readonly bobY: number;
   readonly topX: number;
   readonly character: string;
 }
@@ -61,6 +68,11 @@ export interface TowerSessionOptions {
   readonly buildingType: CityBuildingType;
   readonly group: readonly string[];
   readonly ringMultiplier: number;
+  /** 預設新模式：有技能，吊臂預設鐘擺。Traditional has no skills and a fixed pendulum. */
+  readonly mode?: CityGameMode;
+  /** 新模式的吊臂運動；傳統模式忽略此值，一律鐘擺。 */
+  /** New-mode crane motion; traditional ignores it and always uses the pendulum. */
+  readonly motion?: CraneMotion;
   readonly onEvent?: TowerEventListener;
 }
 
@@ -78,6 +90,7 @@ interface TowerState {
   skillPoints: number;
   lean: number;
   swingPhase: number;
+  motion: CraneMotion;
   release: TowerRelease | null;
   flightElapsedMs: number;
   collapseElapsedMs: number;
@@ -86,7 +99,7 @@ interface TowerState {
   immuneRemainingMs: number;
 }
 
-function initialState(config: CityConfig): TowerState {
+function initialState(config: CityConfig, motion: CraneMotion): TowerState {
   return {
     phase: 'ready',
     floors: [],
@@ -97,6 +110,7 @@ function initialState(config: CityConfig): TowerState {
     skillPoints: 0,
     lean: 0,
     swingPhase: 0,
+    motion,
     release: null,
     flightElapsedMs: 0,
     collapseElapsedMs: 0,
@@ -117,6 +131,7 @@ function clampLean(lean: number): number {
 export class TowerSession {
   readonly config: CityConfig;
   readonly buildingType: CityBuildingType;
+  readonly mode: CityGameMode;
   private readonly group: readonly string[];
   private readonly ringMultiplier: number;
   private readonly listeners = new Set<TowerEventListener>();
@@ -125,9 +140,13 @@ export class TowerSession {
   constructor(options: TowerSessionOptions) {
     this.config = options.config ?? DEFAULT_CITY_CONFIG;
     this.buildingType = options.buildingType;
+    this.mode = options.mode ?? 'new';
     this.group = options.group;
     this.ringMultiplier = options.ringMultiplier;
-    this.state = initialState(this.config);
+    this.state = initialState(
+      this.config,
+      motionForMode(this.mode, options.motion ?? DEFAULT_CRANE_MOTION),
+    );
     if (options.onEvent !== undefined) this.listeners.add(options.onEvent);
   }
 
@@ -174,6 +193,16 @@ export class TowerSession {
 
   get skillPoints(): number {
     return this.state.skillPoints;
+  }
+
+  /** 傳統模式沒有技能點與技能可用。 */
+  /** Traditional mode has no skill points and no usable skills. */
+  get skillsEnabled(): boolean {
+    return this.mode === 'new';
+  }
+
+  get motion(): CraneMotion {
+    return this.state.motion;
   }
 
   get lean(): number {
@@ -237,17 +266,27 @@ export class TowerSession {
   }
 
   get cranePosition(): number {
-    return craneX(this.state.swingPhase, this.config.crane);
+    return this.cranePose().x;
   }
 
   get craneVelocity(): number {
-    return craneVx(this.state.swingPhase, this.config.crane.periodMs, this.config.crane);
+    return this.cranePose().vx;
+  }
+
+  /** 目前吊塊相對中性高度的垂直偏移（負值＝抬高）；左右移動恆為 0。 */
+  /** Current vertical offset of the hanging block from neutral (negative lifts); 0 while sliding. */
+  get craneBobY(): number {
+    return this.cranePose().bobY;
   }
 
   /** 此刻放手的拋物線落點。 */
   /** Projected landing point were the block released now. */
   get aimLandingX(): number {
     return landingX(this.cranePosition, this.craneVelocity, this.config.block.fallMs);
+  }
+
+  private cranePose(): { readonly x: number; readonly vx: number; readonly bobY: number } {
+    return cranePose(this.state.swingPhase, this.config.crane.periodMs, this.config.crane, this.state.motion);
   }
 
   get nextCharacter(): string {
@@ -295,9 +334,11 @@ export class TowerSession {
     if (this.state.phase !== 'ready') return false;
 
     const state = this.state;
+    const pose = this.cranePose();
     state.release = {
-      x0: craneX(state.swingPhase, this.config.crane),
-      vx: craneVx(state.swingPhase, this.config.crane.periodMs, this.config.crane),
+      x0: pose.x,
+      vx: pose.vx,
+      bobY: pose.bobY,
       topX: this.topX,
       character: this.nextCharacter,
     };
@@ -342,9 +383,21 @@ export class TowerSession {
     }
   }
 
+  /**
+   * 切換吊臂運動：只限新模式、`ready` 狀態且真的換了；切換後相位歸零回中線。
+   * Switches crane motion: new mode only, only while `ready`, and only to a different one; the phase resets to centre.
+   */
+  setMotion(motion: CraneMotion): boolean {
+    const state = this.state;
+    if (this.mode !== 'new' || state.phase !== 'ready' || motion === state.motion) return false;
+    state.motion = motion;
+    state.swingPhase = 0;
+    return true;
+  }
+
   canUseSkill(skill: TowerSkillId): boolean {
     const state = this.state;
-    if (state.phase !== 'ready' || state.skillPoints <= 0) return false;
+    if (!this.skillsEnabled || state.phase !== 'ready' || state.skillPoints <= 0) return false;
     switch (skill) {
       case 'immune':
         return true;
@@ -477,7 +530,7 @@ export class TowerSession {
     state.lean = this.isImmune ? clampLean(settled) : settled;
 
     const floorsPlaced = state.floors.length;
-    if (floorsPlaced % this.config.skills.rewardEveryFloors === 0) state.skillPoints += 1;
+    if (this.skillsEnabled && floorsPlaced % this.config.skills.rewardEveryFloors === 0) state.skillPoints += 1;
 
     this.emit({
       type: 'placed',

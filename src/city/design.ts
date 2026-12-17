@@ -1,13 +1,19 @@
 /**
- * 城市畫面的直向設計幾何：1080×1920 舞台上的棋盤、工地與 HUD 常數。
- * Portrait design geometry for the city screen: board, site and HUD constants on a 1080×1920 stage.
+ * 城市畫面幾何：手機直向（1080×1920）與 PC 橫向（1920×1080）兩套舞台，以及工地場景常數。
+ * City screen geometry: a portrait 1080×1920 stage and a desktop 1920×1080 stage, plus site constants.
  */
 
 export const CITY_STAGE_WIDTH = 1080;
 export const CITY_STAGE_HEIGHT = 1920;
+export const CITY_DESKTOP_WIDTH = 1920;
+export const CITY_DESKTOP_HEIGHT = 1080;
 
-/** 棋盤與 HUD 的版面矩形。 */
-/** Layout rectangles for the board and HUD. */
+/** 手機直向用 `portrait`，寬螢幕（PC／平板橫向）用 `desktop` 的獨立排版。 */
+/** Portrait phones use `portrait`; wide screens (PC / landscape tablets) use the separate `desktop` layout. */
+export type CityLayout = 'portrait' | 'desktop';
+
+/** 棋盤與 HUD 的直向版面矩形。 */
+/** Portrait layout rectangles for the board and HUD. */
 export const CITY_BOARD_RECTS = {
   back: { x: 44, y: 44, width: 96, height: 96 },
   music: { x: 940, y: 44, width: 96, height: 96 },
@@ -15,6 +21,30 @@ export const CITY_BOARD_RECTS = {
   board: { x: 44, y: 380, width: 992, height: 992 },
   card: { x: 44, y: 1400, width: 992, height: 400 },
 } as const;
+
+export interface CityBoardLayout {
+  readonly top: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  readonly stats: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  readonly board: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  readonly card: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+}
+
+/** 兩套舞台的棋盤版面：PC 把棋盤放左側、統計與格卡放右側，尺寸以設計像素放大。 */
+/** Board layouts for both stages: desktop puts the grid on the left with stats and the cell card on the right. */
+export const CITY_BOARD_LAYOUTS: Readonly<Record<CityLayout, CityBoardLayout>> = {
+  portrait: {
+    top: { x: 44, y: 44, width: 992, height: 96 },
+    stats: CITY_BOARD_RECTS.stats,
+    board: CITY_BOARD_RECTS.board,
+    card: CITY_BOARD_RECTS.card,
+  },
+  desktop: {
+    top: { x: 64, y: 48, width: 1792, height: 96 },
+    stats: { x: 1040, y: 140, width: 816, height: 184 },
+    board: { x: 80, y: 140, width: 880, height: 880 },
+    card: { x: 1040, y: 352, width: 816, height: 668 },
+  },
+};
 
 /** 工地場景的固定幾何（設計像素）。 */
 /** Fixed geometry of the construction site (design pixels). */

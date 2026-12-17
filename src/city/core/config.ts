@@ -131,10 +131,10 @@ export const CITY_FLOOR_EXPONENT_MAX = 0.7;
 
 const DEFAULT_BOARD: CityBoardConfig = { size: 16 };
 const DEFAULT_RING: CityRingConfig = { multipliers: [4.0, 3.0, 2.0, 1.0], floor: 1.0 };
-const DEFAULT_CRANE: CityCraneConfig = { centerX: 540, range: 280, periodMs: 2400 };
+const DEFAULT_CRANE: CityCraneConfig = { centerX: 540, range: 280, periodMs: 3200 };
 const DEFAULT_BLOCK: CityBlockConfig = { artSize: 132, coreRatio: 0.8, coreRadius: 18, fallMs: 180 };
 const DEFAULT_PROJECTILE: CityProjectileConfig = { aimPreview: false };
-const DEFAULT_LANDING: CityLandingConfig = { perfectTol: 11, goodTol: 52, crookedTol: 80 };
+const DEFAULT_LANDING: CityLandingConfig = { perfectTol: 22, goodTol: 52, crookedTol: 80 };
 const DEFAULT_LEAN: CityLeanConfig = {
   maxTiltDeg: 12,
   goodGain: 0.22,

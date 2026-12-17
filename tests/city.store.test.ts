@@ -70,28 +70,34 @@ describe('createCityPersistence', () => {
   it('defaults and validates the aim-preview preference', () => {
     const storage = new FakeStorage();
     const persistence = createCityPersistence({ storage, defaultAimPreview: false });
-    expect(persistence.loadPrefs()).toEqual({ aimPreview: false });
+    expect(persistence.loadPrefs()).toEqual({ aimPreview: false, gameMode: 'new', motion: 'pendulum' });
 
-    persistence.savePrefs({ aimPreview: true });
-    expect(createCityPersistence({ storage }).loadPrefs()).toEqual({ aimPreview: true });
+    persistence.savePrefs({ aimPreview: true, gameMode: 'traditional', motion: 'slide' });
+    expect(createCityPersistence({ storage }).loadPrefs()).toEqual({
+      aimPreview: true,
+      gameMode: 'traditional',
+      motion: 'slide',
+    });
 
-    storage.seed(CITY_PREFS_KEY, '{"aimPreview":"yes"}');
-    expect(persistence.loadPrefs()).toEqual({ aimPreview: false });
+    storage.seed(CITY_PREFS_KEY, '{"aimPreview":"yes","gameMode":"x","motion":7}');
+    expect(persistence.loadPrefs()).toEqual({ aimPreview: false, gameMode: 'new', motion: 'pendulum' });
     storage.seed(CITY_PREFS_KEY, 'broken');
-    expect(persistence.loadPrefs()).toEqual({ aimPreview: false });
+    expect(persistence.loadPrefs()).toEqual({ aimPreview: false, gameMode: 'new', motion: 'pendulum' });
   });
 
   it('swallows write failures and keeps working in memory-only mode', () => {
     const storage = new FakeStorage();
     storage.failOnWrite = true;
     const persistence = createCityPersistence({ storage });
-    expect(() => persistence.savePrefs({ aimPreview: true })).not.toThrow();
+    expect(() =>
+      persistence.savePrefs({ aimPreview: true, gameMode: 'new', motion: 'slide' }),
+    ).not.toThrow();
     expect(() => persistence.saveCity(new City().toSnapshot())).not.toThrow();
-    expect(persistence.loadPrefs()).toEqual({ aimPreview: false });
+    expect(persistence.loadPrefs()).toEqual({ aimPreview: false, gameMode: 'new', motion: 'pendulum' });
 
     const memory = createCityPersistence({ storage: null });
     expect(memory.loadCity()).toBeNull();
-    memory.savePrefs({ aimPreview: true });
-    expect(memory.loadPrefs()).toEqual({ aimPreview: true });
+    memory.savePrefs({ aimPreview: true, gameMode: 'traditional', motion: 'pendulum' });
+    expect(memory.loadPrefs()).toEqual({ aimPreview: true, gameMode: 'traditional', motion: 'pendulum' });
   });
 });

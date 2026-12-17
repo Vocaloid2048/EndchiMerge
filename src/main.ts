@@ -109,15 +109,11 @@ async function bootstrap(): Promise<void> {
   const route = parseRoute(window.location.search);
 
   /*
-   * 城市是直向玩法，手機直向照玩，不套用合成遊戲的「請橫放」閘門。
-   * The city is portrait-first and playable upright, so it skips the merge game's rotate-to-landscape gate.
+   * 城市手機直向照玩（PC 另有橫向版面），不套用合成遊戲的「請橫放」閘門。
+   * The city plays upright on phones and has its own landscape layout on PC, so it skips the merge game's rotate gate.
    */
   if (route.kind === 'game' && route.id === 'citybloxx') {
-    await bootCity({
-      host,
-      musicMuted: preferences.musicMuted,
-      onMusicMutedChange: (muted): void => preferences.setMusicMuted(muted),
-    });
+    await bootCity({ host, preferences });
 
     return;
   }

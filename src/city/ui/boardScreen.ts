@@ -8,19 +8,22 @@ import type { City } from '../core/city';
 import type { CityBuildingType, CityConfig } from '../core/config';
 import { i18nAriaLabel, i18nText, t } from '../../i18n';
 import { appendChildren, el } from '../../ui/dom';
-import { createIcon } from '../../ui/icons';
-import { CITY_BOARD_RECTS } from '../design';
+import { createAssetIcon, createIcon } from '../../ui/icons';
+import { CITY_BOARD_LAYOUTS, type CityLayout } from '../design';
 import { characterArtUrl } from '../render/assets';
 
 export interface BoardScreenOptions {
   readonly config: CityConfig;
   readonly city: City;
+  readonly layout: CityLayout;
   readonly onBuild: (typeId: string, x: number, y: number) => void;
+  readonly onOpenSettings: () => void;
 }
 
 export interface BoardScreen {
   readonly root: HTMLElement;
   readonly backButton: HTMLButtonElement;
+  setLayout(layout: CityLayout): void;
   update(): void;
 }
 
@@ -54,6 +57,12 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   i18nText(title, 'game.citybloxx.name');
   const spacer = el('span', 'city-board__spacer');
   appendChildren(top, back, title, spacer);
+
+  const settingsButton = el('button', 'city-iconbtn city-settings-btn');
+  settingsButton.type = 'button';
+  i18nAriaLabel(settingsButton, 'city.settings.title');
+  settingsButton.append(createAssetIcon('settings'));
+  settingsButton.addEventListener('click', (): void => options.onOpenSettings());
 
   const stats = el('section', 'city-card city-board__stats');
   const statsMain = el('div', 'city-board__stats-main');
@@ -102,7 +111,8 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
     const item = el('span', 'city-legend__item');
     const swatch = el('span', 'city-legend__swatch');
     swatch.style.background = type.color;
-    const name = el('span', 'city-legend__name', t(type.nameKey));
+    const name = el('span', 'city-legend__name');
+    i18nText(name, type.nameKey);
     item.dataset['type'] = type.id;
     appendChildren(item, swatch, name);
     legend.append(item);
@@ -150,11 +160,16 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   sheetBackdrop.addEventListener('click', closeSheet);
   sheetClose.addEventListener('click', closeSheet);
 
-  place(top, { x: CITY_BOARD_RECTS.back.x, y: CITY_BOARD_RECTS.back.y, width: 992, height: CITY_BOARD_RECTS.back.height });
-  place(stats, CITY_BOARD_RECTS.stats);
-  place(wrap, CITY_BOARD_RECTS.board);
-  place(card, CITY_BOARD_RECTS.card);
-  root.append(top, stats, wrap, card, toast, sheet);
+  function setLayout(layout: CityLayout): void {
+    const rects = CITY_BOARD_LAYOUTS[layout];
+    place(top, rects.top);
+    place(stats, rects.stats);
+    place(wrap, rects.board);
+    place(card, rects.card);
+  }
+  setLayout(options.layout);
+
+  root.append(top, settingsButton, stats, wrap, card, toast, sheet);
 
   let selected: { x: number; y: number } | null = null;
   let avatarKey = '';
@@ -319,5 +334,5 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
 
   update();
 
-  return { root, backButton: back, update };
+  return { root, backButton: back, setLayout, update };
 }

@@ -5,6 +5,7 @@
 
 import { DEFAULT_CITY_CONFIG, type CityBuildingType, type CityConfig } from '../src/city/core/config';
 import { cellGroup, ringMultiplier } from '../src/city/core/cells';
+import type { CityGameMode, CraneMotion } from '../src/city/core/mode';
 import { TowerSession } from '../src/city/core/tower';
 
 export interface DropAtOptions {
@@ -54,6 +55,8 @@ export function makeTower(options: {
   readonly typeId?: string;
   readonly ring?: number;
   readonly cell?: readonly [number, number];
+  readonly mode?: CityGameMode;
+  readonly motion?: CraneMotion;
 } = {}): TowerSession {
   const config = options.config ?? DEFAULT_CITY_CONFIG;
   const type = config.buildings.find((entry) => entry.id === (options.typeId ?? 'apartment')) ?? config.buildings[0]!;
@@ -63,5 +66,7 @@ export function makeTower(options: {
     buildingType: type as CityBuildingType,
     group: cellGroup(x, y, config.roster),
     ringMultiplier: options.ring ?? ringMultiplier(x, y, config.board.size, config.ring),
+    ...(options.mode === undefined ? {} : { mode: options.mode }),
+    ...(options.motion === undefined ? {} : { motion: options.motion }),
   });
 }

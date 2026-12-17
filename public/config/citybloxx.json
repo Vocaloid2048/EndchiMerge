@@ -1,10 +1,10 @@
 {
   "board": { "size": 16 },
   "ring": { "multipliers": [4.0, 3.0, 2.0, 1.0], "floor": 1.0 },
-  "crane": { "centerX": 540, "range": 280, "periodMs": 2400 },
+  "crane": { "centerX": 540, "range": 280, "periodMs": 3200 },
   "block": { "artSize": 132, "coreRatio": 0.8, "coreRadius": 18, "fallMs": 180 },
   "projectile": { "aimPreview": false },
-  "landing": { "perfectTol": 11, "goodTol": 52, "crookedTol": 80 },
+  "landing": { "perfectTol": 22, "goodTol": 52, "crookedTol": 80 },
   "lean": {
     "maxTiltDeg": 12,
     "goodGain": 0.22,

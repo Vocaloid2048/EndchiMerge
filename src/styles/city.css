@@ -620,6 +620,136 @@
   z-index: 26;
 }
 
+/* 吊臂切換：只在新模式顯示，與完工鍵同高但靠左。 */
+/* Crane toggle: new mode only, level with the finish button on the left. */
+.city-motion {
+  position: absolute;
+  left: 44px;
+  top: 158px;
+  padding: 14px 24px;
+  font-size: 24px;
+  z-index: 26;
+}
+
+/* 技能列：技能點與三顆技能鍵，位於目標資訊與吊臂橫樑之間。 */
+/* Skill bar: skill points and three skill buttons between the target info and the crane beam. */
+.city-skills {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  top: 294px;
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  height: 76px;
+  padding: 8px 14px;
+  border-radius: 24px;
+  background: rgba(12, 18, 30, 0.82);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  box-sizing: border-box;
+  z-index: 25;
+}
+
+.city-skills__points {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 86px;
+  padding-right: 12px;
+  border-right: 2px solid rgba(255, 255, 255, 0.12);
+}
+
+.city-skills__label {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+
+.city-skills__count {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.city-skills__list {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.city-skill {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 8px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-fg);
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease, filter 120ms ease;
+}
+
+.city-skill:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.city-skill:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.city-skill:focus-visible {
+  outline: 4px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.city-skill--active {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: rgba(249, 255, 81, 0.12);
+}
+
+.city-skill__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.city-skill__icon .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.city-skill__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.city-skill__meta {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
 .city-build__bottom {
   position: absolute;
   left: 36px;
@@ -698,54 +828,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.city-settings {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(4, 8, 14, 0.6);
-  z-index: 70;
-}
-
-.city-settings__card {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  width: 720px;
-  padding: 40px;
-  border-radius: 32px;
-  background: #182233;
-  border: 2px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-}
-
-.city-settings__title {
-  margin: 0;
-  text-align: center;
-  font-size: 36px;
-  font-weight: 700;
-}
-
-.city-settings__row {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  font-size: 30px;
-  cursor: pointer;
-}
-
-.city-settings__toggle {
-  width: 44px;
-  height: 44px;
-  accent-color: var(--color-accent);
-}
-
-.city-settings__close {
-  align-self: center;
-  padding: 14px 44px;
-  font-size: 26px;
-}
 
 /* ── 結算與對話框 / Result and dialogs ──────────────────────────────── */
 
@@ -847,6 +929,478 @@
   font-size: 15px;
   line-height: 1.25;
   color: rgba(215, 215, 215, 0.55);
+}
+
+/* ── 設定彈窗（沿用 settings.css 的兩欄款式）/ Settings popup (merge's two-column style) ── */
+
+.city-stage .settings {
+  z-index: 100;
+}
+
+.city-motion-list--locked {
+  opacity: 0.5;
+}
+
+.city-motion-list--locked .settings__mode {
+  cursor: not-allowed;
+}
+
+/* 直向：把 merge 的 1920 寬設定卡縮到 1080 直向舞台。 */
+/* Portrait: scale merge's 1920-wide settings card down to the 1080 portrait stage. */
+.city-stage[data-layout='portrait'] .settings__card {
+  width: 1000px;
+  max-width: 1000px;
+  max-height: 1720px;
+  padding: 38px 42px 44px;
+  gap: 22px;
+  border-radius: 30px;
+}
+
+.city-stage[data-layout='portrait'] .settings__header {
+  gap: 18px;
+}
+
+.city-stage[data-layout='portrait'] .settings__title {
+  font-size: 42px;
+}
+
+.city-stage[data-layout='portrait'] .settings__close {
+  width: 64px;
+  height: 64px;
+  font-size: 38px;
+}
+
+.city-stage[data-layout='portrait'] .settings__body {
+  padding-right: 6px;
+}
+
+.city-stage[data-layout='portrait'] .settings__category {
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 8px 26px;
+  padding: 24px 0;
+}
+
+.city-stage[data-layout='portrait'] .settings__heading {
+  font-size: 28px;
+  padding-top: 4px;
+}
+
+.city-stage[data-layout='portrait'] .settings__panel {
+  gap: 16px;
+}
+
+.city-stage[data-layout='portrait'] .settings__subtitle {
+  font-size: 24px;
+}
+
+.city-stage[data-layout='portrait'] .settings__note {
+  font-size: 20px;
+  line-height: 1.55;
+}
+
+.city-stage[data-layout='portrait'] .settings__item {
+  gap: 10px;
+}
+
+.city-stage[data-layout='portrait'] .settings__item-label {
+  font-size: 27px;
+}
+
+.city-stage[data-layout='portrait'] .settings__modes {
+  gap: 12px 14px;
+}
+
+.city-stage[data-layout='portrait'] .settings__mode {
+  padding: 16px;
+  gap: 12px;
+  border-radius: 16px;
+}
+
+.city-stage[data-layout='portrait'] .settings__mode-name {
+  font-size: 25px;
+}
+
+.city-stage[data-layout='portrait'] .settings__mode-note {
+  font-size: 19px;
+  line-height: 1.45;
+}
+
+.city-stage[data-layout='portrait'] .city-motion-option {
+  align-items: center;
+  padding: 14px 16px;
+}
+
+.city-stage[data-layout='portrait'] .settings__language-input {
+  width: 24px;
+  height: 24px;
+}
+
+.city-stage[data-layout='portrait'] .settings__languages {
+  gap: 10px 12px;
+}
+
+.city-stage[data-layout='portrait'] .settings__language {
+  font-size: 24px;
+  padding: 12px 14px;
+  gap: 10px;
+  border-radius: 14px;
+}
+
+.city-stage[data-layout='portrait'] .settings__switch-track {
+  width: 92px;
+  height: 48px;
+}
+
+.city-stage[data-layout='portrait'] .settings__switch-track::after {
+  left: 6px;
+  width: 34px;
+  height: 34px;
+}
+
+.city-stage[data-layout='portrait'] .settings__switch-input:checked + .settings__switch-track::after {
+  transform: translate(44px, -50%);
+}
+
+/* ── PC 橫向版面（1920×1080 設計舞台）/ Desktop layout on a 1920×1080 stage ── */
+
+.city-stage[data-layout='desktop'] .settings__card {
+  max-height: 1020px;
+  padding: 36px 48px 40px;
+  gap: 18px;
+}
+
+.city-stage[data-layout='desktop'] .settings__category {
+  padding: 20px 0;
+}
+
+
+.city-stage[data-layout='desktop'] .city-back {
+  left: 64px;
+  top: 48px;
+}
+
+.city-stage[data-layout='desktop'] .city-settings-btn {
+  right: 164px;
+  top: 48px;
+}
+
+.city-stage[data-layout='desktop'] .city-music {
+  right: 44px;
+  top: 48px;
+}
+
+/* 棋盤 / Board */
+
+.city-stage[data-layout='desktop'] .city-board__title {
+  font-size: 48px;
+  letter-spacing: 0.1em;
+}
+
+.city-stage[data-layout='desktop'] .city-board__stats {
+  padding: 22px 38px;
+  gap: 28px;
+  border-radius: 28px;
+}
+
+.city-stage[data-layout='desktop'] .city-card__label {
+  font-size: 28px;
+}
+
+.city-stage[data-layout='desktop'] .city-card__value {
+  font-size: 88px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__progress {
+  font-size: 30px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__buildings {
+  font-size: 26px;
+  margin-top: 12px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__wrap {
+  padding: 10px;
+  border-radius: 26px;
+}
+
+.city-stage[data-layout='desktop'] .city-cell {
+  font-size: 28px;
+  border-radius: 7px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__card {
+  padding: 34px 44px;
+  border-radius: 28px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__hint {
+  font-size: 38px;
+  margin-bottom: 22px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__legend {
+  gap: 18px 34px;
+}
+
+.city-stage[data-layout='desktop'] .city-legend__item {
+  font-size: 28px;
+  gap: 12px;
+}
+
+.city-stage[data-layout='desktop'] .city-legend__swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__cell {
+  gap: 16px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__coord,
+.city-stage[data-layout='desktop'] .city-board__ring {
+  font-size: 36px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__avatars {
+  gap: 18px;
+}
+
+.city-stage[data-layout='desktop'] .city-avatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 24px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__info {
+  font-size: 30px;
+  min-height: 42px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__actions {
+  gap: 20px;
+  margin-top: 8px;
+}
+
+.city-stage[data-layout='desktop'] .city-btn {
+  padding: 18px 44px;
+  font-size: 34px;
+}
+
+.city-stage[data-layout='desktop'] .city-chip {
+  padding: 16px 34px;
+  font-size: 30px;
+}
+
+.city-stage[data-layout='desktop'] .city-toast {
+  top: 156px;
+  padding: 16px 38px;
+  font-size: 30px;
+}
+
+/* 樓型選單 / Building sheet */
+
+.city-stage[data-layout='desktop'] .city-sheet__panel {
+  left: 50%;
+  right: auto;
+  bottom: 56px;
+  width: 760px;
+  max-height: calc(100% - 120px);
+  transform: translateX(-50%);
+  gap: 22px;
+  padding: 34px 40px 30px;
+  overflow-y: auto;
+}
+
+.city-stage[data-layout='desktop'] .city-sheet__title {
+  font-size: 40px;
+}
+
+.city-stage[data-layout='desktop'] .city-type {
+  gap: 24px;
+  padding: 20px 26px;
+  border-radius: 22px;
+}
+
+.city-stage[data-layout='desktop'] .city-type__swatch {
+  flex-basis: 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+.city-stage[data-layout='desktop'] .city-type__name {
+  font-size: 34px;
+}
+
+.city-stage[data-layout='desktop'] .city-type__meta {
+  font-size: 26px;
+}
+
+.city-stage[data-layout='desktop'] .city-sheet__close {
+  padding: 16px 48px;
+  font-size: 30px;
+}
+
+/* 工地：直向場景置中，左右兩欄 HUD / Site: portrait scene centred, HUD columns either side */
+
+.city-stage[data-layout='desktop'] .city__canvas {
+  inset: auto;
+  left: 50%;
+  top: 0;
+  width: 607.5px;
+  height: 1080px;
+  transform: translateX(-50%);
+}
+
+.city-stage[data-layout='desktop'] .city-build__target {
+  left: 64px;
+  top: 168px;
+  width: 528px;
+  height: 96px;
+  transform: none;
+  justify-content: center;
+  gap: 24px;
+  padding: 16px 24px;
+  border-radius: 28px;
+}
+
+.city-stage[data-layout='desktop'] .city-build__type,
+.city-stage[data-layout='desktop'] .city-build__floors {
+  font-size: 40px;
+}
+
+.city-stage[data-layout='desktop'] .city-build__meta {
+  left: 64px;
+  top: 282px;
+  width: 528px;
+  transform: none;
+  justify-content: center;
+  gap: 36px;
+  font-size: 30px;
+}
+
+.city-stage[data-layout='desktop'] .city-motion {
+  left: 64px;
+  top: 344px;
+  padding: 16px 30px;
+  font-size: 28px;
+}
+
+.city-stage[data-layout='desktop'] .city-skills {
+  left: 64px;
+  right: auto;
+  top: 420px;
+  width: 560px;
+  height: auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 26px;
+}
+
+.city-stage[data-layout='desktop'] .city-skills__points {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 0 0 10px;
+  border-right: none;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.12);
+}
+
+.city-stage[data-layout='desktop'] .city-skills__label {
+  font-size: 22px;
+}
+
+.city-stage[data-layout='desktop'] .city-skills__count {
+  font-size: 32px;
+}
+
+.city-stage[data-layout='desktop'] .city-skills__list {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.city-stage[data-layout='desktop'] .city-skill {
+  flex: none;
+  justify-content: flex-start;
+  gap: 12px;
+  height: 62px;
+  padding: 0 20px;
+  border-radius: 18px;
+  font-size: 26px;
+}
+
+.city-stage[data-layout='desktop'] .city-skill__icon .icon {
+  width: 32px;
+  height: 32px;
+}
+
+.city-stage[data-layout='desktop'] .city-skill__label {
+  flex: 1;
+  text-align: left;
+}
+
+.city-stage[data-layout='desktop'] .city-skill__meta {
+  font-size: 20px;
+}
+
+.city-stage[data-layout='desktop'] .city-build__bottom {
+  left: auto;
+  right: 64px;
+  top: 180px;
+  bottom: auto;
+  width: 528px;
+  height: 300px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 28px 32px;
+  border-radius: 28px;
+}
+
+.city-stage[data-layout='desktop'] .city-build__label {
+  font-size: 24px;
+}
+
+.city-stage[data-layout='desktop'] .city-pip {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.city-stage[data-layout='desktop'] .city-build__hint {
+  flex: none;
+  text-align: left;
+  font-size: 30px;
+}
+
+.city-stage[data-layout='desktop'] .city-build__pop {
+  align-items: flex-start;
+}
+
+.city-stage[data-layout='desktop'] .city-build__popvalue {
+  font-size: 72px;
+}
+
+.city-stage[data-layout='desktop'] .city-finish {
+  right: 64px;
+  top: 508px;
+  width: 528px;
+  padding: 22px 32px;
+  font-size: 38px;
+}
+
+.city-stage[data-layout='desktop'] .city-result__card {
+  width: 860px;
+}
+
+.city-stage[data-layout='desktop'] .city-notice .notice__line {
+  font-size: 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {

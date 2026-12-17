@@ -1,20 +1,27 @@
 /**
- * 工地畫面 DOM：Canvas、返回與設定鍵、目標樓層、機會燈、人口、完工鍵與設定面板。
- * Construction screen DOM: canvas, back and settings buttons, target floors, chance pips, population, finish button and settings panel.
+ * 工地畫面 DOM：Canvas、返回與設定鍵、目標樓層、吊臂切換、技能列、機會燈、人口與完工鍵。
+ * Construction screen DOM: canvas, back and settings buttons, target floors, crane toggle, skill bar,
+ * chance pips, population and finish button.
  */
 
 import type { CityBuildingType, CityConfig } from '../core/config';
-import type { TowerSession } from '../core/tower';
-import { i18nAriaLabel, i18nText, t } from '../../i18n';
+import type { TowerSession, TowerSkillId } from '../core/tower';
+import { i18nAriaLabel, i18nText, t, type MessageKey } from '../../i18n';
 import { appendChildren, el } from '../../ui/dom';
-import { createAssetIcon, createIcon } from '../../ui/icons';
+import { createAssetIcon, createIcon, type IconName } from '../../ui/icons';
 import { CITY_STAGE_HEIGHT, CITY_STAGE_WIDTH } from '../design';
 
 export interface BuildScreenOptions {
   readonly config: CityConfig;
   readonly type: CityBuildingType;
-  readonly aimPreview: boolean;
-  readonly onAimPreviewChange: (aimPreview: boolean) => void;
+  /** 新模式才顯示技能列；傳統模式整個隱藏。 */
+  /** Only new mode shows the skill bar; traditional mode hides it altogether. */
+  readonly showSkills: boolean;
+  readonly onOpenSettings: () => void;
+  readonly onUseSkill: (skill: TowerSkillId) => void;
+  /** 新模式提供吊臂切換；傳統模式不傳（按鈕隱藏）。 */
+  /** New mode passes the crane toggle; traditional omits it (the button stays hidden). */
+  readonly onMotionToggle?: () => void;
 }
 
 export interface BuildScreen {
@@ -23,10 +30,25 @@ export interface BuildScreen {
   readonly backButton: HTMLButtonElement;
   readonly settingsButton: HTMLButtonElement;
   readonly finishButton: HTMLButtonElement;
-  readonly aimPreview: boolean;
+  readonly motionButton: HTMLButtonElement;
   context(): CanvasRenderingContext2D;
   update(tower: TowerSession): void;
   dispose(): void;
+}
+
+const SKILL_DEFS: readonly {
+  readonly id: TowerSkillId;
+  readonly icon: IconName;
+  readonly labelKey: MessageKey;
+}[] = [
+  { id: 'immune', icon: 'shield', labelKey: 'city.skill.immune' },
+  { id: 'fix', icon: 'align', labelKey: 'city.skill.fix' },
+  { id: 'chance', icon: 'bonus', labelKey: 'city.skill.chance' },
+];
+
+interface SkillButton {
+  readonly button: HTMLButtonElement;
+  readonly meta: HTMLSpanElement;
 }
 
 /**
@@ -61,9 +83,11 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
   settingsButton.type = 'button';
   i18nAriaLabel(settingsButton, 'city.settings.title');
   settingsButton.append(createAssetIcon('settings'));
+  settingsButton.addEventListener('click', (): void => options.onOpenSettings());
 
   const target = el('div', 'city-build__target');
-  const typeName = el('span', 'city-build__type', t(type.nameKey));
+  const typeName = el('span', 'city-build__type');
+  i18nText(typeName, type.nameKey);
   const floorValue = el('span', 'city-build__floors');
   target.append(typeName, floorValue);
 
@@ -76,6 +100,40 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
   finish.type = 'button';
   i18nText(finish, 'city.build.finish');
   finish.hidden = !type.endless;
+
+  const motionButton = el('button', 'city-btn city-btn--ghost city-motion');
+  motionButton.type = 'button';
+  motionButton.hidden = options.onMotionToggle === undefined;
+  motionButton.addEventListener('click', (): void => options.onMotionToggle?.());
+
+  const skills = el('div', 'city-skills');
+  skills.hidden = !options.showSkills;
+  const skillsPoints = el('div', 'city-skills__points');
+  const skillsLabel = el('span', 'city-skills__label');
+  i18nText(skillsLabel, 'city.build.skillPoints');
+  const skillsCount = el('strong', 'city-skills__count', '0');
+  skillsPoints.append(skillsLabel, skillsCount);
+
+  const skillsList = el('div', 'city-skills__list');
+  const skillButtons = new Map<TowerSkillId, SkillButton>();
+  for (const def of SKILL_DEFS) {
+    const button = el('button', 'city-skill');
+    button.type = 'button';
+    button.dataset['skill'] = def.id;
+    i18nAriaLabel(button, def.labelKey);
+
+    const iconWrap = el('span', 'city-skill__icon');
+    iconWrap.append(createIcon(def.icon));
+    const label = el('span', 'city-skill__label');
+    i18nText(label, def.labelKey);
+    const skillMeta = el('span', 'city-skill__meta');
+    button.append(iconWrap, label, skillMeta);
+    button.addEventListener('click', (): void => options.onUseSkill(def.id));
+
+    skillButtons.set(def.id, { button, meta: skillMeta });
+    skillsList.append(button);
+  }
+  skills.append(skillsPoints, skillsList);
 
   const bottom = el('div', 'city-build__bottom');
   const chances = el('div', 'city-build__chances');
@@ -94,42 +152,21 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
   pop.append(popLabel, popValue);
   appendChildren(bottom, chances, hint, pop);
 
-  const settings = el('div', 'city-settings');
-  settings.hidden = true;
-  const settingsCard = el('div', 'city-settings__card');
-  settingsCard.setAttribute('role', 'dialog');
-  settingsCard.setAttribute('aria-modal', 'true');
-  const settingsTitle = el('h2', 'city-settings__title');
-  i18nText(settingsTitle, 'city.settings.title');
-  const toggleRow = el('label', 'city-settings__row');
-  const aimToggle = el('input', 'city-settings__toggle');
-  aimToggle.type = 'checkbox';
-  aimToggle.checked = options.aimPreview;
-  const toggleText = el('span', 'city-settings__label');
-  i18nText(toggleText, 'city.settings.aimPreview');
-  toggleRow.append(aimToggle, toggleText);
-  const settingsClose = el('button', 'city-btn city-btn--ghost city-settings__close');
-  settingsClose.type = 'button';
-  i18nText(settingsClose, 'city.settings.close');
-  settingsCard.append(settingsTitle, toggleRow, settingsClose);
-  settings.append(settingsCard);
+  root.append(back, settingsButton, target, meta, motionButton, finish, skills, bottom);
 
-  root.append(back, settingsButton, target, meta, finish, bottom, settings);
-
-  let aimPreviewValue = options.aimPreview;
   let pipCount = -1;
-  const last = { floors: '', accuracy: '', perfect: '', population: '', hintHidden: false, finishDisabled: false, pips: '' };
-
-  aimToggle.addEventListener('change', (): void => {
-    aimPreviewValue = aimToggle.checked;
-    options.onAimPreviewChange(aimPreviewValue);
-  });
-  settingsButton.addEventListener('click', (): void => {
-    settings.hidden = !settings.hidden;
-  });
-  settingsClose.addEventListener('click', (): void => {
-    settings.hidden = true;
-  });
+  const last = {
+    floors: '',
+    accuracy: '',
+    perfect: '',
+    population: '',
+    hintHidden: false,
+    finishDisabled: false,
+    pips: '',
+    skillPoints: '',
+    skillKey: '',
+    motionKey: '',
+  };
 
   return {
     root,
@@ -137,9 +174,7 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
     backButton: back,
     settingsButton,
     finishButton: finish,
-    get aimPreview(): boolean {
-      return aimPreviewValue;
-    },
+    motionButton,
 
     context(): CanvasRenderingContext2D {
       if (context === null) throw new Error('2D canvas context is unavailable.');
@@ -199,6 +234,44 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
         for (let i = 0; i < nodes.length; i += 1) {
           const node = nodes[i];
           if (node !== undefined) node.classList.toggle('city-pip--lost', i >= tower.chancesLeft);
+        }
+      }
+
+      if (options.showSkills) {
+        const pointsText = String(tower.skillPoints);
+        if (pointsText !== last.skillPoints) {
+          last.skillPoints = pointsText;
+          skillsCount.textContent = pointsText;
+        }
+
+        const immuneSeconds = tower.isImmune ? Math.ceil(tower.immuneRemainingMs / 1000) : 0;
+        const skillKey = [
+          tower.phase,
+          tower.skillPoints,
+          tower.chancesLeft,
+          tower.chanceCap,
+          tower.floorCount,
+          immuneSeconds,
+        ].join(':');
+        if (skillKey !== last.skillKey) {
+          last.skillKey = skillKey;
+          for (const [id, entry] of skillButtons) {
+            entry.button.disabled = !tower.canUseSkill(id);
+            entry.button.classList.toggle('city-skill--active', id === 'immune' && tower.isImmune);
+            if (id === 'immune') entry.meta.textContent = immuneSeconds > 0 ? `${String(immuneSeconds)}s` : '';
+          }
+        }
+      }
+
+      if (options.onMotionToggle !== undefined) {
+        const motionText = t('city.build.motionCurrent', {
+          motion: t(tower.motion === 'slide' ? 'city.motion.slide' : 'city.motion.pendulum'),
+        });
+        const motionKey = `${motionText}:${String(tower.phase !== 'ready')}`;
+        if (motionKey !== last.motionKey) {
+          last.motionKey = motionKey;
+          motionButton.textContent = motionText;
+          motionButton.disabled = tower.phase !== 'ready';
         }
       }
     },
