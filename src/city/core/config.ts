@@ -3,6 +3,8 @@
  * City game config v2: types, built-in defaults and per-field validation, called by `core/configLoader.loadCityConfig()`.
  */
 
+import type { MessageKey } from '../../i18n/messages';
+
 export interface CityBoardConfig {
   readonly size: number;
 }
@@ -64,7 +66,7 @@ export interface CitySkillsConfig {
 
 export interface CityBuildingType {
   readonly id: string;
-  readonly nameKey: string;
+  readonly nameKey: MessageKey;
   readonly floors: number;
   readonly base: number;
   readonly unlockAt: number;
@@ -514,7 +516,7 @@ function sanitizeBuildings(raw: unknown, warn: CityConfigWarning): readonly City
     const endless = readBoolean(entry, section, 'endless', false, warn);
     const building: CityBuildingType = {
       id: readString(entry, section, 'id', '', warn),
-      nameKey: readString(entry, section, 'nameKey', '', warn),
+      nameKey: readString(entry, section, 'nameKey', '', warn) as CityBuildingType['nameKey'],
       floors: readNumber(entry, section, 'floors', endless ? 0 : 1, endless ? { min: 0, integer: true } : { min: 1, integer: true }, warn),
       base: readNumber(entry, section, 'base', 1, { min: 0.0001 }, warn),
       unlockAt: readNumber(entry, section, 'unlockAt', 0, { min: 0 }, warn),
@@ -522,7 +524,7 @@ function sanitizeBuildings(raw: unknown, warn: CityConfigWarning): readonly City
       endless,
     };
 
-    if (building.id === '' || building.nameKey === '' || ids.has(building.id)) {
+    if (building.id === '' || ids.has(building.id)) {
       warn(`${section} has an empty or duplicated id; using defaults.`);
       return fallback();
     }

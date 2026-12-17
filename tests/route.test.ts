@@ -14,6 +14,7 @@ describe('parseRoute', () => {
 
   it('opens a playable game', () => {
     expect(parseRoute('?game=merge')).toEqual({ kind: 'game', id: 'merge' });
+    expect(parseRoute('?game=citybloxx')).toEqual({ kind: 'game', id: 'citybloxx' });
   });
 
   it('accepts the query without a leading question mark', () => {
@@ -22,7 +23,6 @@ describe('parseRoute', () => {
 
   /* 未推出的遊戲沒有頁面，進去只會看到空白 —— 寧可回選單。 */
   it('keeps a planned game on the menu', () => {
-    expect(parseRoute('?game=citybloxx')).toEqual({ kind: 'menu' });
     expect(parseRoute('?game=match3')).toEqual({ kind: 'menu' });
   });
 
@@ -41,5 +41,6 @@ describe('gameHref', () => {
   it('builds a relative link that parseRoute round-trips', () => {
     expect(gameHref('merge')).toBe('?game=merge');
     expect(parseRoute(gameHref('merge'))).toEqual({ kind: 'game', id: 'merge' });
+    expect(parseRoute(gameHref('citybloxx'))).toEqual({ kind: 'game', id: 'citybloxx' });
   });
 });

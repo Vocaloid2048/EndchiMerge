@@ -1,4 +1,5 @@
 import './styles/main.css';
+import { bootCity } from './city/boot';
 import { attachDropInput } from './core/input';
 import { loadBranding, loadConfig } from './core/configLoader';
 import { resolveLocalizedName } from './core/localizedName';
@@ -105,6 +106,29 @@ async function bootstrap(): Promise<void> {
    * than shrink to a third along with the 1920×1080 stage. The menu and the game share one: both
    * get stopped by a portrait phone.
    */
+  const route = parseRoute(window.location.search);
+
+  /*
+   * 城市是直向玩法，手機直向照玩，不套用合成遊戲的「請橫放」閘門。
+   * The city is portrait-first and playable upright, so it skips the merge game's rotate-to-landscape gate.
+   */
+  if (route.kind === 'game' && route.id === 'citybloxx') {
+    await bootCity({
+      host,
+      musicMuted: preferences.musicMuted,
+      onMusicMutedChange: (muted): void => preferences.setMusicMuted(muted),
+    });
+
+    return;
+  }
+
+  /*
+   * 手機把關要掛在**畫布外**：它得用真實像素蓋滿整個視窗，而不是跟著 1920×1080 一起縮到三成。
+   * 選單與合成遊戲共用同一個 —— 兩邊都會被手機的直向擋下來。
+   * The mobile gate mounts **outside the canvas**: it has to fill the viewport in real pixels rather
+   * than shrink to a third along with the 1920×1080 stage. The menu and the merge game share one:
+   * both get stopped by a portrait phone.
+   */
   const mobileGate = createMobileGate({ host });
 
   /*
@@ -114,8 +138,6 @@ async function bootstrap(): Promise<void> {
    * reloads: the level table, the physics world and the leaderboard token are built only when a game
    * is entered, so the menu does not pay for them.
    */
-  const route = parseRoute(window.location.search);
-
   if (route.kind === 'menu') {
     await bootMenu({ host });
 
