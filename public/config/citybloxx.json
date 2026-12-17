@@ -1,0 +1,92 @@
+{
+  "board": { "size": 16 },
+  "ring": { "multipliers": [4.0, 3.0, 2.0, 1.0], "floor": 1.0 },
+  "crane": { "centerX": 540, "range": 280, "periodMs": 2400 },
+  "block": { "artSize": 132, "coreRatio": 0.8, "coreRadius": 18, "fallMs": 180 },
+  "projectile": { "aimPreview": false },
+  "landing": { "perfectTol": 11, "goodTol": 52, "crookedTol": 80 },
+  "lean": {
+    "maxTiltDeg": 12,
+    "goodGain": 0.22,
+    "crookedGain": 0.55,
+    "perfectRestore": 0.45,
+    "wobbleDeg": 3.5,
+    "wobbleMs": 500
+  },
+  "chances": { "start": 3, "maxCap": 5 },
+  "skills": { "rewardEveryFloors": 5, "immuneMs": 10000, "fixFloors": 3, "chanceAdd": 1 },
+  "buildings": [
+    {
+      "id": "apartment",
+      "nameKey": "city.type.apartment",
+      "floors": 10,
+      "base": 0.88,
+      "unlockAt": 0,
+      "color": "#4a90d9",
+      "endless": false
+    },
+    {
+      "id": "residential",
+      "nameKey": "city.type.residential",
+      "floors": 20,
+      "base": 0.93,
+      "unlockAt": 2000,
+      "color": "#4caf6e",
+      "endless": false
+    },
+    {
+      "id": "mansion",
+      "nameKey": "city.type.mansion",
+      "floors": 30,
+      "base": 1.45,
+      "unlockAt": 8000,
+      "color": "#f2994a",
+      "endless": false
+    },
+    {
+      "id": "highrise",
+      "nameKey": "city.type.highrise",
+      "floors": 40,
+      "base": 1.37,
+      "unlockAt": 20000,
+      "color": "#e05252",
+      "endless": false
+    },
+    {
+      "id": "skyscraper",
+      "nameKey": "city.type.skyscraper",
+      "floors": 0,
+      "base": 1.2,
+      "unlockAt": 50000,
+      "color": "#f2c94c",
+      "endless": true
+    }
+  ],
+  "scoring": { "floorExponent": 0.5, "perfectDivisor": 5, "allPerfectBonus": 1.2 },
+  "accuracy": { "perfect": 1.0, "goodMin": 0.9, "goodMax": 0.7, "crookedMin": 0.7, "crookedMax": 0.4 },
+  "move": { "attemptsPerToken": 5 },
+  "collapse": { "ms": 450, "gravity": 2400, "spreadPx": 320, "liftPx": 220 },
+  "roster": [
+    "伊馮",
+    "佩麗卡",
+    "別禮",
+    "卡繆",
+    "夜芷喵",
+    "弭弗",
+    "提弗洛斯",
+    "晝雪",
+    "梨諾",
+    "洛茜",
+    "湯湯",
+    "潔爾佩塔",
+    "祀",
+    "管理員",
+    "艾爾黛拉",
+    "莊方宜",
+    "萊萬汀",
+    "訣",
+    "陳千語",
+    "餘燼",
+    "黎風"
+  ]
+}

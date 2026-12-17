@@ -5,6 +5,7 @@
 
 import { SP_DEFAULT_MAX, SP_MAX_CEILING, SP_MIN } from './constants';
 import { LOCALES } from '../i18n/locale';
+import { sanitizeCityConfig, type CityConfig } from '../city/core/config';
 import type {
   AllConfig,
   BrandingConfig,
@@ -762,4 +763,18 @@ export async function loadBranding(options: LoadConfigOptions = {}): Promise<Bra
   const raw = await fetchJson(fetcher, joinUrl(base, 'config/branding.json'), warn);
 
   return sanitizeBranding(raw, warn);
+}
+
+/**
+ * 只載入城市遊戲的配置（`config/citybloxx.json`），缺檔或壞欄位逐項退回預設。
+ * Loads the city game's config alone (`config/citybloxx.json`), degrading a missing file or bad field to defaults.
+ */
+export async function loadCityConfig(options: LoadConfigOptions = {}): Promise<CityConfig> {
+  const warn: ConfigWarning = options.onWarn ?? ((message: string): void => console.warn(`[config] ${message}`));
+  const base = options.baseUrl ?? import.meta.env.BASE_URL;
+  const fetcher: FetchLike = options.fetcher ?? ((input: string): Promise<Response> => fetch(input));
+
+  const raw = await fetchJson(fetcher, joinUrl(base, 'config/citybloxx.json'), warn);
+
+  return sanitizeCityConfig(raw, warn);
 }
