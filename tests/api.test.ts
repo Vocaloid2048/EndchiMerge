@@ -289,6 +289,52 @@ describe('limits — 上界與配置同步 / the bounds track the game config', 
   });
 });
 
+describe('limits — 城市累積存檔 / city cumulative save', () => {
+  const CITY_SAVE = { score: 302_400, merges: 2_500, drops: 2_500, maxCombo: 2_400, durationMs: 1_000 };
+
+  it('accepts an established city regardless of the session length or drop cooldown', () => {
+    expect(checkRationality(CITY_SAVE, 'citybloxx')).toEqual({ verified: true });
+    expect(checkRationality({ ...CITY_SAVE, durationMs: 0 }, 'citybloxx')).toEqual({ verified: true });
+    expect(checkRationality({ ...CITY_SAVE, durationMs: MAX_RUN_MS }, 'citybloxx')).toEqual({ verified: true });
+  });
+
+  it('keeps merge on the per-run rules when the game is omitted or merge', () => {
+    expect(checkRationality({ ...CITY_SAVE, durationMs: 60_000 })).toMatchObject({
+      verified: false,
+      reason: 'too_many_drops',
+    });
+    expect(checkRationality({ ...CITY_SAVE, durationMs: MIN_RUN_MS - 1 }, 'merge')).toMatchObject({
+      verified: false,
+      reason: 'run_too_short',
+    });
+  });
+
+  it('still rejects malformed city totals and an implausible population', () => {
+    expect(checkRationality({ ...CITY_SAVE, merges: 0, drops: 0 }, 'citybloxx')).toMatchObject({
+      verified: false,
+      reason: 'no_floors',
+    });
+    expect(checkRationality({ ...CITY_SAVE, merges: 2_501 }, 'citybloxx')).toMatchObject({
+      verified: false,
+      reason: 'merges_exceed_drops',
+    });
+    expect(checkRationality({ ...CITY_SAVE, maxCombo: 2_501 }, 'citybloxx')).toMatchObject({
+      verified: false,
+      reason: 'combo_exceeds_merges',
+    });
+    expect(checkRationality({ ...CITY_SAVE, durationMs: MAX_RUN_MS + 1 }, 'citybloxx')).toMatchObject({
+      verified: false,
+      reason: 'run_too_long',
+    });
+    expect(
+      checkRationality(
+        { ...CITY_SAVE, score: 2_500 * MAX_LEVEL_SCORE * MAX_MULTIPLIER + 1 },
+        'citybloxx',
+      ),
+    ).toMatchObject({ verified: false, reason: 'score_above_ceiling' });
+  });
+});
+
 describe('checkClaimedDuration — 單邊檢查 / the one-sided check', () => {
   const issued = 1_700_000_000_000;
 
@@ -934,6 +980,22 @@ describe('games — 每個遊戲各自一榜 / one board per game', () => {
     const fallback = (await board(deps, 'category=score&game=nonsense')).body as GameBoardBody;
     expect(fallback.game).toBe('merge');
     expect(fallback.total).toBe(1);
+  });
+
+  it('accepts an established city whose cumulative floors would fail the merge run limits', async () => {
+    const { deps, store, advance } = makeDeps();
+    const started = await startRun(deps);
+    advance(1);
+
+    /* 已蓋好的大城市：全城 2,500 層、總人口 302,400，但這次開頁才過了一秒。 */
+    /* An already-built city: 2,500 floors and 302,400 population, yet only one second into this session. */
+    const established = { score: 302_400, merges: 2_500, drops: 2_500, maxCombo: 2_400, durationMs: 1_000 };
+    const result = await submitRun(deps, started, established, DEVICE, 'new', 'citybloxx');
+
+    expect(result.status).toBe(200);
+    expect(result.body.verified).toBe(true);
+    expect((await store.getProfile(DEVICE, 'new', 'citybloxx'))?.bestScore).toBe(302_400);
+    expect(await store.getProfile(DEVICE, 'new', 'merge')).toBeNull();
   });
 });
 

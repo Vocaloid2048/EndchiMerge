@@ -2020,3 +2020,67 @@
     transition: none;
   }
 }
+
+/* ── 城市排行榜鍵、城市榜彈窗與發布詢問 / City leaderboard button, board popup and publish prompt ── */
+
+/* 工地畫面的第四顆圓形圖示鍵：與音樂／設定／「?」同大小、同間距（96、相隔 24）。 */
+/* Fourth round icon button on the construction screen: same size (96) and gap (24) as music / settings / "?". */
+.city-leaderboard-btn {
+  right: 404px;
+  top: 44px;
+  z-index: 50;
+}
+
+/* 城市彈窗層級：排行榜在「?」(110)／設定(100)／結算(80) 之上，發布詢問再高於排行榜。 */
+/* City popup stack: the board sits above help (110) / settings (100) / result (80), and the publish prompt above the board. */
+.city-stage .city-leaderboard {
+  z-index: 120;
+}
+
+.city-stage .publish-prompt {
+  z-index: 130;
+}
+
+/* 城市榜的名次／名字／人口／時長／時間欄寬：人口欄比合併榜寬，容得下「302,400 人」。 */
+/* Column widths for the city board: the population column is wider than merge's to fit "302,400 people". */
+.city-stage .city-leaderboard .leaderboard__row {
+  grid-template-columns: 72px minmax(0, 1fr) 190px 104px 190px;
+}
+
+/*
+ * 棋盤畫面的獎盃鍵放在統計卡裡（`boardScreen.ts` 的 `.city-board__leaderboard`）：
+ * 直向頂欄已無空間放第四顆圖示，統計卡右側則剛好與城市人口同在一張卡上。
+ * The board's trophy lives inside the stats card (`.city-board__leaderboard` from `boardScreen.ts`):
+ * the portrait top bar has no room for a fourth icon, and the stats card is where the population is shown.
+ */
+.city-board__stats .city-board__leaderboard {
+  position: static;
+  flex: 0 0 96px;
+}
+
+.city-stage[data-layout='portrait'] .city-leaderboard .leaderboard__card {
+  width: 1000px;
+  max-width: 1000px;
+  max-height: 1640px;
+}
+
+.city-stage[data-layout='portrait'] .city-leaderboard .leaderboard__body {
+  max-height: 1180px;
+}
+
+/* 直向的發布詢問：沿用一般卡片的 760px 寬，字級比照城市其他彈窗放大一點。 */
+/* Portrait publish prompt: keeps the 760px card, with slightly larger type like the other city popups. */
+.city-stage[data-layout='portrait'] .publish-prompt__card {
+  width: 920px;
+  max-width: 920px;
+  gap: 26px;
+  padding: 44px 48px 42px;
+}
+
+.city-stage[data-layout='portrait'] .publish-prompt__title {
+  font-size: 40px;
+}
+
+.city-stage[data-layout='portrait'] .publish-prompt__message {
+  font-size: 26px;
+}

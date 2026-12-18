@@ -16,6 +16,8 @@
    疊到目標層數（摩天大廈為無盡層數，按「完工」結算）即落成；機會用盡或倒塌則失敗。
 3. **已建樓宇**：點選已建成的格 → 可「重蓋」（同址重建同類樓宇，完成後比較新舊）或「搬遷」（消耗 1 枚搬遷令搬到空格）。
 4. **重置整個城市**：頂欄淺紅按鈕 → 確認對話框 → 清空所有樓宇、人口、建造次數與搬遷令（不可復原）。
+5. **排行榜**：城市人口統計卡右側的獎盃鍵（工地畫面在頂欄「?」左側）→ 首次開啟先問顯示名稱與分享同意 →
+   「城市排行榜」列出全時段 Top 100 的城市人口；之後可再按獎盃直接看榜，或到設定修改名稱與分享意願。
 
 每次建造嘗試（成功或失敗）都會自動存檔；返回鍵直接回選單，不另設五秒確認（與合成遊戲不同）。
 
@@ -117,6 +119,23 @@
   人口按新格圈加成重算、峰值人口重算。已進入搬遷模式時，來源格橙色虛線、所有空格青色框；點其他樓宇顯示提示。
 - **重置整個城市**：確認後 `city.newCity()` 清空所有狀態、存檔並重設選取／搬遷模式／棋盤視角。
 
+### 5.4 排行榜
+
+- **入口**：棋盤畫面是城市人口統計卡右側的圓形獎盃鍵（與其他圖示鍵同為 96×96；直向頂欄已無位置放第四顆圖示）；
+  工地畫面則是頂欄第四顆圓形圖示鍵（位於「?」左側、間距 24）。兩者開啟同一個榜面，開啟時工地會暫停推進。
+- **榜面**：`城市排行榜` 單一榜，全時段 Top 100，依 `score`（城市總人口）排序；列顯示名次、名字／#號、人口、
+  工作階段時長、記錄時間，底部顯示自己的名次或超越百分比。沒有分頁與模式篩選（城市只有一套人口公式）。
+- **首次詢問**：第一次按獎盃先開「發布你的成績」彈窗（沿用 `ui/publishPrompt.ts`）：填顯示名稱、勾選同意分享後
+  立即上載並開榜；按「之後再說」／Esc／點背景都算問過，之後再到設定改。名稱、分享意願、詢問紀錄沿用共用鍵。
+- **資料**：後端 `game=citybloxx` 獨立榜、`mode=new`（城市的傳統／新模式只影響吊臂移動，人口公式相同，不拆榜）。
+  提交欄位：`score` = 城市總人口、`merges`／`drops` = 全城累計樓層、`maxCombo` = 全城累計 PERFECT 層數、
+  `durationMs` = 本次開頁後的遊玩秒數。城市於開頁、成功落成、重蓋覆蓋成功、搬遷成功後呼叫
+  `recordCityScore()`，只升不降；榜面只顯示人口，其餘欄位僅供伺服器合理性檢查。
+- **離線／失敗**：上載失敗不影響遊戲；下次刷新或重新開頁時補送。憑證在開頁時鑄造（`beginRun()`），
+  非同步回來時若已有待送成績會自動補送（`remoteLeaderboard.beginRun`）。
+- **本機紀錄**：`endchimerge:citybloxx:profile` 與合成遊戲的 `endchimerge:profile` 分開；顯示名稱、分享意願、
+  發布詢問與裝置碼則與合成遊戲共用，設定彈窗的「排行榜」一欄同樣使用 `createPublishFields`。
+
 ---
 
 ## 6. 版面、縮放與無障礙
@@ -128,6 +147,7 @@
   「?」按鈕開啟完整遊戲說明（基本玩法、人口與加成、重蓋搬遷與棋盤操作、模式與設定；不含製作緣由，沿用作者／音樂／版權段落）。
 - **無障礙**：棋盤格有座標／樓型／樓層 `aria-label` 與 `aria-selected`；樓型選單有 dialog 語意、
   `aria-labelledby`、Esc 關閉與焦點還原；結算卡有 dialog 語意與 Esc 關閉；機會區以 `role=status` 報剩餘次數；
+  排行榜鍵 `aria-label` 為「排行榜」，榜面為 dialog、Esc／點背景關閉並把焦點還原到獎盃鍵（與合成遊戲榜一致）；
   棋盤可鍵盤操作按鈕、工地可用空白鍵／Enter 投放；`prefers-reduced-motion` 停用晃動、閃光與倒塔動畫。
 
 ---
@@ -138,7 +158,9 @@
 | --- | --- |
 | `endchimerge:citybloxx:city` | 城市快照：`version`、樓宇清單（位置、樓型、樓層、準確率總和、PERFECT 數、是否全 Perfect）、`attempts`、`moveTokens`、`peakPopulation` |
 | `endchimerge:citybloxx:prefs` | 城市偏好：`aimPreview`、`gameMode`、`motion` |
+| `endchimerge:citybloxx:profile` | 城市自己在排行榜的本機紀錄（最高人口、時長、樓層數、PERFECT 數；只升不降） |
 | `endchimerge:preferences` | 共用偏好：語言、音樂靜音（沿用選單與合成遊戲） |
+| `endchimerge:player-name`／`share-score`／`publish-prompt`／`device-id` | 與合成遊戲共用的玩家設定（顯示名稱、分享同意、首次詢問紀錄、裝置身分） |
 
 壞檔或舊版快照退回空城市；寫入失敗（例如無痕模式配額）不影響遊戲進行。
 
@@ -161,6 +183,7 @@ src/city/
     score.ts           buildingPopulation、maxBuildingPopulation
     city.ts            City：樓宇清單、總人口、峰值、解鎖、搬遷令、重蓋／搬遷／重置、快照驗證
     store.ts           本機存檔與偏好
+    leaderboard.ts     城市排行榜映射：cityLeaderboardRun、城市 profile 鍵、固定 mode=new
   render/
     assets.ts          角色立繪載入與 pixelated 設定
     site.ts            工地 Canvas：背景、吊臂、方團團、塔身（水平貼合）、傾斜、預判、拋物線、倒塔
@@ -173,22 +196,25 @@ src/city/
     result.ts          結算／失敗卡
     settings.ts        城市設定彈窗
     help.ts            城市說明彈窗（重用 ui/help.ts 外殼）
-src/styles/city.css    全部城市樣式（含桌面版與無障礙樣式）
+    leaderboard.ts     城市排行榜彈窗（沿用 .leaderboard 外觀、單一人口榜、Esc／焦點還原）
+src/styles/city.css    全部城市樣式（含桌面版、無障礙與排行榜彈窗覆寫）
 public/config/citybloxx.json  城市數值配置
 tests/city.*.test.ts   純邏輯、版面與說明章節測試
 ```
 
 - **依賴方向**：`core/` 不碰 DOM；`render/` 只讀狀態；`ui/` 以 DOM／事件呼叫 `core` 的 session 或 `boot.ts` 回呼。
-- **共用**：`ui/confirmDialog`、`ui/backToMenu`、`ui/music`、`ui/notice`、`ui/icons`、`ui/help`、`ui/dom`、`core/configLoader`、`i18n`。
-- **排行榜**：城市目前**沒有**自己的排行榜介面；共用後端已加入 `game` 分流（`merge` 預設、`citybloxx` 獨立榜與 profile），
-  詳見 `docs/backend.md`。城市分數提交與榜單 UI 仍屬後續項目。
+- **共用**：`ui/confirmDialog`、`ui/backToMenu`、`ui/music`、`ui/notice`、`ui/icons`、`ui/help`、`ui/publishPrompt`、`ui/publishFields`、`ui/leaderboard` 樣式、`ui/dom`、`core/configLoader`、`i18n`、`game/remoteLeaderboard`。
+- **排行榜**：棋盤統計卡的獎盃鍵掛在 `boardScreen.ts`（`onOpenLeaderboard` 回呼）；工地頂欄鍵由 `boot.ts` 建立，只在工地顯示。
+  資料層用 `createRemoteLeaderboard({ game: 'citybloxx', mode: 'new', ... })`；後端以 `game` 分流獨立榜與
+  profile，合理性檢查對城市走 `checkCityRationality`（累積存檔、無單局冷卻／時長下限），詳見 `docs/backend.md`。
 
 ---
 
 ## 9. 測試與限制
 
 - 單元測試覆蓋：判定／lean／倒塌、固定鐘擺與拋物線、圈層、解鎖、人口校準、三技能、重蓋比較、搬遷、存檔、
-  版面矩形、縮放平移、說明章節完整性；指令：`npm test`（全套）或 `npx vitest run tests/city.*.test.ts`。
+  排行榜映射（`tests/city.leaderboard.test.ts`）、後端城市合理性（`tests/api.test.ts`）、版面矩形、縮放平移、說明章節完整性；
+  指令：`npm test`（全套）或 `npx vitest run tests/city.*.test.ts`。
 - 已知限制：真機雙指 pinch 只以合成 PointerEvent 驗證；手機每格約 21px，詳細數值建議放大棋盤或使用 PC 版面查看。
 - 方團團立繪沿用專案既有角色素材；新增角色只需在 `public/config/citybloxx.json` 的 `roster` 追加名字，
   新名字會改變部分格子的四人組合（屬預期行為）。

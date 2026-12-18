@@ -216,8 +216,10 @@ T2 的價值在**頒發時刻**：伺服器在開局時記下時間，於是提�
 同一裝置的兩列才有一致的次序（`compareProfiles`、`boardOrder()` 與 `aheadOf()` 三處必須逐鍵一致，
 `tests/api.test.ts` 與 `tests/db.integration.test.ts` 釘住這件事）。
 
-> 後端現時的合理性上界仍只覆蓋合成遊戲的欄位；城市的成績提交、專屬上界與榜單 UI 尚未接入，
-> 見 `docs/citybloxx.md` §8。
+> 合理性檢查已按 `game` 分流：`merge` 沿用單局規則（時長下限、投放冷卻上限）；`citybloxx` 走
+> `checkCityRationality`（城市是累積存檔 —— 沒有 5 秒時長下限、不套單局投放冷卻，仍保留欄位結構、
+> `merges <= drops`、`maxCombo <= merges`、時長上限與每層人口上界）。城市的提交與榜面見
+> `src/city/core/leaderboard.ts`、`src/city/ui/leaderboard.ts` 與 `docs/citybloxx.md` §5.4。
 
 ### 私隱硬規則：IP 與標頭**不落庫**
 

@@ -6,6 +6,7 @@
 
 import { loadBranding, loadCityConfig } from '../core/configLoader';
 import type { PreferencesStore } from '../game/preferences';
+import { createRemoteLeaderboard } from '../game/remoteLeaderboard';
 import { i18n, i18nAriaLabel, t } from '../i18n';
 import { attachBackToMenu } from '../ui/backToMenu';
 import { createConfirmDialog, type ConfirmDialog, type ConfirmDialogTexts } from '../ui/confirmDialog';
@@ -13,9 +14,15 @@ import { el } from '../ui/dom';
 import { createAssetIcon } from '../ui/icons';
 import { createMusicToggle } from '../ui/music';
 import { createNotice } from '../ui/notice';
+import { createPublishPrompt } from '../ui/publishPrompt';
 import { cellGroup, ringMultiplier } from './core/cells';
 import { City, type CityBuildingRecord } from './core/city';
 import type { CityConfig } from './core/config';
+import {
+  CITY_LEADERBOARD_MODE,
+  CITY_LEADERBOARD_PROFILE_KEY,
+  cityLeaderboardRun,
+} from './core/leaderboard';
 import { motionForMode, type CraneMotion } from './core/mode';
 import { createCityPersistence, type CityPrefs } from './core/store';
 import { TowerSession } from './core/tower';
@@ -26,6 +33,7 @@ import { createBoardScreen } from './ui/boardScreen';
 import { createBuildScreen, type BuildScreen } from './ui/buildScreen';
 import { createCityCompareDialog, type CityCompareSide } from './ui/compare';
 import { createCityHelp } from './ui/help';
+import { createCityLeaderboard } from './ui/leaderboard';
 import { createCityResult } from './ui/result';
 import { createCitySettings } from './ui/settings';
 import { createCityStage } from './ui/stage';
@@ -58,6 +66,67 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
   const persistence = createCityPersistence({ defaultAimPreview: config.projectile.aimPreview });
   const city = new City({ config, snapshot: persistence.loadCity() });
   let prefs: CityPrefs = persistence.loadPrefs();
+
+  /*
+   * 城市排行榜的資料層：伺服器版、獨立榜（`game=citybloxx`）。本機紀錄用城市自己的鍵，不覆蓋
+   * 合併遊戲的 `endchimerge:profile`；顯示名、分享意願與裝置碼沿用同一組玩家設定。
+   * The city leaderboard's data layer: server-backed, its own board (`game=citybloxx`). The local
+   * record uses the city's own key so it never overwrites merge's `endchimerge:profile`; display
+   * name, sharing consent and device id stay the same player settings.
+   */
+  const leaderboardSource = createRemoteLeaderboard({
+    baseUrl: import.meta.env.VITE_API_BASE_URL ?? '',
+    version: __APP_VERSION__,
+    game: 'citybloxx',
+    mode: CITY_LEADERBOARD_MODE,
+    keys: { profile: CITY_LEADERBOARD_PROFILE_KEY },
+  });
+  /*
+   * 憑證有效期是 2 小時（`runTokenTtlMs`）；城市頁可以一直開著，所以每次記錄前先看這一輪是否
+   * 已經超過 90 分鐘，超過就重鑄一張並把工作階段時長歸零 —— 遊戲時長上限才不會先把老玩家擋掉。
+   * The token lives for 2 hours (`runTokenTtlMs`) and a city tab can stay open, so each record first
+   * checks whether this window has run past 90 minutes; if so it mints a fresh token and restarts
+   * the session timer, so the run-length cap never locks out a long-lived tab.
+   */
+  const RUN_WINDOW_MS = 90 * 60 * 1000;
+  let sessionStartedAt = Date.now();
+
+  /**
+   * 把城市現況記進排行榜並嘗試上載；只有城市人口、樓層或 PERFECT 重新整理高才真的送出。
+   * Records the city's current state and tries to upload; only an improved population, floor
+   * count or PERFECT count actually leaves the device.
+   */
+  function recordCityScore(): void {
+    const now = Date.now();
+    if (now - sessionStartedAt > RUN_WINDOW_MS) {
+      sessionStartedAt = now;
+      leaderboardSource.beginRun?.();
+    }
+    leaderboardSource.record(cityLeaderboardRun(city, now - sessionStartedAt));
+    leaderboardSource.sync();
+  }
+
+  /*
+   * 憑證在開局時鑄造（城市的「這一局」從開啟城市頁起算）；先記一次現況，讓上次離線或在別台
+   * 裝置留下的城市也能上榜 —— 憑證是非同步回來的，`remoteLeaderboard` 會在它到達時補送。
+   * The token is minted at session start (the city's "run" begins when the page opens); recording
+   * once right away lets a city left from an offline or another session reach the board — the
+   * token arrives asynchronously and `remoteLeaderboard` flushes the pending run once it does.
+   */
+  leaderboardSource.beginRun?.();
+  recordCityScore();
+
+  /*
+   * 重新整理分享狀態或離開頁面時，把還沒送出的成績補送一次；失敗不影響遊戲本身。
+   * Flushes any pending score when the page is hidden or left; a failure never affects the game.
+   */
+  const flushLeaderboard = (): void => {
+    leaderboardSource.sync();
+  };
+  window.addEventListener('pagehide', flushLeaderboard);
+  document.addEventListener('visibilitychange', (): void => {
+    if (document.hidden) flushLeaderboard();
+  });
 
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   let reducedMotion = motionQuery.matches;
@@ -98,10 +167,36 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     help.open();
   });
 
+  /* 排行榜彈窗與「首次發布詢問」：第一次按獎盃先問名稱與分享，之後再按直接開榜。 */
+  /* Leaderboard popup and the one-off publish prompt: the first trophy press asks name and consent, later presses open the board directly. */
+  const cityLeaderboard = createCityLeaderboard({
+    host: stage.stage,
+    source: leaderboardSource,
+    mode: CITY_LEADERBOARD_MODE,
+  });
+  const publishPrompt = createPublishPrompt({
+    host: stage.stage,
+    source: leaderboardSource,
+    onSaved: (): void => cityLeaderboard.open(),
+  });
+  const leaderboardButton = el('button', 'city-iconbtn city-leaderboard-btn');
+  leaderboardButton.type = 'button';
+  i18nAriaLabel(leaderboardButton, 'toolbar.leaderboard');
+  leaderboardButton.append(createAssetIcon('trophy'));
+  const openLeaderboard = (): void => {
+    if (leaderboardSource.publishPromptDone) cityLeaderboard.open();
+    else publishPrompt.open();
+  };
+  leaderboardButton.addEventListener('click', openLeaderboard);
+  /* 棋盤畫面用自己的統計卡獎盃鍵（直向頂欄沒有多餘位置給第四顆圖示）；舞臺鍵只在工地畫面出現。 */
+  /* The board uses its own trophy in the stats card (the portrait top bar has no room for a fourth icon); the stage button only shows on the construction screen. */
+  leaderboardButton.hidden = true;
+
   let active: ActiveBuild | null = null;
 
   const settings = createCitySettings({
     host: stage.stage,
+    leaderboard: leaderboardSource,
     getPrefs: (): CityPrefs => prefs,
     getLocale: () => preferences.locale,
     onAimPreviewChange: (on): void => {
@@ -129,11 +224,15 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     onBuild: (typeId, x, y): void => startBuild(typeId, x, y),
     onMoveBuilding: (fromX, fromY, toX, toY): boolean => {
       const moved = city.moveBuilding(fromX, fromY, toX, toY);
-      if (moved) persistence.saveCity(city.toSnapshot());
+      if (moved) {
+        persistence.saveCity(city.toSnapshot());
+        recordCityScore();
+      }
       return moved;
     },
     onNewCity: (): void => openNewCity(),
     onOpenSettings: (): void => settings.open(),
+    onOpenLeaderboard: openLeaderboard,
   });
   const result = createCityResult();
   let pendingRebuild: { readonly old: CityBuildingRecord; readonly next: CityBuildingRecord } | null = null;
@@ -144,7 +243,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     onReplace: (): void => resolveRebuild(true),
   });
 
-  stage.stage.append(board.root, noticeWrap, result.root, helpButton, musicButton);
+  stage.stage.append(board.root, noticeWrap, result.root, helpButton, leaderboardButton, musicButton);
   stage.onLayoutChange((layout): void => board.setLayout(layout));
 
   function compareSideOf(record: CityBuildingRecord): CityCompareSide {
@@ -160,7 +259,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     const pending = pendingRebuild;
     pendingRebuild = null;
     compare.close();
-    if (pending !== null && replace) city.replaceBuilding(pending.next);
+    if (pending !== null && replace && city.replaceBuilding(pending.next)) recordCityScore();
     persistence.saveCity(city.toSnapshot());
     showBoard();
   }
@@ -228,6 +327,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     if (active !== null) active.dispose();
     result.hide();
     board.root.hidden = false;
+    leaderboardButton.hidden = true;
     board.update();
   }
 
@@ -273,6 +373,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     });
 
     board.root.hidden = true;
+    leaderboardButton.hidden = false;
     stage.stage.insertBefore(screen.root, noticeWrap);
     devState.tower = tower;
 
@@ -337,6 +438,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
           return;
         }
         city.addBuilding(record);
+        recordCityScore();
       }
       persistence.saveCity(city.toSnapshot());
 
@@ -436,7 +538,12 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
       const dt = Math.min(Math.max(now - lastTime, 0), 50);
       lastTime = now;
 
-      if (!settings.visible && !help.visible) {
+      if (
+        !settings.visible &&
+        !help.visible &&
+        !cityLeaderboard.visible &&
+        !publishPrompt.visible
+      ) {
         tower.step(dt);
         if (wobble !== null) {
           wobble.ageMs += dt;

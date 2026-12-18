@@ -4,8 +4,10 @@
  * crane movement, the landing preview and language.
  */
 
+import type { LeaderboardSource } from '../../game/leaderboard';
 import { i18n, i18nAriaLabel, i18nText, LOCALE_LABELS, LOCALES, type Locale, type MessageKey } from '../../i18n';
 import { appendChildren, el } from '../../ui/dom';
+import { createPublishFields, type PublishFields } from '../../ui/publishFields';
 import { CITY_GAME_MODES, CRANE_MOTIONS, type CityGameMode, type CraneMotion } from '../core/mode';
 import type { CityPrefs } from '../core/store';
 
@@ -14,6 +16,12 @@ export interface CitySettingsOptions {
   readonly host: HTMLElement;
   readonly getPrefs: () => CityPrefs;
   readonly getLocale: () => Locale;
+  /**
+   * 排行榜來源（顯示名稱與分享意願）；提供時設定彈窗多一欄「排行榜」，與主畫面設定一致。
+   * The leaderboard source (display name and sharing consent); when provided the popup gains a
+   * Leaderboard section, matching the main settings popup.
+   */
+  readonly leaderboard?: LeaderboardSource;
   readonly onAimPreviewChange: (on: boolean) => void;
   readonly onModeChange: (mode: CityGameMode) => void;
   readonly onMotionChange: (motion: CraneMotion) => void;
@@ -198,12 +206,30 @@ export function createCitySettings(options: CitySettingsOptions): CitySettingsVi
   i18nText(languageNote, 'settings.language.note');
   appendChildren(languagePanel, languageSubtitle, languageList, languageNote);
 
-  appendChildren(
-    body,
+  /* ── 排行榜（名稱／分享）：沿用主畫面的發布欄位；城市自己的榜也走同一套設定 ── */
+  /* Leaderboard (name / sharing): reuses the main publish fields, so the city board shares one set of player settings. */
+  let publishFields: PublishFields | null = null;
+  let leaderboardPanel: HTMLElement | null = null;
+
+  if (options.leaderboard !== undefined) {
+    publishFields = createPublishFields({ source: options.leaderboard });
+    const leaderboardSubtitle = el('p', 'settings__subtitle');
+    i18nText(leaderboardSubtitle, 'settings.leaderboard.subtitle');
+    const leaderboardNote = el('p', 'settings__note');
+    i18nText(leaderboardNote, 'settings.leaderboard.note');
+    leaderboardPanel = el('div', 'settings__panel');
+    appendChildren(leaderboardPanel, leaderboardSubtitle, publishFields.element, leaderboardNote);
+  }
+
+  const categories: HTMLElement[] = [
     category('city.settings.mode.heading', modePanel),
     category('city.settings.display.heading', displayPanel),
     category('settings.language.heading', languagePanel),
-  );
+  ];
+  if (leaderboardPanel !== null) {
+    categories.push(category('settings.leaderboard.heading', leaderboardPanel));
+  }
+  appendChildren(body, ...categories);
 
   const card = el('div', 'settings__card');
   appendChildren(card, header, body);
@@ -230,6 +256,8 @@ export function createCitySettings(options: CitySettingsOptions): CitySettingsVi
 
     const locale = options.getLocale();
     for (const [value, input] of languageInputs) input.checked = value === locale;
+
+    publishFields?.sync();
   }
 
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -269,6 +297,10 @@ export function createCitySettings(options: CitySettingsOptions): CitySettingsVi
    * After a locale change resync without stealing focus; the copy is updated by the global `applyTo()`.
    */
   const unsubscribeLocale = i18n.subscribe(sync);
+  const unsubscribeLeaderboard =
+    options.leaderboard?.subscribe((): void => {
+      if (!root.hidden) publishFields?.sync();
+    }) ?? ((): void => {});
   sync();
 
   return {
@@ -280,6 +312,8 @@ export function createCitySettings(options: CitySettingsOptions): CitySettingsVi
     },
     dispose(): void {
       unsubscribeLocale();
+      unsubscribeLeaderboard();
+      publishFields?.dispose();
       closeButton.removeEventListener('click', close);
       document.removeEventListener('keydown', onKeyDown, true);
       close();

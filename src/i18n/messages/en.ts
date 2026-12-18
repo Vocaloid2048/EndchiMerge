@@ -346,4 +346,13 @@ export const en: Messages = {
     'Traditional mode has no skills and the crane always swings as a pendulum. New mode earns 1 skill point every 5 floors; skills last for the current build only: Immunity (10 seconds with no chance loss and no collapse), Fix three floors (turn the latest 3 floors PERFECT) and Extra chance (+1 chance, up to 5, and refills them). You can also switch the crane between pendulum and side-to-side.',
   'city.help.modes.body2':
     'Settings (the gear) switches game mode, crane movement, the landing preview and language. A mode change applies to the next building, and the landing preview is display-only — it never changes the verdict.',
+
+  /* ── City leaderboard ─────────────────────────────────────────────── */
+  'city.leaderboard.title': 'City Leaderboard',
+  'city.leaderboard.population': 'City population',
+  'city.leaderboard.value': '{value} people',
+  'city.leaderboard.emptyShare': 'No records yet — go build a city first!',
+  'city.leaderboard.emptyNoShare': 'Sharing is off, so your city population stays off the board.',
+  'city.leaderboard.self': 'Your city: {value} · #{rank} of {total} players',
+  'city.leaderboard.selfBeats': 'Your city: {value} · ahead of {beats}% of players ({total} total)',
 };

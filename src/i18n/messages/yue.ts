@@ -339,4 +339,13 @@ export const yue: Messages = {
     '傳統模式冇技能，吊臂固定鐘擺。新模式每 5 層有 1 個技能點，技能只限嗰次建造用：免死金牌（10 秒內落空唔扣機會兼唔會倒塌）、校正三層（最新 3 層變做 PERFECT）、補充機會（機會 +1，上限 5 並補滿）；仲可以切換吊臂做鐘擺或者左右移動。',
   'city.help.modes.body2':
     '設定（齒輪）可以切換玩法模式、吊臂移動、落點預判輔助同語言；模式切換會喺下一棟樓生效，落點預判輔助只影響顯示，唔影響判定。',
+
+  /* ── 城市排行榜 / City leaderboard ───────────────────────────────── */
+  'city.leaderboard.title': '城市排行榜',
+  'city.leaderboard.population': '城市人口',
+  'city.leaderboard.value': '{value} 人',
+  'city.leaderboard.emptyShare': '仲未有紀錄 —— 快啲起返座城市啦！',
+  'city.leaderboard.emptyNoShare': '未開啟分享，城市人口唔會上榜。',
+  'city.leaderboard.self': '你嘅城市人口：{value} · 第 {rank} 名，共 {total} 位玩家',
+  'city.leaderboard.selfBeats': '你嘅城市人口：{value} · 超越 {beats}% 嘅玩家（共 {total} 位）',
 };

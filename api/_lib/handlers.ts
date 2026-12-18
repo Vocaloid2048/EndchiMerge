@@ -319,7 +319,7 @@ export const handleScore: CoreHandler = async (request, deps) => {
       CLOCK_TOLERANCE_MS,
     );
     const updateVerdict = durationVerdict.verified
-      ? checkRationality({ score, merges, drops, maxCombo, durationMs })
+      ? checkRationality({ score, merges, drops, maxCombo, durationMs }, game)
       : durationVerdict;
 
     if (updateVerdict.verified) {
@@ -381,7 +381,7 @@ export const handleScore: CoreHandler = async (request, deps) => {
     CLOCK_TOLERANCE_MS,
   );
   const rationalityVerdict = durationVerdict.verified
-    ? checkRationality({ score, merges, drops, maxCombo, durationMs })
+    ? checkRationality({ score, merges, drops, maxCombo, durationMs }, game)
     : durationVerdict;
 
   if (!rationalityVerdict.verified) {

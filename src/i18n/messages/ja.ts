@@ -347,4 +347,13 @@ export const ja: Messages = {
     '従来モードにはスキルがなく、クレーンは常に振り子で動きます。新モードでは 5 階ごとにスキルポイントを 1 得られ、スキルはその建設中のみ有効です：無敵（10 秒間、落とし損ねても回数が減らず倒壊しない）、3階を補正（最新 3 階を PERFECT に）、チャンス追加（回数 +1、上限 5、さらに満タンに補充）。クレーンを振り子と左右移動に切り替えることもできます。',
   'city.help.modes.body2':
     '設定（歯車）ではゲームモード・クレーンの動き・着地プレビュー・言語を切り替えられます。モード変更は次のビルから適用され、着地プレビューは表示だけの補助で判定には影響しません。',
+
+  /* ── 都市ランキング / City leaderboard ────────────────────────────── */
+  'city.leaderboard.title': '都市ランキング',
+  'city.leaderboard.population': '都市人口',
+  'city.leaderboard.value': '{value} 人',
+  'city.leaderboard.emptyShare': 'まだ記録がありません —— まず街を作りましょう！',
+  'city.leaderboard.emptyNoShare': '共有がオフのため、都市人口はランキングに載りません。',
+  'city.leaderboard.self': 'あなたの都市人口：{value} · {total} 人中 {rank} 位',
+  'city.leaderboard.selfBeats': 'あなたの都市人口：{value} · 上位 {beats}%（{total} 人中）',
 };

@@ -21,6 +21,9 @@ export interface BoardScreenOptions {
   readonly onMoveBuilding: (fromX: number, fromY: number, toX: number, toY: number) => boolean;
   readonly onNewCity: () => void;
   readonly onOpenSettings: () => void;
+  /** 統計卡上的獎盃鍵：開啟城市排行榜（或首次的發布詢問）。 */
+  /** The trophy button in the stats card: opens the city leaderboard (or the first-run publish prompt). */
+  readonly onOpenLeaderboard: () => void;
 }
 
 export interface BoardScreen {
@@ -102,7 +105,12 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   const statsBuildings = el('p', 'city-board__buildings');
   const statsTokens = el('p', 'city-board__tokens');
   statsSide.append(statsProgress, statsBuildings, statsTokens);
-  stats.append(statsMain, statsSide);
+  const statsLeaderboard = el('button', 'city-iconbtn city-board__leaderboard');
+  statsLeaderboard.type = 'button';
+  i18nAriaLabel(statsLeaderboard, 'toolbar.leaderboard');
+  statsLeaderboard.append(createAssetIcon('trophy'));
+  statsLeaderboard.addEventListener('click', (): void => options.onOpenLeaderboard());
+  stats.append(statsMain, statsSide, statsLeaderboard);
 
   const wrap = el('div', 'city-board__wrap');
   const grid = el('div', 'city-board__grid');

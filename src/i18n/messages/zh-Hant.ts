@@ -365,6 +365,15 @@ export const zhHant = {
     '傳統模式沒有技能，吊臂固定鐘擺。新模式每 5 層獲得 1 個技能點，技能只在該次建造有效：免死金牌（10 秒內落空不扣機會且不會倒塌）、校正三層（最新 3 層改為 PERFECT）、補充機會（機會 +1，上限 5 並補滿）；還可以切換吊臂為鐘擺或左右移動。',
   'city.help.modes.body2':
     '設定（齒輪）可切換玩法模式、吊臂移動、落點預判輔助與語言；模式切換會在下一棟樓生效，落點預判輔助只影響顯示，不影響判定。',
+
+  /* ── 城市排行榜 / City leaderboard ───────────────────────────────── */
+  'city.leaderboard.title': '城市排行榜',
+  'city.leaderboard.population': '城市人口',
+  'city.leaderboard.value': '{value} 人',
+  'city.leaderboard.emptyShare': '還沒有紀錄 —— 先蓋一座城市吧！',
+  'city.leaderboard.emptyNoShare': '未開啟分享，城市人口不會上榜。',
+  'city.leaderboard.self': '你的城市人口：{value} · 第 {rank} 名，共 {total} 位玩家',
+  'city.leaderboard.selfBeats': '你的城市人口：{value} · 超越 {beats}% 的玩家（共 {total} 位）',
 } as const;
 
 /** 所有訊息的鍵。其餘語系都要提供完整的一組。 */

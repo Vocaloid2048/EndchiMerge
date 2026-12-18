@@ -328,4 +328,13 @@ export const zhHans: Messages = {
     '传统模式没有技能，吊臂固定钟摆。新模式每 5 层获得 1 个技能点，技能只在本次建造有效：免死金牌（10 秒内落空不扣机会且不会倒塌）、校正三层（最新 3 层改为 PERFECT）、补充机会（机会 +1，上限 5 并补满）；还可以切换吊臂为钟摆或左右移动。',
   'city.help.modes.body2':
     '设置（齿轮）可切换玩法模式、吊臂移动、落点预判辅助与语言；模式切换会在下一栋楼生效，落点预判辅助只影响显示，不影响判定。',
+
+  /* ── 城市排行榜 / City leaderboard ───────────────────────────────── */
+  'city.leaderboard.title': '城市排行榜',
+  'city.leaderboard.population': '城市人口',
+  'city.leaderboard.value': '{value} 人',
+  'city.leaderboard.emptyShare': '还没有记录 —— 先盖一座城市吧！',
+  'city.leaderboard.emptyNoShare': '未开启分享，城市人口不会上榜。',
+  'city.leaderboard.self': '你的城市人口：{value} · 第 {rank} 名，共 {total} 位玩家',
+  'city.leaderboard.selfBeats': '你的城市人口：{value} · 超越 {beats}% 的玩家（共 {total} 位）',
 };
