@@ -32,9 +32,11 @@ export function createCityResult(): CityResult {
   root.hidden = true;
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-labelledby', 'city-result-title');
 
   const card = el('div', 'city-result__card');
   const title = el('h2', 'city-result__title');
+  title.id = 'city-result-title';
   const reason = el('p', 'city-result__reason');
 
   const list = el('dl', 'city-result__stats');
@@ -62,11 +64,30 @@ export function createCityResult(): CityResult {
   appendChildren(card, title, reason, list, close);
   root.append(card);
 
+  let previouslyFocused: HTMLElement | null = null;
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    close.click();
+  };
+
+  function hide(): void {
+    if (root.hidden) return;
+    root.hidden = true;
+    document.removeEventListener('keydown', onKeyDown, true);
+    if (previouslyFocused !== null && previouslyFocused.isConnected) previouslyFocused.focus();
+    previouslyFocused = null;
+  }
+
   return {
     root,
     closeButton: close,
 
     show(data: CityResultData): void {
+      if (root.hidden) {
+        previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      }
       card.classList.toggle('city-result__card--fail', !data.success);
       title.textContent = data.success ? t('city.result.successTitle') : t('city.result.failTitle');
       if (data.success) {
@@ -79,10 +100,10 @@ export function createCityResult(): CityResult {
       rows['perfect']!.textContent = String(data.perfectCount);
       rows['population']!.textContent = data.population.toLocaleString('en-US');
       root.hidden = false;
+      document.addEventListener('keydown', onKeyDown, true);
+      close.focus();
     },
 
-    hide(): void {
-      root.hidden = true;
-    },
+    hide,
   };
 }

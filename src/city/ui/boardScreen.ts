@@ -107,6 +107,7 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   const wrap = el('div', 'city-board__wrap');
   const grid = el('div', 'city-board__grid');
   grid.setAttribute('role', 'grid');
+  i18nAriaLabel(grid, 'city.board.gridAria');
   const cells: HTMLButtonElement[] = [];
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
@@ -390,7 +391,9 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   const sheetPanel = el('div', 'city-sheet__panel');
   sheetPanel.setAttribute('role', 'dialog');
   sheetPanel.setAttribute('aria-modal', 'true');
+  sheetPanel.setAttribute('aria-labelledby', 'city-sheet-title');
   const sheetTitle = el('h2', 'city-sheet__title');
+  sheetTitle.id = 'city-sheet-title';
   i18nText(sheetTitle, 'city.sheet.title');
   const sheetList = el('div', 'city-sheet__list');
   const sheetClose = el('button', 'city-btn city-btn--ghost city-sheet__close');
@@ -413,9 +416,21 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
 
   root.append(top, settingsButton, stats, wrap, card, toast, sheet);
 
+  let sheetReturnFocus: HTMLElement | null = null;
+
   function closeSheet(): void {
+    if (sheet.hidden) return;
     sheet.hidden = true;
+    if (sheetReturnFocus !== null && sheetReturnFocus.isConnected) sheetReturnFocus.focus();
+    sheetReturnFocus = null;
   }
+
+  root.addEventListener('keydown', (event): void => {
+    if (!sheet.hidden && event.key === 'Escape') {
+      event.preventDefault();
+      closeSheet();
+    }
+  });
 
   function showMessage(message: string): void {
     toast.textContent = message;
@@ -468,6 +483,9 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
     }
 
     sheet.hidden = false;
+    sheetReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : buildBtn;
+    const firstChoice = sheetList.querySelector<HTMLButtonElement>('.city-type:not(:disabled)');
+    (firstChoice ?? sheetClose).focus();
   }
 
   buildBtn.addEventListener('click', openSheet);
@@ -602,14 +620,18 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
       cell.classList.toggle('city-cell--built', building !== undefined);
       cell.classList.toggle('city-cell--move-source', isMoveSource);
       cell.classList.toggle('city-cell--move-target', isMoveTarget);
+      cell.setAttribute('aria-selected', String(isSelected));
 
       if (building !== undefined) {
         const type = city.typeById(building.typeId);
         if (type !== undefined) cell.style.setProperty('--type-color', type.color);
         cell.textContent = String(building.floors);
+        const floorText = type?.endless
+          ? t('city.type.endless')
+          : t('city.type.floors', { floors: building.floors });
         cell.setAttribute(
           'aria-label',
-          `${type !== undefined ? t(type.nameKey) : building.typeId} · ${String(building.floors)}`,
+          `(${String(x)}, ${String(y)}) ${type !== undefined ? t(type.nameKey) : building.typeId} · ${floorText}`,
         );
       } else {
         cell.style.removeProperty('--type-color');

@@ -137,9 +137,11 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
 
   const bottom = el('div', 'city-build__bottom');
   const chances = el('div', 'city-build__chances');
+  chances.setAttribute('role', 'status');
   const chancesLabel = el('span', 'city-build__label');
   i18nText(chancesLabel, 'city.build.chances');
   const pips = el('div', 'city-pips');
+  pips.setAttribute('aria-hidden', 'true');
   chances.append(chancesLabel, pips);
 
   const hint = el('p', 'city-build__hint');
@@ -276,6 +278,10 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
       }
       if (pipKey !== last.pips) {
         last.pips = pipKey;
+        chances.setAttribute('aria-label', t('city.build.chancesAria', {
+          left: tower.chancesLeft,
+          cap,
+        }));
         const nodes = pips.children;
         for (let i = 0; i < nodes.length; i += 1) {
           const node = nodes[i];
