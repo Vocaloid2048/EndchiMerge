@@ -789,6 +789,12 @@
   z-index: 26;
 }
 
+/* 吊臂提示只在 PC 版面顯示於按鈕正下方；直向維持原有排版。 */
+/* Crane hint only shows below the button on desktop; portrait keeps its original layout. */
+.city-motion-hint {
+  display: none;
+}
+
 /* 技能列：技能點與三顆技能鍵，位於目標資訊與吊臂橫樑之間。 */
 /* Skill bar: skill points and three skill buttons between the target info and the crane beam. */
 .city-skills {
@@ -1559,16 +1565,32 @@
 }
 
 .city-stage[data-layout='desktop'] .city-motion {
-  left: 64px;
-  top: 344px;
-  padding: 16px 30px;
+  left: 328px;
+  top: 356px;
+  transform: translateX(-50%);
+  padding: 16px 34px;
   font-size: 28px;
+}
+
+.city-stage[data-layout='desktop'] .city-motion-hint {
+  display: block;
+  position: absolute;
+  left: 64px;
+  top: 434px;
+  width: 528px;
+  margin: 0;
+  text-align: center;
+  font-size: 22px;
+  line-height: 1.35;
+  color: var(--color-fg-muted);
+  letter-spacing: 0.02em;
+  z-index: 26;
 }
 
 .city-stage[data-layout='desktop'] .city-skills {
   left: 64px;
   right: auto;
-  top: 420px;
+  top: 524px;
   width: 560px;
   height: auto;
   flex-direction: column;
@@ -1598,7 +1620,7 @@
 
 .city-stage[data-layout='desktop'] .city-skills__list {
   flex-direction: column;
-  gap: 10px;
+  gap: 20px;
 }
 
 .city-stage[data-layout='desktop'] .city-skill {
@@ -1635,7 +1657,7 @@
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
-  gap: 14px;
+  gap: 12px;
   padding: 26px 30px;
   border-radius: 28px;
 }
@@ -1664,9 +1686,12 @@
   font-size: 72px;
 }
 
+/* 完工鍵移到左欄技能列下方，避免與加入平衡計後變高的右欄重疊。 */
+/* Finish moves below the left skill column so it never overlaps the taller right card after adding the balance meter. */
 .city-stage[data-layout='desktop'] .city-finish {
-  right: 64px;
-  top: 848px;
+  left: 64px;
+  right: auto;
+  top: 876px;
   width: 528px;
   padding: 22px 32px;
   font-size: 38px;
@@ -2053,9 +2078,12 @@
  * The board's trophy lives inside the stats card (`.city-board__leaderboard` from `boardScreen.ts`):
  * the portrait top bar has no room for a fourth icon, and the stats card is where the population is shown.
  */
-.city-board__stats .city-board__leaderboard {
-  position: static;
-  flex: 0 0 96px;
+/* 棋盤畫面的獎盃鍵移到頂欄，與「?」、設定、音樂同排（right 404，間距 24）。 */
+/* Board trophy moved to the top bar beside "?", settings and music (right 404, gap 24). */
+.city-board__leaderboard {
+  right: 404px;
+  top: 44px;
+  z-index: 50;
 }
 
 .city-stage[data-layout='portrait'] .city-leaderboard .leaderboard__card {
@@ -2066,6 +2094,26 @@
 
 .city-stage[data-layout='portrait'] .city-leaderboard .leaderboard__body {
   max-height: 1180px;
+}
+
+/* 直向棋盤頂欄有兩顆鍵在左（返回＋重置）與四顆圖示在右：標題縮小並把文字中心左移，落在中間空位。 */
+/* Portrait board top bar has two buttons on the left (back + reset) and four icons on the right: shrink and shift the title into the gap. */
+.city-stage[data-layout='portrait'] .city-board__title {
+  padding-right: 128px;
+  font-size: 36px;
+  letter-spacing: 0.04em;
+}
+
+/* 英文與日文標題較長：再縮一級，避免碰到左側重置鍵或右側獎盃鍵。 */
+/* English and Japanese titles are longer: shrink one more step so they clear reset on the left and the trophy on the right. */
+.city-stage[data-layout='portrait'] .city-board__title:lang(en) {
+  font-size: 34px;
+  letter-spacing: 0.02em;
+}
+
+.city-stage[data-layout='portrait'] .city-board__title:lang(ja) {
+  font-size: 27px;
+  letter-spacing: 0.01em;
 }
 
 /* 直向的發布詢問：沿用一般卡片的 760px 寬，字級比照城市其他彈窗放大一點。 */
@@ -2095,8 +2143,10 @@
  */
 .city-balance {
   position: absolute;
-  right: 16px;
-  top: 610px;
+  /* 直向：平衡計是底部列的子元素，負偏移把它懸在工地右側（舞台高 1920、底列高 132 距底 56）。 */
+  /* Portrait: the meter lives inside the bottom bar; the negative offset floats it beside the site (stage 1920, bar 132 at bottom 56). */
+  right: -20px;
+  top: -1122px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2204,32 +2254,60 @@
   }
 }
 
-/* PC 橫向：平衡計放在畫布右緣與右欄之間的空位。 */
-/* Desktop: the meter sits in the gap between the canvas edge and the right column. */
+/*
+ * PC 橫向：平衡計搬到「人口」正下方，拉寬成整欄（與人口區同寬），字體與軌道放大；
+ * 標題在左、穩定度在右，寬軌道橫跨下方。
+ * Desktop: the meter sits right beneath population at full column width with larger type and track;
+ * title on the left, stability on the right, with the wide track spanning below.
+ */
 .city-stage[data-layout='desktop'] .city-balance {
-  right: auto;
-  left: 1168px;
-  top: 600px;
-  width: 148px;
-  gap: 8px;
-  padding: 14px 12px 12px;
-  border-radius: 22px;
+  position: static;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title value'
+    'track track';
+  align-items: center;
+  gap: 8px 16px;
+  width: 100%;
+  padding: 10px 16px 12px;
+  border-radius: 20px;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.045);
+  backdrop-filter: none;
+  box-shadow: none;
 }
 
 .city-stage[data-layout='desktop'] .city-balance__title {
-  font-size: 22px;
+  grid-area: title;
+  justify-self: start;
+  font-size: 28px;
+  letter-spacing: 0.06em;
 }
 
 .city-stage[data-layout='desktop'] .city-balance__track {
-  height: 20px;
+  grid-area: track;
+  width: 100%;
+  height: 28px;
 }
 
 .city-stage[data-layout='desktop'] .city-balance__marker {
-  width: 26px;
-  height: 26px;
-  border-width: 4px;
+  width: 36px;
+  height: 36px;
+  border-width: 6px;
 }
 
 .city-stage[data-layout='desktop'] .city-balance__value {
-  font-size: 30px;
+  grid-area: value;
+  justify-self: end;
+  font-size: 42px;
+}
+
+.city-stage[data-layout='desktop'] .city-balance[data-tier='warning'] {
+  border-color: rgba(242, 153, 74, 0.7);
+}
+
+.city-stage[data-layout='desktop'] .city-balance[data-tier='danger'] {
+  border-color: rgba(255, 95, 84, 0.85);
+  background: rgba(255, 95, 84, 0.07);
 }

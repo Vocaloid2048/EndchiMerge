@@ -32,6 +32,9 @@ export interface BuildScreen {
   readonly settingsButton: HTMLButtonElement;
   readonly finishButton: HTMLButtonElement;
   readonly motionButton: HTMLButtonElement;
+  /** 目前舞台的設計寬度（直向 ≥ 1080）；Canvas 背板與場景會跟著加寬。 */
+  /** Current design stage width (>= 1080 in portrait); the canvas backing store and scene widen with it. */
+  readonly viewWidth: number;
   context(): CanvasRenderingContext2D;
   update(tower: TowerSession): void;
   dispose(): void;
@@ -65,6 +68,7 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
   canvas.tabIndex = 0;
   i18nAriaLabel(canvas, 'city.canvasAria');
   const dpr = Math.min(typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1, 2);
+  let viewWidth = CITY_STAGE_WIDTH;
   canvas.width = CITY_STAGE_WIDTH * dpr;
   canvas.height = CITY_STAGE_HEIGHT * dpr;
   root.append(canvas);
@@ -74,6 +78,27 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.imageSmoothingEnabled = false;
   }
+
+  /* 舞台比直向設計稿寬時，同步放大 Canvas 背板；場景由 site.ts 依 viewWidth 置中並延伸兩側。 */
+  /* When the stage is wider than the portrait design, widen the canvas backing store; site.ts centres the scene via viewWidth and extends both sides. */
+  const applyViewWidth = (width: number): void => {
+    const next = Math.max(CITY_STAGE_WIDTH, Math.round(width));
+    if (next === viewWidth) return;
+    viewWidth = next;
+    canvas.width = next * dpr;
+    canvas.height = CITY_STAGE_HEIGHT * dpr;
+    if (context !== null) {
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.imageSmoothingEnabled = false;
+    }
+  };
+  const resizeObserver =
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver((): void => {
+          applyViewWidth(root.offsetWidth);
+        });
+  resizeObserver?.observe(root);
 
   const back = el('button', 'city-iconbtn city-back');
   back.type = 'button';
@@ -106,6 +131,11 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
   motionButton.type = 'button';
   motionButton.hidden = options.onMotionToggle === undefined;
   motionButton.addEventListener('click', (): void => options.onMotionToggle?.());
+  const motionHint = el('p', 'city-motion-hint');
+  motionHint.id = 'city-motion-hint';
+  i18nText(motionHint, 'city.build.motionHint');
+  motionHint.hidden = options.onMotionToggle === undefined;
+  if (options.onMotionToggle !== undefined) motionButton.setAttribute('aria-describedby', 'city-motion-hint');
 
   const skills = el('div', 'city-skills');
   skills.hidden = !options.showSkills;
@@ -163,10 +193,8 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
   const floorsList = el('div', 'city-floor-list');
   floorsPanel.append(floorsTitle, floorsList);
 
-  appendChildren(bottom, chances, hint, pop, floorsPanel);
-
-  /* 平衡計：緊貼塔身的水平儀，游標偏向傾斜方向、下方顯示距倒塌的穩定度；危險度由 `balanceState` 分級。 */
-  /* Balance meter: a level gauge beside the tower; the marker follows the lean, the value shows stability remaining. */
+  /* 平衡計：PC 版嵌在「人口」下方拉寬成整欄；直向維持懸在工地右側的小卡。兩者皆由 `balanceState` 分級。 */
+  /* Balance meter: on desktop it sits full-width right under population; in portrait the compact card stays beside the site. */
   const balance = el('div', 'city-balance');
   balance.dataset['tier'] = 'safe';
   balance.setAttribute('role', 'meter');
@@ -184,7 +212,9 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
   const balanceValue = el('strong', 'city-balance__value', '100%');
   balance.append(balanceTitle, balanceTrack, balanceValue);
 
-  root.append(back, settingsButton, target, meta, motionButton, finish, skills, balance, bottom);
+  appendChildren(bottom, chances, hint, pop, balance, floorsPanel);
+
+  root.append(back, settingsButton, target, meta, motionButton, motionHint, finish, skills, bottom);
 
   let pipCount = -1;
   const last = {
@@ -210,6 +240,10 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
     settingsButton,
     finishButton: finish,
     motionButton,
+
+    get viewWidth(): number {
+      return viewWidth;
+    },
 
     context(): CanvasRenderingContext2D {
       if (context === null) throw new Error('2D canvas context is unavailable.');
@@ -361,6 +395,7 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
     },
 
     dispose(): void {
+      resizeObserver?.disconnect();
       root.remove();
     },
   };

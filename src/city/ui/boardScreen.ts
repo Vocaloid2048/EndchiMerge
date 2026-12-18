@@ -9,7 +9,7 @@ import type { CityBuildingType, CityConfig } from '../core/config';
 import { i18nAriaLabel, i18nText, t } from '../../i18n';
 import { appendChildren, el } from '../../ui/dom';
 import { createAssetIcon, createIcon } from '../../ui/icons';
-import { CITY_BOARD_LAYOUTS, type CityLayout } from '../design';
+import { cityBoardLayout, type CityLayout } from '../design';
 import { characterArtUrl } from '../render/assets';
 import { BOARD_VIEW_RESET, normalizeView, panBy, zoomAt, type BoardViewState } from './boardView';
 
@@ -17,19 +17,22 @@ export interface BoardScreenOptions {
   readonly config: CityConfig;
   readonly city: City;
   readonly layout: CityLayout;
+  /** 初始舞台設計寬度（寬視窗時大於 1920）；未給時用版面的基準寬。 */
+  /** Initial design stage width (> 1920 on wide viewports); falls back to the layout's base width. */
+  readonly stageWidth?: number;
   readonly onBuild: (typeId: string, x: number, y: number) => void;
   readonly onMoveBuilding: (fromX: number, fromY: number, toX: number, toY: number) => boolean;
   readonly onNewCity: () => void;
   readonly onOpenSettings: () => void;
-  /** 統計卡上的獎盃鍵：開啟城市排行榜（或首次的發布詢問）。 */
-  /** The trophy button in the stats card: opens the city leaderboard (or the first-run publish prompt). */
+  /** 頂欄獎盃鍵：開啟城市排行榜（或首次的發布詢問）。 */
+  /** The top-bar trophy button: opens the city leaderboard (or the first-run publish prompt). */
   readonly onOpenLeaderboard: () => void;
 }
 
 export interface BoardScreen {
   readonly root: HTMLElement;
   readonly backButton: HTMLButtonElement;
-  setLayout(layout: CityLayout): void;
+  setLayout(layout: CityLayout, stageWidth?: number): void;
   update(): void;
   /** 清空選取、搬遷模式與視角（新城市後用）。 */
   /** Clears the selection, move mode and view (used after a new city). */
@@ -105,12 +108,15 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   const statsBuildings = el('p', 'city-board__buildings');
   const statsTokens = el('p', 'city-board__tokens');
   statsSide.append(statsProgress, statsBuildings, statsTokens);
+  stats.append(statsMain, statsSide);
+
+  /* 排行榜獎盃鍵與「?」、設定、音樂同排（舞臺頂欄右上角），不再獨佔統計卡第二行。 */
+  /* The leaderboard trophy shares the top row with "?", settings and music instead of sitting alone in the stats card's second row. */
   const statsLeaderboard = el('button', 'city-iconbtn city-board__leaderboard');
   statsLeaderboard.type = 'button';
   i18nAriaLabel(statsLeaderboard, 'toolbar.leaderboard');
   statsLeaderboard.append(createAssetIcon('trophy'));
   statsLeaderboard.addEventListener('click', (): void => options.onOpenLeaderboard());
-  stats.append(statsMain, statsSide, statsLeaderboard);
 
   const wrap = el('div', 'city-board__wrap');
   const grid = el('div', 'city-board__grid');
@@ -412,17 +418,17 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   sheetBackdrop.addEventListener('click', closeSheet);
   sheetClose.addEventListener('click', closeSheet);
 
-  function setLayout(layout: CityLayout): void {
-    const rects = CITY_BOARD_LAYOUTS[layout];
+  function setLayout(layout: CityLayout, stageWidth: number | undefined = options.stageWidth): void {
+    const rects = cityBoardLayout(layout, stageWidth);
     place(top, rects.top);
     place(stats, rects.stats);
     place(wrap, rects.board);
     place(card, rects.card);
     applyView(view);
   }
-  setLayout(options.layout);
+  setLayout(options.layout, options.stageWidth);
 
-  root.append(top, settingsButton, stats, wrap, card, toast, sheet);
+  root.append(top, settingsButton, statsLeaderboard, stats, wrap, card, toast, sheet);
 
   let sheetReturnFocus: HTMLElement | null = null;
 

@@ -39,6 +39,9 @@ export interface SiteFrame {
   /** 動畫時鐘（毫秒）：驅動依傾斜加劇的震動（暫停時不推進）。 */
   /** Animation clock in ms: drives the lean-based tremble (does not advance while paused). */
   readonly elapsedMs: number;
+  /** 舞台設計寬度（直向 ≥ 1080）；比 1080 寬時把世界置中並把天空、地面延伸到兩側。 */
+  /** Design stage width (>= 1080 in portrait); when wider than 1080 the world stays centred while sky and ground extend to both sides. */
+  readonly viewWidth: number;
   readonly wobble: SiteWobble | null;
   readonly flash: SiteFlash | null;
   readonly miss: SiteMiss | null;
@@ -134,24 +137,26 @@ function drawCharacter(
   ctx.restore();
 }
 
-function drawSky(ctx: CanvasRenderingContext2D): void {
+function drawSky(ctx: CanvasRenderingContext2D, viewWidth: number): void {
   const gradient = ctx.createLinearGradient(0, 0, 0, CITY_STAGE_HEIGHT);
   gradient.addColorStop(0, '#101827');
   gradient.addColorStop(0.55, '#24344c');
   gradient.addColorStop(1, '#3c4f66');
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, CITY_STAGE_WIDTH, CITY_STAGE_HEIGHT);
+  ctx.fillRect(0, 0, viewWidth, CITY_STAGE_HEIGHT);
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
-  for (let i = 0; i < 26; i += 1) {
-    const x = (i * 197 + 31) % CITY_STAGE_WIDTH;
+  const stars = Math.max(26, Math.ceil(viewWidth / 42));
+  for (let i = 0; i < stars; i += 1) {
+    const x = (i * 197 + 31) % viewWidth;
     const y = 60 + ((i * 131) % 520);
     const size = i % 3 === 0 ? 4 : 2;
     ctx.fillRect(x, y, size, size);
   }
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.055)';
-  for (let i = 0; i < 5; i += 1) {
+  const clouds = Math.max(5, Math.ceil((viewWidth - 40) / 230));
+  for (let i = 0; i < clouds; i += 1) {
     const x = 60 + i * 230;
     const y = 250 + (i % 2) * 140;
     ctx.fillRect(x, y, 150, 22);
@@ -160,7 +165,7 @@ function drawSky(ctx: CanvasRenderingContext2D): void {
   }
 }
 
-function drawSkyline(ctx: CanvasRenderingContext2D, cameraY: number): void {
+function drawSkyline(ctx: CanvasRenderingContext2D, cameraY: number, viewWidth: number): void {
   const baseY = CITY_SITE.groundY + cameraY * 0.25 - 30;
   if (baseY < 0) return;
 
@@ -172,7 +177,8 @@ function drawSkyline(ctx: CanvasRenderingContext2D, cameraY: number): void {
   layers.forEach((layer, layerIndex) => {
     ctx.fillStyle = layer.color;
     let x = -40;
-    for (let index = 0; index < 16; index += 1) {
+    const buildings = Math.max(16, Math.ceil(viewWidth / 85));
+    for (let index = 0; index < buildings; index += 1) {
       const width = 72 + ((index * 37 + layerIndex * 19) % 54);
       const height = layer.minH + ((index * 53 + layerIndex * 29) % layer.spanH);
       ctx.fillRect(x, baseY - height, width, height);
@@ -189,18 +195,25 @@ function drawSkyline(ctx: CanvasRenderingContext2D, cameraY: number): void {
       }
 
       x += width + 10 + ((index * 17 + layerIndex * 7) % 18);
-      if (x > CITY_STAGE_WIDTH + 40) break;
+      if (x > viewWidth + 40) break;
     }
   });
 }
 
-function drawGround(ctx: CanvasRenderingContext2D, cameraY: number, centerX: number, safeHalfWidth: number): void {
+function drawGround(
+  ctx: CanvasRenderingContext2D,
+  cameraY: number,
+  centerX: number,
+  safeHalfWidth: number,
+  leftBound: number,
+  viewWidth: number,
+): void {
   const groundY = CITY_SITE.groundY + cameraY;
   if (groundY >= CITY_STAGE_HEIGHT) return;
 
   /* 泥地 / earth below the ground line */
   ctx.fillStyle = '#231f1c';
-  ctx.fillRect(0, groundY, CITY_STAGE_WIDTH, CITY_STAGE_HEIGHT - groundY);
+  ctx.fillRect(leftBound, groundY, viewWidth, CITY_STAGE_HEIGHT - groundY);
 
   /* 安全區：地基平台與斜紋只在半寬內 / safety zone: pad and hazard stripes only span the half-width */
   const left = centerX - safeHalfWidth;
@@ -384,12 +397,23 @@ export function drawCitySite(ctx: CanvasRenderingContext2D, frame: SiteFrame): v
   const planeY = CITY_SITE.groundY - tower.floorCount * size + frame.cameraY;
   const hangCenterY = planeY - CITY_SITE.craneGap - size / 2;
 
-  ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, CITY_STAGE_WIDTH, CITY_STAGE_HEIGHT);
+  const viewWidth = Math.max(
+    CITY_STAGE_WIDTH,
+    Number.isFinite(frame.viewWidth) ? frame.viewWidth : CITY_STAGE_WIDTH,
+  );
+  const offsetX = (viewWidth - CITY_STAGE_WIDTH) / 2;
 
-  drawSky(ctx);
-  drawSkyline(ctx, frame.cameraY);
-  drawGround(ctx, frame.cameraY, centerX, config.landing.groundSafeHalfWidth);
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, viewWidth, CITY_STAGE_HEIGHT);
+
+  drawSky(ctx, viewWidth);
+  drawSkyline(ctx, frame.cameraY, viewWidth);
+
+  /* 世界座標仍以 1080 寬設計稿為準（吊臂中心 540）；舞台加寬時整體置中，天空與地面延伸到兩側。 */
+  /* The world keeps the 1080 design coordinates (crane centre 540); a wider stage centres it and extends sky/ground to the sides. */
+  ctx.save();
+  ctx.translate(offsetX, 0);
+  drawGround(ctx, frame.cameraY, centerX, config.landing.groundSafeHalfWidth, -offsetX, viewWidth);
   drawTower(ctx, frame);
 
   /* 吊住的方團團或飛行中的方團團 / the hanging block or the falling one */
@@ -442,5 +466,6 @@ export function drawCitySite(ctx: CanvasRenderingContext2D, frame: SiteFrame): v
 
   /* 地面在最底時仍要畫在地基之下，避免遮住地面線；此處只補一條淺色接地線。 */
   ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-  if (groundY < CITY_STAGE_HEIGHT) ctx.fillRect(0, groundY - 2, CITY_STAGE_WIDTH, 3);
+  if (groundY < CITY_STAGE_HEIGHT) ctx.fillRect(-offsetX, groundY - 2, viewWidth, 3);
+  ctx.restore();
 }

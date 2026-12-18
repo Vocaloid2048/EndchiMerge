@@ -303,6 +303,7 @@ export const zhHans: Messages = {
   'city.skill.fix': '校正三层',
   'city.skill.chance': '补充机会',
   'city.build.motionCurrent': '吊臂：{motion}',
+  'city.build.motionHint': '按下可随时切换钟摆／左右移动',
 
 
   /* ── 城市遊戲說明 / City help ──────────────────────────────────── */

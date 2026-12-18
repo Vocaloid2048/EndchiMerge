@@ -321,6 +321,7 @@ export const en: Messages = {
   'city.skill.fix': 'Fix three floors',
   'city.skill.chance': 'Extra chance',
   'city.build.motionCurrent': 'Crane: {motion}',
+  'city.build.motionHint': 'Press to switch pendulum / side-to-side at any time',
 
 
   /* ── 城市遊戲說明 / City help ──────────────────────────────────── */

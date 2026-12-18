@@ -322,6 +322,7 @@ export const ja: Messages = {
   'city.skill.fix': '3階を補正',
   'city.skill.chance': 'チャンス追加',
   'city.build.motionCurrent': 'クレーン：{motion}',
+  'city.build.motionHint': '押すといつでも振り子／左右移動を切り替えできます',
 
 
   /* ── 城市遊戲說明 / City help ──────────────────────────────────── */

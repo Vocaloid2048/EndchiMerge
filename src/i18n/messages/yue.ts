@@ -314,6 +314,7 @@ export const yue: Messages = {
   'city.skill.fix': '校正三層',
   'city.skill.chance': '補充機會',
   'city.build.motionCurrent': '吊臂：{motion}',
+  'city.build.motionHint': '撳一下可以隨時轉鐘擺／左右移動',
 
 
   /* ── 城市遊戲說明 / City help ──────────────────────────────────── */

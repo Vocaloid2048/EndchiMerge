@@ -340,6 +340,7 @@ export const zhHant = {
   'city.skill.fix': '校正三層',
   'city.skill.chance': '補充機會',
   'city.build.motionCurrent': '吊臂：{motion}',
+  'city.build.motionHint': '按下可隨時切換鐘擺／左右移動',
 
 
   /* ── 城市遊戲說明 / City help ──────────────────────────────────── */
