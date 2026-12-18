@@ -88,7 +88,7 @@ A stacking city-builder on a 16×16 grid (`?game=citybloxx`): pick a plot and a 
 
 - **Grid**: 16×16 plots. Select an empty plot → choose an unlocked building type → enter the site. Select a built plot to Rebuild or Move it.
 - **Construction site**: click the screen (or press Space) while the crane swings to drop a block; it inherits the crane's horizontal velocity and flies in a parabola to the tower top, where only the central rounded square counts as the collision core.
-- **Verdicts**: landings near the centre score better (PERFECT / GOOD / crooked); offsets accumulate lean, and too much brings the tower down. Each building has 3 chances — a miss spends one, and running out or collapsing fails the build.
+- **Verdicts**: landings near the centre score better (PERFECT / GOOD / crooked); offsets accumulate lean, and too much brings the tower down. Any first floor landing on the ±300 foundation pad is always PERFECT (100% accuracy) and snaps to the centre. As lean builds, the blocks tremble and redden, and the balance meter on the right shows how close the tower is to falling (stability %). Each building has 3 chances — a miss spends one, and running out or collapsing fails the build.
 - **Completion**: reach the type's floor count (the Skyscraper is endless — press Finish to settle). An all-PERFECT tower gets an extra population bonus.
 
 ### Plot bonuses and building types
@@ -120,7 +120,7 @@ A stacking city-builder on a 16×16 grid (`?game=citybloxx`): pick a plot and a 
 - **Leaderboard**: the trophy button on the city-population card (top bar beside "?" on the construction screen) opens the city leaderboard (all-time Top 100 ranked by city population). The first open asks for a display name and sharing consent; both can be changed later in settings. The city has its own board (`game=citybloxx`), kept apart from EndchiMerge.
 - **Zoom & pan**: mouse wheel / two-finger zoom (1×–3×) and drag-to-pan on the grid; zoom is locked while building.
 - **Settings & help**: the gear switches game mode, crane movement, landing preview assist and language (Traditional Chinese / Simplified Chinese / Cantonese / English / Japanese); the "?" opens the full game guide. Progress is saved locally in `localStorage`; a mode change applies to the next building.
-- Supports `prefers-reduced-motion` (no wobble, flash or collapse animation), keyboard controls (Space/Enter to drop, Esc to close dialogs) and screen-reader labels; phones use an upright layout and PCs get a separate landscape layout.
+- Supports `prefers-reduced-motion` (no wobble, tremble, pulse, flash or collapse animation; warning tint and meter readings remain), keyboard controls (Space/Enter to drop, Esc to close dialogs) and screen-reader labels; phones use an upright layout and PCs get a separate landscape layout.
 
 ## 🤔 Why this exists
 After finishing that web event I still wanted more — it felt like it was missing a bit of fun. I wondered whether adding some new skills, settings and characters would make it more enjoyable.

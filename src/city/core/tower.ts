@@ -544,7 +544,10 @@ export class TowerSession {
     const catchTol = groundFloor
       ? this.config.landing.groundSafeHalfWidth
       : this.config.block.artSize * this.config.block.coreRatio;
-    const verdict = classifyLanding(distance, this.config.landing, catchTol);
+    const rawVerdict = classifyLanding(distance, this.config.landing, catchTol);
+    /* 第一層落在這塊地基平台上永遠是 PERFECT（準確率 100%），並吸附到地面中心；超出地基才算落空。 */
+    /* A first floor landing anywhere on the foundation pad is always PERFECT (100% accuracy) and snaps to the ground centre; past the pad is a miss. */
+    const verdict = groundFloor && rawVerdict !== 'miss' ? 'perfect' : rawVerdict;
     state.release = null;
 
     if (verdict === 'miss') {
@@ -564,7 +567,9 @@ export class TowerSession {
       return;
     }
 
-    const accuracy = accuracyFor(verdict, distance, this.config.landing, this.config.accuracy);
+    const accuracy = groundFloor
+      ? this.config.accuracy.perfect
+      : accuracyFor(verdict, distance, this.config.landing, this.config.accuracy);
     state.floors.push({
       x: landedX(verdict, xLand, release.topX),
       distance,

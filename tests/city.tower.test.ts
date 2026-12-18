@@ -46,16 +46,20 @@ describe('TowerSession basics', () => {
     expect(DEFAULT_CITY_CONFIG.crane.periodMs).toBe(3200);
   });
 
-  it('accepts any bottom-floor landing inside the ground safety pad without adding lean', () => {
-    const tower = makeTower();
-    expect(dropAt(tower, 280)).toBe(true);
-    expect(tower.floorCount).toBe(1);
-    expect(tower.phase).toBe('ready');
-    expect(tower.floors[0]!.verdict).toBe('crooked');
-    expect(tower.floors[0]!.x).toBeGreaterThan(DEFAULT_CITY_CONFIG.crane.centerX + 278);
-    expect(tower.floors[0]!.x).toBeLessThan(DEFAULT_CITY_CONFIG.crane.centerX + 282);
-    expect(tower.lean).toBe(0);
-    expect(tower.chancesLeft).toBe(3);
+  it('treats any bottom-floor landing inside the ground safety pad as PERFECT at the ground centre', () => {
+    for (const offset of [-280, -90, 0, 60, 280]) {
+      const tower = makeTower();
+      expect(dropAt(tower, offset)).toBe(true);
+      expect(tower.floorCount).toBe(1);
+      expect(tower.phase).toBe('ready');
+      expect(tower.floors[0]!.verdict).toBe('perfect');
+      expect(tower.floors[0]!.accuracy).toBe(1);
+      expect(tower.floors[0]!.x).toBe(DEFAULT_CITY_CONFIG.crane.centerX);
+      expect(tower.perfectCount).toBe(1);
+      expect(tower.allPerfect).toBe(true);
+      expect(tower.lean).toBe(0);
+      expect(tower.chancesLeft).toBe(3);
+    }
   });
 
   it('accepts upper floors that overlap the lower core even beyond a narrow ground zone', () => {
@@ -66,9 +70,10 @@ describe('TowerSession basics', () => {
     const tower = makeTower({ config });
     dropAt(tower, 88);
     expect(tower.floorCount).toBe(1);
+    expect(tower.floors[0]!.x).toBe(DEFAULT_CITY_CONFIG.crane.centerX);
     expect(tower.phase).toBe('ready');
-    dropAt(tower, 40);
-    expect(tower.floors[1]!.verdict).toBe('good');
+    dropAt(tower, 104);
+    expect(tower.floors[1]!.verdict).toBe('crooked');
     expect(tower.floors[1]!.x).toBeGreaterThan(
       DEFAULT_CITY_CONFIG.crane.centerX + config.landing.groundSafeHalfWidth,
     );

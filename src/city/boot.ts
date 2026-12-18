@@ -381,6 +381,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     let flash: SiteFlash | null = null;
     let miss: SiteMiss | null = null;
     let camera = 0;
+    let animMs = 0;
     let finished = false;
     let quitDialog: ConfirmDialog | null = null;
     let finishDialog: ConfirmDialog | null = null;
@@ -545,6 +546,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
         !publishPrompt.visible
       ) {
         tower.step(dt);
+        animMs += dt;
         if (wobble !== null) {
           wobble.ageMs += dt;
           if (wobble.ageMs >= towerConfig.lean.wobbleMs) wobble = null;
@@ -578,6 +580,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
         reducedMotion,
         aimPreview: prefs.aimPreview,
         cameraY: camera,
+        elapsedMs: animMs,
         wobble,
         flash,
         miss,

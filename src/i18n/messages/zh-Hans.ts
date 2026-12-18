@@ -263,6 +263,8 @@ export const zhHans: Messages = {
   'city.build.chancesAria': '机会：剩余 {left}／{cap}',
   'city.build.hint': '点一下放下方团团',
   'city.build.hintAfter': '对准塔顶中央可得 PERFECT；偏离会累积倾斜',
+  'city.build.balance': '平衡计',
+  'city.build.balanceAria': '平衡计：稳定度 {value}%',
   'city.build.floorsTitle': '楼层明细',
   'city.build.floorLabel': '第 {floor} 层',
   'city.build.residents': '{count} 人',
@@ -309,7 +311,7 @@ export const zhHans: Messages = {
   'city.help.play.body1':
     '在城市棋盘上点选一格地皮，再选择楼型开始建造。吊臂摆动时点击画面（或按空格键）放下方团团，把它一层一层叠到塔顶。',
   'city.help.play.body2':
-    '落点越接近塔顶中央，评价越高：PERFECT 会计入人口加成；偏离会累积倾斜，歪得太多就会倒塌。每栋楼有 3 次机会，落空一次扣一次，机会用完或倒塌即建造失败。',
+    '落点越接近塔顶中央，评价越高：PERFECT 会计入人口加成；偏离会累积倾斜，歪得太多就会倒塌。第一层落在这块地基平台上必定 PERFECT（100% 准确率）。倾斜越接近倒塌，塔身会震得越厉害并泛红，右侧平衡计显示还有多远才倒塌。每栋楼有 3 次机会，落空一次扣一次，机会用完或倒塌即建造失败。',
   'city.help.score.heading':
     '人口与加成',
   'city.help.score.body1':

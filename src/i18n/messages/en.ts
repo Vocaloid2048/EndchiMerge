@@ -281,6 +281,8 @@ export const en: Messages = {
   'city.build.chancesAria': 'Chances left: {left} of {cap}',
   'city.build.hint': 'Tap to drop the block',
   'city.build.hintAfter': 'Aim for the centre for PERFECT; off-centre drops add tilt',
+  'city.build.balance': 'Balance',
+  'city.build.balanceAria': 'Balance meter: {value}% stable',
   'city.build.floorsTitle': 'Floor details',
   'city.build.floorLabel': 'Floor {floor}',
   'city.build.residents': '{count} residents',
@@ -327,7 +329,7 @@ export const en: Messages = {
   'city.help.play.body1':
     'Pick a plot on the city grid, then choose a building type. As the crane swings, click the screen (or press Space) to drop the block and stack it floor by floor.',
   'city.help.play.body2':
-    'The closer to the centre of the tower top, the better the landing: PERFECT counts towards the population bonus, while offsets add lean — too much and the tower collapses. Each building has 3 chances; a miss costs one, and running out or collapsing fails the build.',
+    'The closer to the centre of the tower top, the better the landing: PERFECT counts towards the population bonus, while offsets add lean. Too much lean collapses the tower. Any first floor landing on the foundation pad is always PERFECT (100% accuracy). As the tilt nears collapse the blocks tremble harder and redden, and the balance meter on the right shows how close the tower is to falling. Each building has 3 chances; a miss costs one, and running out or collapsing fails the build.',
   'city.help.score.heading':
     'Population & bonuses',
   'city.help.score.body1':

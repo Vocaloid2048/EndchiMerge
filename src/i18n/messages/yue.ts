@@ -274,6 +274,8 @@ export const yue: Messages = {
   'city.build.chancesAria': '機會：淨返 {left}／{cap}',
   'city.build.hint': '撳一下放低方團團',
   'city.build.hintAfter': '對準塔頂中央先有 PERFECT；偏離會累積傾斜',
+  'city.build.balance': '平衡計',
+  'city.build.balanceAria': '平衡計：穩定度 {value}%',
   'city.build.floorsTitle': '樓層明細',
   'city.build.floorLabel': '第 {floor} 層',
   'city.build.residents': '{count} 人',
@@ -320,7 +322,7 @@ export const yue: Messages = {
   'city.help.play.body1':
     '喺城市棋盤揀一格地皮，再揀樓型開始起樓。吊臂擺緊嗰陣撳一下畫面（或者按空白鍵）放低方團團，一層一層咁疊上塔頂。',
   'city.help.play.body2':
-    '落點越近塔頂中央，評價就越高：PERFECT 會計入人口加成；偏離就會累積傾斜，歪得太勁就會倒塌。每棟樓有 3 次機會，落空一次扣一次，機會用完或者倒塌就建造失敗。',
+    '落點越近塔頂中央，評價就越高：PERFECT 會計入人口加成；偏離就會累積傾斜，歪得太勁就會倒塌。第一層落喺呢塊地基平台上必定係 PERFECT（100% 準確率）。傾斜越近倒塌，塔身就會震得越勁兼且泛紅，右邊嘅平衡計會顯示仲有幾遠先倒塌。每棟樓有 3 次機會，落空一次扣一次，機會用完或者倒塌就建造失敗。',
   'city.help.score.heading':
     '人口與加成',
   'city.help.score.body1':

@@ -300,6 +300,8 @@ export const zhHant = {
   'city.build.chancesAria': '機會：剩餘 {left}／{cap}',
   'city.build.hint': '按一下放下方團團',
   'city.build.hintAfter': '對準塔頂中央可得 PERFECT；偏離會累積傾斜',
+  'city.build.balance': '平衡計',
+  'city.build.balanceAria': '平衡計：穩定度 {value}%',
   'city.build.floorsTitle': '樓層明細',
   'city.build.floorLabel': '第 {floor} 層',
   'city.build.residents': '{count} 人',
@@ -346,7 +348,7 @@ export const zhHant = {
   'city.help.play.body1':
     '在城市棋盤上點選一格地皮，再選擇樓型開始建造。吊臂擺動時點擊畫面（或按空白鍵）放下方團團，把它一層一層疊到塔頂。',
   'city.help.play.body2':
-    '落點越接近塔頂中央，評價越高：PERFECT 會計入人口加成；偏離會累積傾斜，歪得太多就會倒塌。每棟樓有 3 次機會，落空一次扣一次，機會用完或倒塌即建造失敗。',
+    '落點越接近塔頂中央，評價越高：PERFECT 會計入人口加成；偏離會累積傾斜，歪得太多就會倒塌。第一層落在這塊地基平台上必定 PERFECT（100% 準確率）。傾斜越接近倒塌，塔身會震得越厲害並泛紅，右側平衡計顯示還有多遠才倒塌。每棟樓有 3 次機會，落空一次扣一次，機會用完或倒塌即建造失敗。',
   'city.help.score.heading':
     '人口與加成',
   'city.help.score.body1':

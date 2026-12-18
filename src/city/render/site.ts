@@ -9,6 +9,7 @@ import { collapsePoseAt } from '../core/collapse';
 import { flightAt } from '../core/projectile';
 import type { TowerSession } from '../core/tower';
 import type { CityArtMap } from './assets';
+import { balanceState, dangerTint, trembleOffset, type DangerTint } from './balance';
 
 export interface SiteWobble {
   ageMs: number;
@@ -35,6 +36,9 @@ export interface SiteFrame {
   /** 世界在畫面中的垂直位移（≥ 0，塔升高時把世界往下推，塔頂平面釘在 anchor）。 */
   /** Vertical world shift on screen (>= 0; as the tower rises the world moves down so the top plane sticks to the anchor). */
   readonly cameraY: number;
+  /** 動畫時鐘（毫秒）：驅動依傾斜加劇的震動（暫停時不推進）。 */
+  /** Animation clock in ms: drives the lean-based tremble (does not advance while paused). */
+  readonly elapsedMs: number;
   readonly wobble: SiteWobble | null;
   readonly flash: SiteFlash | null;
   readonly miss: SiteMiss | null;
@@ -86,6 +90,7 @@ function drawCharacter(
   centerY: number,
   size: number,
   angleRad: number,
+  tint: DangerTint | null = null,
 ): void {
   ctx.save();
   ctx.translate(centerX, centerY);
@@ -113,6 +118,17 @@ function drawCharacter(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(name.slice(0, 1) === '' ? '?' : name.slice(0, 1), 0, 2);
+  }
+
+  /* 傾斜警示：在方團團本體方框上疊一層半透明警示色（琥珀→橙→紅），方塊本身保持原位。 */
+  /* Tilt warning: a translucent warning wash (amber → orange → red) over the block's body square, keeping its position. */
+  if (tint !== null) {
+    ctx.save();
+    ctx.globalAlpha = ctx.globalAlpha * tint.alpha;
+    ctx.fillStyle = tint.color;
+    roundedRectPath(ctx, -size / 2, -size / 2, size, size, 22);
+    ctx.fill();
+    ctx.restore();
   }
 
   ctx.restore();
@@ -333,11 +349,26 @@ function drawTower(ctx: CanvasRenderingContext2D, frame: SiteFrame): void {
   }
 
   /* 每層保持水平並貼合下層頂面：不隨 lean 旋轉整座塔，偏移只體現在各層的落點 x。 */
+  /* 傾斜越接近倒塌，方塊震動越大並疊上警示色（琥珀→橙→紅）；平衡時完全靜止不染色。 */
   /* Floors stay level and flush on the floor below: lean never rotates the stack, only the landed x offsets differ. */
+  /* The closer to collapse, the more the blocks tremble and take a warning wash (amber → orange → red); balanced blocks stay still and clean. */
   const shift = wobbleShift(frame);
+  const balance = balanceState(tower.lean);
+  const tint = dangerTint(balance.danger);
+  const shaking = !frame.reducedMotion && (tower.phase === 'ready' || tower.phase === 'falling');
   for (let i = 0; i < floors.length; i += 1) {
     const floor = floors[i]!;
-    drawCharacter(ctx, art, floor.character, floor.x + shift, groundY - (i + 0.5) * size, size, 0);
+    const tremble = shaking ? trembleOffset(frame.elapsedMs, balance.danger, i) : { x: 0, y: 0 };
+    drawCharacter(
+      ctx,
+      art,
+      floor.character,
+      floor.x + shift + tremble.x,
+      groundY - (i + 0.5) * size + tremble.y,
+      size,
+      0,
+      tint,
+    );
   }
 }
 

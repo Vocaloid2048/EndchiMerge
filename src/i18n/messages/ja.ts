@@ -282,6 +282,8 @@ export const ja: Messages = {
   'city.build.chancesAria': '残りチャンス：{left}／{cap}',
   'city.build.hint': 'タップしてブロックを落とす',
   'city.build.hintAfter': '塔の中央に合わせると PERFECT、ずれると傾きがたまります',
+  'city.build.balance': 'バランス計',
+  'city.build.balanceAria': 'バランス計：安定度 {value}%',
   'city.build.floorsTitle': '階の内訳',
   'city.build.floorLabel': '{floor} 階',
   'city.build.residents': '{count} 人',
@@ -328,7 +330,7 @@ export const ja: Messages = {
   'city.help.play.body1':
     '街のグリッドで区画を選び、ビルの種類を決めて建設を始めます。クレーンが揺れている間に画面をクリック（またはスペースキー）するとブロックが落ち、塔の上に一層ずつ積み上がります。',
   'city.help.play.body2':
-    '落とす位置が塔の中央に近いほど評価が高くなります。PERFECT は人口ボーナスに加算され、ずれると傾きが蓄積します。傾きすぎると倒壊します。ビルごとの挑戦回数は 3 回で、落とし損ねると 1 回減り、回数が尽きるか倒壊すると失敗です。',
+    '落とす位置が塔の中央に近いほど評価が高くなります。PERFECT は人口ボーナスに加算され、ずれると傾きが蓄積します。傾きすぎると倒壊します。1階目は基礎の範囲内に落ちれば必ず PERFECT（正確率 100%）です。傾きが倒壊に近づくほど塔は強く震えて赤く染まり、右側のバランス計が倒壊までの距離を示します。ビルごとの挑戦回数は 3 回で、落とし損ねると 1 回減り、回数が尽きるか倒壊すると失敗です。',
   'city.help.score.heading':
     '人口とボーナス',
   'city.help.score.body1':

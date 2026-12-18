@@ -10,6 +10,7 @@ import { i18n, i18nAriaLabel, i18nText, t, type MessageKey } from '../../i18n';
 import { appendChildren, el } from '../../ui/dom';
 import { createAssetIcon, createIcon, type IconName } from '../../ui/icons';
 import { CITY_STAGE_HEIGHT, CITY_STAGE_WIDTH } from '../design';
+import { balanceState } from '../render/balance';
 
 export interface BuildScreenOptions {
   readonly config: CityConfig;
@@ -164,7 +165,26 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
 
   appendChildren(bottom, chances, hint, pop, floorsPanel);
 
-  root.append(back, settingsButton, target, meta, motionButton, finish, skills, bottom);
+  /* 平衡計：緊貼塔身的水平儀，游標偏向傾斜方向、下方顯示距倒塌的穩定度；危險度由 `balanceState` 分級。 */
+  /* Balance meter: a level gauge beside the tower; the marker follows the lean, the value shows stability remaining. */
+  const balance = el('div', 'city-balance');
+  balance.dataset['tier'] = 'safe';
+  balance.setAttribute('role', 'meter');
+  balance.setAttribute('aria-valuemin', '-100');
+  balance.setAttribute('aria-valuemax', '100');
+  balance.setAttribute('aria-valuenow', '0');
+  i18nAriaLabel(balance, 'city.build.balance');
+  const balanceTitle = el('span', 'city-balance__title');
+  i18nText(balanceTitle, 'city.build.balance');
+  const balanceTrack = el('div', 'city-balance__track');
+  balanceTrack.setAttribute('aria-hidden', 'true');
+  const balanceCenter = el('span', 'city-balance__center');
+  const balanceMarker = el('span', 'city-balance__marker');
+  balanceTrack.append(balanceCenter, balanceMarker);
+  const balanceValue = el('strong', 'city-balance__value', '100%');
+  balance.append(balanceTitle, balanceTrack, balanceValue);
+
+  root.append(back, settingsButton, target, meta, motionButton, finish, skills, balance, bottom);
 
   let pipCount = -1;
   const last = {
@@ -180,6 +200,7 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
     motionKey: '',
     floorsKey: '',
     floorsHidden: true,
+    balance: '',
   };
 
   return {
@@ -227,6 +248,17 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
       if (hintText !== last.hint) {
         last.hint = hintText;
         hint.textContent = hintText;
+      }
+
+      const balanceInfo = balanceState(tower.lean);
+      const balanceKey = `${i18n.locale}:${balanceInfo.ratio.toFixed(3)}:${String(balanceInfo.stability)}:${balanceInfo.tier}`;
+      if (balanceKey !== last.balance) {
+        last.balance = balanceKey;
+        balanceMarker.style.left = `${String(50 + balanceInfo.ratio * 43)}%`;
+        balanceValue.textContent = `${String(balanceInfo.stability)}%`;
+        balance.dataset['tier'] = balanceInfo.tier;
+        balance.setAttribute('aria-valuenow', String(Math.round(balanceInfo.ratio * 100)));
+        balance.setAttribute('aria-valuetext', t('city.build.balanceAria', { value: balanceInfo.stability }));
       }
 
       if (count === 0) {

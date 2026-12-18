@@ -56,13 +56,19 @@
 | 歪斜（Crooked） | 52 < d ≤ 80；上層只要碰撞核重疊（`≤ 105.6`）仍接住 | 0.7 → 0.4 線性內插 |
 | 落空（Miss） | 超出接住範圍 | 0，扣 1 次機會 |
 
-- **底層安全區**：第一層（地面）可接受落在中心左右 **±300px** 的混凝土地基平台內（平台與斜紋只畫這個寬度），
-  底層不累積傾斜；吊臂水平可達範圍約 ±296，因此底層不會因偏邊而落空。
+- **底層安全區（第一層必為 100%）**：第一層（地面）可接受落在中心左右 **±300px** 的混凝土地基平台內（平台與斜紋只畫這個寬度）。
+  落在平台內一律視為 **PERFECT**（準確率 1.0、計入 PERFECT 數與全棟 PERFECT 判定），並吸附到地面中心（`x = centerX = 540`），
+  底層不累積傾斜；超出平台才算落空（扣 1 次機會）。吊臂水平可達範圍約 ±296，因此正常遊玩下第一層不會落空。
 - **傾斜（lean）**：PERFECT 會讓既有傾斜回復 45%；GOOD／歪斜按偏移量加傾斜（係數 0.22／0.55）；
   落空不變。`|lean| ≥ 1` 即倒塌（倒塌動畫 450ms；`prefers-reduced-motion` 時即時結算）。整棟塔的方塊保持水平貼合下層，不會整座旋轉。
-- **機會**：每棟樓預設 3 次；落空扣 1 次，用完即失敗。免死金牌生效期間落空不扣機會、傾斜被夾在安全範圍內。
+- **傾斜警示動畫**：危險度 `danger = clamp(|lean| / 1, 0, 1)`；
+  - 塔上方塊在 `ready`／`falling` 時依危險度震動（`render/balance.ts` 的 `trembleOffset`，疊加兩個正弦波，設計像素最大約 ±5，每層相位錯開），平衡時完全不動。
+  - 方塊本體覆蓋警示色由琥珀過渡到橙，接近倒塌時轉紅（`dangerTint`：危險度 ≤ 0.05 不染色，透明度和顏色隨危險度上升至最多 0.28）。
+  - 工地右側的**平衡計**（DOM 卡片，直向 `right: 16px; top: 610px`，PC `left: 1168px; top: 600px`）：水平儀軌道左紅中綠右紅，游標隨 lean 左右移動（±1 對應 43% 軌道寬），下方顯示距倒塌的穩定度 `round((1 − danger) × 100)%`（100% 最穩、0% 倒塌）。危險度 ≥ 0.35 轉「注意」琥珀色，≥ 0.7 轉「危險」紅色並脈衝外框（`prefers-reduced-motion` 停用脈衝、游標過渡與震動，色變與讀數保留）。
+  - 平衡計具 `role="meter"`（`aria-valuemin=-100`、`aria-valuemax=100`、`aria-valuenow=round(lean×100)`、`aria-valuetext` 報穩定度百分比）。
+- **機會**：每棟樓預設 3 次；落空扣 1 次，用完即失敗。免死金牌生效期間落空不扣機會、傾斜被夾在危險上限 0.99 內。
 - **樓層明細**：工地右下／右欄顯示「樓層明細」：當前層與下方最多 9 層的準確率百分比與住戶數（最新一層在最上）。
-  住戶數按各層準確率比例分配總人口（最大餘數補齊，各層總和等於總人口）。
+  住戶數按各層準確率比例分配總人口（最大餘數補齊，各層總和等於總人口）；第一層永遠顯示 100%。
 
 ---
 
@@ -85,6 +91,8 @@
 - 各圈倍率下的人口（全 PERFECT）：公寓 ×4／×3.5／×3／×2.5／×2／×1.5／×1 = 1,002／877／751／626／501／376／250。
 - **解鎖只看峰值人口 `peakPopulation`**：人口回落（例如搬遷到低倍率圈、重蓋成較差樓宇）不會收回已解鎖樓型。
 - 全棟每層皆 PERFECT 時，結算與展示加上頂樓管理員造型（純視覺）並套用 ×1.2 人口加成。
+- 第一層（地基層）的單層準確率固定為 `a_1 = 1.0`（落在 ±300 地基平台內即計 PERFECT），因此人口公式中的
+  `Σa_i`、`perfectCount` 與 `allPerfect` 都會包含第一層。
 - 調參寫在 `public/config/citybloxx.json`；`core/config.ts` 逐欄驗證並 fallback（例如 `perfectTol < goodTol < crookedTol ≤ groundSafeHalfWidth`、`collapse.ms ≤ 600`、`roster.length ≥ 4`）。
 
 ---
@@ -136,6 +144,16 @@
 - **本機紀錄**：`endchimerge:citybloxx:profile` 與合成遊戲的 `endchimerge:profile` 分開；顯示名稱、分享意願、
   發布詢問與裝置碼則與合成遊戲共用，設定彈窗的「排行榜」一欄同樣使用 `createPublishFields`。
 
+### 5.5 傾斜警示與平衡計
+
+- **危險度**：`balanceState(lean)` 回傳有號比例 `ratio = clamp(lean, -1, 1)`、危險度 `danger = |ratio|`、
+  穩定度 `stability = round((1 − danger) × 100)` 與分級 `safe / warning（≥ 0.35）/ danger（≥ 0.7）`。
+- **方塊回饋（Canvas）**：`render/site.ts` 依危險度替塔上每層加上 `trembleOffset()` 的微震與 `dangerTint()` 的警示染色；
+  平衡時兩者皆為零，不會影響塔身水平貼合。`prefers-reduced-motion` 時震動為 0，只保留染色。
+- **平衡計（DOM）**：`ui/buildScreen.ts` 建立 `role="meter"` 的 `.city-balance` 卡片，每幀更新游標位置、百分比、
+  `data-tier` 與 ARIA 數值；五語系文案 `city.build.balance`、`city.build.balanceAria`。PC 與直向各自定位，不遮蓋其他 HUD。
+  平衡計顯示的穩定度只由目前 `lean` 換算，未把尚未落下的方塊計入。
+
 ---
 
 ## 6. 版面、縮放與無障礙
@@ -145,10 +163,13 @@
 - **棋盤縮放平移**：滾輪／雙指 pinch 縮放 1×–3×、拖曳平移（移動 > 6px 抑制誤點擊）；施工畫面不開放縮放。
 - **提示**：棋盤預設卡、工地提示（首次投放前提示操作，之後改為 PERFECT／傾斜提醒）、重蓋／搬遷按鈕的 title 說明；
   「?」按鈕開啟完整遊戲說明（基本玩法、人口與加成、重蓋搬遷與棋盤操作、模式與設定；不含製作緣由，沿用作者／音樂／版權段落）。
+  說明內已寫明第一層必為 100%、傾斜震動染色與平衡計。
 - **無障礙**：棋盤格有座標／樓型／樓層 `aria-label` 與 `aria-selected`；樓型選單有 dialog 語意、
   `aria-labelledby`、Esc 關閉與焦點還原；結算卡有 dialog 語意與 Esc 關閉；機會區以 `role=status` 報剩餘次數；
+  平衡計為 `role="meter"` 並以 `aria-valuetext` 報出穩定度百分比；
   排行榜鍵 `aria-label` 為「排行榜」，榜面為 dialog、Esc／點背景關閉並把焦點還原到獎盃鍵（與合成遊戲榜一致）；
-  棋盤可鍵盤操作按鈕、工地可用空白鍵／Enter 投放；`prefers-reduced-motion` 停用晃動、閃光與倒塔動畫。
+  棋盤可鍵盤操作按鈕、工地可用空白鍵／Enter 投放；`prefers-reduced-motion` 停用晃動、震動、脈衝、閃光與倒塔動畫，
+  保留警示染色與平衡計讀數。
 
 ---
 
@@ -186,12 +207,13 @@ src/city/
     leaderboard.ts     城市排行榜映射：cityLeaderboardRun、城市 profile 鍵、固定 mode=new
   render/
     assets.ts          角色立繪載入與 pixelated 設定
-    site.ts            工地 Canvas：背景、吊臂、方團團、塔身（水平貼合）、傾斜、預判、拋物線、倒塔
+    balance.ts         balanceState、trembleOffset、dangerTint（危險度分級、震動與警示色）
+    site.ts            工地 Canvas：背景、吊臂、方團團、塔身（水平貼合）、傾斜、警示震動／染色、預判、拋物線、倒塔
   ui/
     stage.ts           舞台縮放與直向／桌面版面切換
     boardScreen.ts     頂欄、棋盤 DOM、地圖手勢、資訊卡、樓型選單、搬遷模式
     boardView.ts       棋盤縮放／平移純計算（zoomAt、panBy、normalizeView）
-    buildScreen.ts     工地 HUD：目標、統計、技能、機會、人口、提示、樓層明細、完工
+    buildScreen.ts     工地 HUD：目標、統計、技能、機會、人口、提示、樓層明細、平衡計、完工
     compare.ts         重蓋比較視窗
     result.ts          結算／失敗卡
     settings.ts        城市設定彈窗
@@ -212,7 +234,8 @@ tests/city.*.test.ts   純邏輯、版面與說明章節測試
 
 ## 9. 測試與限制
 
-- 單元測試覆蓋：判定／lean／倒塌、固定鐘擺與拋物線、圈層、解鎖、人口校準、三技能、重蓋比較、搬遷、存檔、
+- 單元測試覆蓋：判定／lean／倒塌、底層必為 PERFECT、固定鐘擺與拋物線、圈層、解鎖、人口校準、三技能、重蓋比較、搬遷、存檔、
+  平衡計分級／震動界限／警示染色（`tests/city.balance.test.ts`）、
   排行榜映射（`tests/city.leaderboard.test.ts`）、後端城市合理性（`tests/api.test.ts`）、版面矩形、縮放平移、說明章節完整性；
   指令：`npm test`（全套）或 `npx vitest run tests/city.*.test.ts`。
 - 已知限制：真機雙指 pinch 只以合成 PointerEvent 驗證；手機每格約 21px，詳細數值建議放大棋盤或使用 PC 版面查看。
