@@ -17,9 +17,9 @@ export type CityLayout = 'portrait' | 'desktop';
 export const CITY_BOARD_RECTS = {
   back: { x: 44, y: 44, width: 96, height: 96 },
   music: { x: 940, y: 44, width: 96, height: 96 },
-  stats: { x: 44, y: 170, width: 992, height: 176 },
-  board: { x: 44, y: 380, width: 992, height: 992 },
-  card: { x: 44, y: 1400, width: 992, height: 400 },
+  stats: { x: 44, y: 164, width: 992, height: 164 },
+  board: { x: 60, y: 352, width: 960, height: 960 },
+  card: { x: 44, y: 1336, width: 992, height: 488 },
 } as const;
 
 export interface CityBoardLayout {
@@ -39,10 +39,10 @@ export const CITY_BOARD_LAYOUTS: Readonly<Record<CityLayout, CityBoardLayout>> =
     card: CITY_BOARD_RECTS.card,
   },
   desktop: {
-    top: { x: 64, y: 48, width: 1792, height: 96 },
-    stats: { x: 1040, y: 140, width: 816, height: 184 },
-    board: { x: 80, y: 140, width: 880, height: 880 },
-    card: { x: 1040, y: 352, width: 816, height: 668 },
+    top: { x: 64, y: 44, width: 1792, height: 96 },
+    stats: { x: 1040, y: 160, width: 816, height: 184 },
+    board: { x: 80, y: 160, width: 860, height: 860 },
+    card: { x: 1040, y: 364, width: 816, height: 656 },
   },
 };
 

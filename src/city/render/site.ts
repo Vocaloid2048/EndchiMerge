@@ -67,19 +67,15 @@ function roundedRectPath(
 }
 
 /**
- * 塔身目前的總傾角（度）：`lean` 的傾斜，加上未停定的落地衰減抖動。
- * The tower's current total tilt in degrees: the `lean` tilt plus the decaying landing wobble.
+ * 落地未停定的水平晃動位移（px）：由 `wobbleDeg` 換算幅度並衰減；方塊本身保持水平貼合下層表面。
+ * Horizontal wobble shift (px) after landing, scaled from `wobbleDeg` and decaying; blocks stay level and flush on the surface below.
  */
-export function tiltDegrees(frame: SiteFrame): number {
-  const { config, tower, wobble, reducedMotion } = frame;
-  let degrees = tower.lean * config.lean.maxTiltDeg;
-
-  if (wobble !== null && !reducedMotion && config.lean.wobbleMs > 0) {
-    const progress = Math.min(Math.max(wobble.ageMs / config.lean.wobbleMs, 0), 1);
-    degrees += config.lean.wobbleDeg * wobble.direction * Math.sin(2 * Math.PI * progress) * (1 - progress);
-  }
-
-  return degrees;
+function wobbleShift(frame: SiteFrame): number {
+  const { config, wobble, reducedMotion } = frame;
+  if (wobble === null || reducedMotion || config.lean.wobbleMs <= 0) return 0;
+  const progress = Math.min(Math.max(wobble.ageMs / config.lean.wobbleMs, 0), 1);
+  const amplitude = config.lean.wobbleDeg * 5;
+  return amplitude * wobble.direction * Math.sin(2 * Math.PI * progress) * (1 - progress);
 }
 
 function drawCharacter(
@@ -182,17 +178,27 @@ function drawSkyline(ctx: CanvasRenderingContext2D, cameraY: number): void {
   });
 }
 
-function drawGround(ctx: CanvasRenderingContext2D, cameraY: number, centerX: number): void {
+function drawGround(ctx: CanvasRenderingContext2D, cameraY: number, centerX: number, safeHalfWidth: number): void {
   const groundY = CITY_SITE.groundY + cameraY;
   if (groundY >= CITY_STAGE_HEIGHT) return;
 
+  /* 泥地 / earth below the ground line */
   ctx.fillStyle = '#231f1c';
   ctx.fillRect(0, groundY, CITY_STAGE_WIDTH, CITY_STAGE_HEIGHT - groundY);
-  ctx.fillStyle = '#2f2924';
-  ctx.fillRect(0, groundY, CITY_STAGE_WIDTH, 18);
 
-  /* 工地圍欄的斜紋 / diagonal hazard stripes on the site edge */
-  for (let x = -30; x < CITY_STAGE_WIDTH + 40; x += 56) {
+  /* 安全區：地基平台與斜紋只在半寬內 / safety zone: pad and hazard stripes only span the half-width */
+  const left = centerX - safeHalfWidth;
+  const width = safeHalfWidth * 2;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, groundY, width, 46);
+  ctx.clip();
+
+  ctx.fillStyle = '#2f2924';
+  ctx.fillRect(left, groundY, width, 18);
+
+  for (let x = left - 30; x < left + width + 40; x += 56) {
     ctx.fillStyle = '#d8a033';
     ctx.beginPath();
     ctx.moveTo(x, groundY + 18);
@@ -213,14 +219,19 @@ function drawGround(ctx: CanvasRenderingContext2D, cameraY: number, centerX: num
 
   /* 地基平台：塔底所在的混凝土座 / the foundation pad the tower stands on */
   ctx.fillStyle = '#59616d';
-  ctx.fillRect(centerX - 300, groundY, 600, 22);
+  ctx.fillRect(left, groundY, width, 22);
   ctx.fillStyle = '#3c434e';
-  ctx.fillRect(centerX - 300, groundY + 22, 600, 14);
+  ctx.fillRect(left, groundY + 22, width, 14);
   ctx.fillStyle = '#7d8796';
-  for (let i = -4; i <= 4; i += 1) ctx.fillRect(centerX + i * 68 - 4, groundY + 6, 8, 8);
+  for (let i = 0; i < 9; i += 1) {
+    const studX = left + 30 + (i * (width - 60)) / 8;
+    ctx.fillRect(studX - 4, groundY + 6, 8, 8);
+  }
+
+  ctx.restore();
 
   /* 交通錐 / traffic cones */
-  for (const cx of [centerX - 420, centerX + 420]) {
+  for (const cx of [centerX - safeHalfWidth - 120, centerX + safeHalfWidth + 120]) {
     ctx.fillStyle = '#e06a2b';
     ctx.fillRect(cx - 14, groundY - 26, 28, 12);
     ctx.fillRect(cx - 9, groundY - 46, 18, 20);
@@ -298,9 +309,8 @@ function drawCrane(
 }
 
 function drawTower(ctx: CanvasRenderingContext2D, frame: SiteFrame): void {
-  const { config, tower, art, reducedMotion } = frame;
+  const { config, tower, art } = frame;
   const size = config.block.artSize;
-  const centerX = config.crane.centerX;
   const groundY = CITY_SITE.groundY + frame.cameraY;
   const floors = tower.floors;
 
@@ -322,16 +332,13 @@ function drawTower(ctx: CanvasRenderingContext2D, frame: SiteFrame): void {
     return;
   }
 
-  const angle = (tiltDegrees(frame) * Math.PI) / 180;
-  ctx.save();
-  ctx.translate(centerX, groundY);
-  ctx.rotate(angle);
+  /* 每層保持水平並貼合下層頂面：不隨 lean 旋轉整座塔，偏移只體現在各層的落點 x。 */
+  /* Floors stay level and flush on the floor below: lean never rotates the stack, only the landed x offsets differ. */
+  const shift = wobbleShift(frame);
   for (let i = 0; i < floors.length; i += 1) {
     const floor = floors[i]!;
-    drawCharacter(ctx, art, floor.character, floor.x - centerX, -(i + 0.5) * size, size, 0);
-    if (reducedMotion) continue;
+    drawCharacter(ctx, art, floor.character, floor.x + shift, groundY - (i + 0.5) * size, size, 0);
   }
-  ctx.restore();
 }
 
 /**
@@ -351,7 +358,7 @@ export function drawCitySite(ctx: CanvasRenderingContext2D, frame: SiteFrame): v
 
   drawSky(ctx);
   drawSkyline(ctx, frame.cameraY);
-  drawGround(ctx, frame.cameraY, centerX);
+  drawGround(ctx, frame.cameraY, centerX, config.landing.groundSafeHalfWidth);
   drawTower(ctx, frame);
 
   /* 吊住的方團團或飛行中的方團團 / the hanging block or the falling one */

@@ -45,7 +45,14 @@ describe('shipped config', () => {
     ]);
     expect(buildings.map((entry) => entry.unlockAt)).toEqual([0, 2000, 8000, 20000, 50000]);
     expect(buildings.map((entry) => entry.floors)).toEqual([10, 20, 30, 40, 0]);
+    expect(buildings.map((entry) => entry.base)).toEqual([2.2, 2.325, 3.625, 3.425, 3.0]);
     expect(buildings.filter((entry) => entry.endless).map((entry) => entry.id)).toEqual(['skyscraper']);
+  });
+
+  it('ships eight ring zones from ×4 down to ×1 and a 300px ground safety pad', () => {
+    expect(DEFAULT_CITY_CONFIG.ring.multipliers).toEqual([4, 3.5, 3, 2.5, 2, 1.5, 1]);
+    expect(DEFAULT_CITY_CONFIG.ring.floor).toBe(1);
+    expect(DEFAULT_CITY_CONFIG.landing.groundSafeHalfWidth).toBe(300);
   });
 
   it('ships all 21 character names in roster order', () => {
@@ -140,6 +147,11 @@ describe('sanitizeCityConfig', () => {
   });
 
   it('rejects chance caps below the start, bad exponents and over-long collapse', () => {
+    const narrowPad = collectWarnings();
+    expect(
+      sanitizeCityConfig({ landing: { groundSafeHalfWidth: 60 } }, narrowPad.warn).landing,
+    ).toEqual(DEFAULT_CITY_CONFIG.landing);
+
     const cap = collectWarnings();
     expect(sanitizeCityConfig({ chances: { start: 5, maxCap: 4 } }, cap.warn).chances).toEqual(DEFAULT_CITY_CONFIG.chances);
 

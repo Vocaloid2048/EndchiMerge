@@ -8,15 +8,23 @@ import type { CityAccuracyConfig, CityLandingConfig, CityLeanConfig } from './co
 export type LandingVerdict = 'perfect' | 'good' | 'crooked' | 'miss';
 
 /**
- * 依偏移的絕對值判定落點；邊界值歸入較佳的一級，判定對稱。
- * Classifies a landing by the absolute offset; boundary values fall in the better class, and the rule is symmetric.
+ * 依偏移的絕對值判定落點；邊界值歸入較佳的一級，判定對稱。偏移在 `catchTol` 內仍算被接住（CROOKED），
+ * 超出才算 MISS；未給 `catchTol` 時退回 `crookedTol`。
+ * Classifies a landing by the absolute offset; boundary values fall in the better class, and the rule is
+ * symmetric. Offsets within `catchTol` still count as caught (CROOKED); beyond it is a MISS. Without
+ * `catchTol` it falls back to `crookedTol`.
  */
-export function classifyLanding(distance: number, landing: CityLandingConfig): LandingVerdict {
+export function classifyLanding(
+  distance: number,
+  landing: CityLandingConfig,
+  catchTol: number = landing.crookedTol,
+): LandingVerdict {
   const d = Math.abs(distance);
+  const caught = Math.max(catchTol, landing.crookedTol);
 
   if (d <= landing.perfectTol) return 'perfect';
   if (d <= landing.goodTol) return 'good';
-  if (d <= landing.crookedTol) return 'crooked';
+  if (d <= caught) return 'crooked';
   return 'miss';
 }
 

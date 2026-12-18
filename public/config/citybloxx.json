@@ -1,10 +1,10 @@
 {
   "board": { "size": 16 },
-  "ring": { "multipliers": [4.0, 3.0, 2.0, 1.0], "floor": 1.0 },
+  "ring": { "multipliers": [4.0, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0], "floor": 1.0 },
   "crane": { "centerX": 540, "range": 280, "periodMs": 3200 },
   "block": { "artSize": 132, "coreRatio": 0.8, "coreRadius": 18, "fallMs": 180 },
   "projectile": { "aimPreview": false },
-  "landing": { "perfectTol": 22, "goodTol": 52, "crookedTol": 80 },
+  "landing": { "perfectTol": 22, "goodTol": 52, "crookedTol": 80, "groundSafeHalfWidth": 300 },
   "lean": {
     "maxTiltDeg": 12,
     "goodGain": 0.22,
@@ -20,7 +20,7 @@
       "id": "apartment",
       "nameKey": "city.type.apartment",
       "floors": 10,
-      "base": 0.88,
+      "base": 2.2,
       "unlockAt": 0,
       "color": "#4a90d9",
       "endless": false
@@ -29,7 +29,7 @@
       "id": "residential",
       "nameKey": "city.type.residential",
       "floors": 20,
-      "base": 0.93,
+      "base": 2.325,
       "unlockAt": 2000,
       "color": "#4caf6e",
       "endless": false
@@ -38,7 +38,7 @@
       "id": "mansion",
       "nameKey": "city.type.mansion",
       "floors": 30,
-      "base": 1.45,
+      "base": 3.625,
       "unlockAt": 8000,
       "color": "#f2994a",
       "endless": false
@@ -47,7 +47,7 @@
       "id": "highrise",
       "nameKey": "city.type.highrise",
       "floors": 40,
-      "base": 1.37,
+      "base": 3.425,
       "unlockAt": 20000,
       "color": "#e05252",
       "endless": false
@@ -56,7 +56,7 @@
       "id": "skyscraper",
       "nameKey": "city.type.skyscraper",
       "floors": 0,
-      "base": 1.2,
+      "base": 3.0,
       "unlockAt": 50000,
       "color": "#f2c94c",
       "endless": true

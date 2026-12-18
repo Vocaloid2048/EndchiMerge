@@ -87,7 +87,14 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
       cell.setAttribute('role', 'gridcell');
       cell.dataset['x'] = String(x);
       cell.dataset['y'] = String(y);
-      cell.dataset['ring'] = String(ringOf(x, y, size));
+      const ring = ringOf(x, y, size);
+      cell.dataset['ring'] = String(ring);
+      const edges: string[] = [];
+      if (y > 0 && ringOf(x, y - 1, size) < ring) edges.push('t');
+      if (y < size - 1 && ringOf(x, y + 1, size) < ring) edges.push('b');
+      if (x > 0 && ringOf(x - 1, y, size) < ring) edges.push('l');
+      if (x < size - 1 && ringOf(x + 1, y, size) < ring) edges.push('r');
+      if (edges.length > 0) cell.dataset['edges'] = edges.join(' ');
       if ((x + y) % 2 === 0) cell.classList.add('city-cell--alt');
       cell.addEventListener('click', (): void => {
         selected = { x, y };
@@ -99,8 +106,8 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   }
   wrap.append(grid);
 
-  /* 底部資訊卡：未選格顯示提示與圖例，選格後顯示座標、圈加成、四隻角色與動作。 */
-  /* Bottom card: a hint and legend when nothing is selected, otherwise the cell, ring bonus, four characters and the action. */
+  /* 底部資訊卡：未選格顯示提示、圖例與加成範圍，選格後顯示座標、圈加成、四隻角色與動作；兩者下方都列出各類樓宇統計。 */
+  /* Bottom card: hint, legend and bonus zones when nothing is selected; the cell, ring bonus, four characters and action when selected; both end with per-type city stats. */
   const card = el('section', 'city-card city-board__card');
   const defaultBox = el('div', 'city-board__default');
   const hint = el('p', 'city-board__hint');
@@ -118,7 +125,22 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
     legend.append(item);
     legendItems.set(type.id, item);
   }
-  defaultBox.append(hint, legend);
+
+  const ringsTitle = el('p', 'city-board__subtitle');
+  i18nText(ringsTitle, 'city.board.bonusZones');
+  const ringLegend = el('div', 'city-board__rings');
+  const ringCount = Math.ceil(size / 2);
+  for (let ring = 1; ring <= ringCount; ring += 1) {
+    const chip = el('span', 'city-ring-chip');
+    chip.dataset['ring'] = String(ring);
+    const swatch = el('span', 'city-ring-chip__swatch');
+    const label = el('span', 'city-ring-chip__label', t('city.board.ring', {
+      multiplier: formatMultiplier(config.ring.multipliers[ring - 1] ?? config.ring.floor),
+    }));
+    appendChildren(chip, swatch, label);
+    ringLegend.append(chip);
+  }
+  defaultBox.append(hint, legend, ringsTitle, ringLegend);
 
   const cellBox = el('div', 'city-board__cell');
   cellBox.hidden = true;
@@ -137,7 +159,31 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   builtChip.hidden = true;
   actions.append(buildBtn, builtChip);
   cellBox.append(head, avatars, info, actions);
-  card.append(defaultBox, cellBox);
+
+  const statsSection = el('section', 'city-stats');
+  const statsTitle = el('p', 'city-stats__title');
+  i18nText(statsTitle, 'city.stats.byType');
+  const statsList = el('div', 'city-stats__list');
+  const statValues = new Map<string, HTMLElement>();
+  const statTiles = new Map<string, HTMLElement>();
+  for (const type of config.buildings) {
+    const tile = el('div', 'city-stat');
+    tile.dataset['type'] = type.id;
+    const swatch = el('span', 'city-stat__swatch');
+    swatch.style.background = type.color;
+    const text = el('span', 'city-stat__text');
+    const name = el('span', 'city-stat__name');
+    i18nText(name, type.nameKey);
+    const value = el('span', 'city-stat__value');
+    text.append(name, value);
+    appendChildren(tile, swatch, text);
+    statsList.append(tile);
+    statValues.set(type.id, value);
+    statTiles.set(type.id, tile);
+  }
+  statsSection.append(statsTitle, statsList);
+
+  card.append(defaultBox, cellBox, statsSection);
 
   const toast = el('div', 'city-toast');
   toast.hidden = true;
@@ -265,6 +311,28 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
     }
 
     for (const [id, item] of legendItems) item.classList.toggle('city-legend__item--locked', !city.isTypeUnlocked(id));
+
+    const byType = new Map<string, { count: number; population: number }>();
+    for (const type of config.buildings) byType.set(type.id, { count: 0, population: 0 });
+    for (const record of city.buildingRecords) {
+      const entry = byType.get(record.typeId);
+      if (entry === undefined) continue;
+      entry.count += 1;
+      entry.population += city.populationOf(record);
+    }
+    for (const type of config.buildings) {
+      const entry = byType.get(type.id);
+      const value = statValues.get(type.id);
+      const tile = statTiles.get(type.id);
+      if (entry === undefined) continue;
+      if (value !== undefined) {
+        value.textContent = t('city.stats.byTypeValue', {
+          count: entry.count,
+          population: entry.population.toLocaleString('en-US'),
+        });
+      }
+      if (tile !== undefined) tile.classList.toggle('city-stat--locked', !city.isTypeUnlocked(type.id));
+    }
 
     const unlockedCount = city.unlockedTypes.length;
     if (unlockedCount > lastUnlockedCount) {

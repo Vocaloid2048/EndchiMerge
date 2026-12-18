@@ -13,7 +13,7 @@ function placePerfect(tower: TowerSession, count: number): void {
 }
 
 describe('TowerSession basics', () => {
-  it('stacks ten PERFECT floors and completes an apartment with 401 population', () => {
+  it('stacks ten PERFECT floors and completes an apartment with 1002 population', () => {
     const tower = makeTower();
     const events: string[] = [];
     tower.onEvent((event) => events.push(event.type));
@@ -25,7 +25,7 @@ describe('TowerSession basics', () => {
     expect(tower.floorCount).toBe(10);
     expect(tower.perfectCount).toBe(10);
     expect(tower.allPerfect).toBe(true);
-    expect(tower.population).toBe(401);
+    expect(tower.population).toBe(1002);
     expect(tower.hasStarted).toBe(true);
     expect(events.filter((type) => type === 'placed')).toHaveLength(10);
     expect(events.at(-1)).toBe('complete');
@@ -46,12 +46,58 @@ describe('TowerSession basics', () => {
     expect(DEFAULT_CITY_CONFIG.crane.periodMs).toBe(3200);
   });
 
-  it('spends three chances on misses and fails on the third', () => {
+  it('accepts any bottom-floor landing inside the ground safety pad without adding lean', () => {
     const tower = makeTower();
+    expect(dropAt(tower, 280)).toBe(true);
+    expect(tower.floorCount).toBe(1);
+    expect(tower.phase).toBe('ready');
+    expect(tower.floors[0]!.verdict).toBe('crooked');
+    expect(tower.floors[0]!.x).toBeGreaterThan(DEFAULT_CITY_CONFIG.crane.centerX + 278);
+    expect(tower.floors[0]!.x).toBeLessThan(DEFAULT_CITY_CONFIG.crane.centerX + 282);
+    expect(tower.lean).toBe(0);
+    expect(tower.chancesLeft).toBe(3);
+  });
+
+  it('accepts upper floors that overlap the lower core even beyond a narrow ground zone', () => {
+    const config = {
+      ...DEFAULT_CITY_CONFIG,
+      landing: { ...DEFAULT_CITY_CONFIG.landing, groundSafeHalfWidth: 100 },
+    };
+    const tower = makeTower({ config });
+    dropAt(tower, 88);
+    expect(tower.floorCount).toBe(1);
+    expect(tower.phase).toBe('ready');
+    dropAt(tower, 40);
+    expect(tower.floors[1]!.verdict).toBe('good');
+    expect(tower.floors[1]!.x).toBeGreaterThan(
+      DEFAULT_CITY_CONFIG.crane.centerX + config.landing.groundSafeHalfWidth,
+    );
+    expect(tower.floorCount).toBe(2);
+    expect(tower.phase).toBe('ready');
+  });
+
+  it('counts a bottom floor outside a narrow safety zone as a miss', () => {
+    const config = {
+      ...DEFAULT_CITY_CONFIG,
+      landing: { ...DEFAULT_CITY_CONFIG.landing, groundSafeHalfWidth: 100 },
+    };
+    const tower = makeTower({ config });
+    dropAt(tower, 120);
+    expect(tower.floorCount).toBe(0);
+    expect(tower.misses).toBe(1);
+    expect(tower.chancesLeft).toBe(2);
+  });
+
+  it('spends three chances on misses from above and fails on the third', () => {
+    const tower = makeTower();
+    dropAt(tower, 0);
+    expect(tower.floorCount).toBe(1);
+    expect(tower.chancesLeft).toBe(3);
+
     dropAt(tower, 120);
     expect(tower.phase).toBe('ready');
     expect(tower.chancesLeft).toBe(2);
-    expect(tower.floorCount).toBe(0);
+    expect(tower.floorCount).toBe(1);
     dropAt(tower, 120);
     expect(tower.chancesLeft).toBe(1);
     dropAt(tower, 120);
@@ -59,20 +105,33 @@ describe('TowerSession basics', () => {
     expect(tower.endReason).toBe('miss');
     expect(tower.chancesLeft).toBe(0);
     expect(tower.misses).toBe(3);
-    expect(tower.drops).toBe(3);
+    expect(tower.drops).toBe(4);
     expect(tower.hasStarted).toBe(true);
   });
 
-  it('records GOOD and CROOKED accuracy, then collapses after three crooked floors', () => {
+  it('catches edge drops beyond the crooked tolerance while cores still overlap', () => {
+    const tower = makeTower({ typeId: 'residential' });
+    dropAt(tower, 0);
+    dropAt(tower, 95);
+    expect(tower.floorCount).toBe(2);
+    expect(tower.floors[1]!.verdict).toBe('crooked');
+    expect(tower.floors[1]!.accuracy).toBeCloseTo(0.4, 10);
+    expect(tower.lean).toBeGreaterThan(0.6);
+    expect(tower.phase).toBe('ready');
+    expect(tower.misses).toBe(0);
+  });
+
+  it('records GOOD and CROOKED accuracy, then collapses after three crooked upper floors', () => {
     const tower = makeTower();
+    dropAt(tower, 0);
     dropAt(tower, 30);
-    expect(tower.floors[0]!.verdict).toBe('good');
-    expect(tower.floors[0]!.accuracy).toBeGreaterThan(0.7);
-    expect(tower.floors[0]!.accuracy).toBeLessThan(0.9);
+    expect(tower.floors[1]!.verdict).toBe('good');
+    expect(tower.floors[1]!.accuracy).toBeGreaterThan(0.7);
+    expect(tower.floors[1]!.accuracy).toBeLessThan(0.9);
     expect(tower.lean).toBeGreaterThan(0);
 
     dropAt(tower, 66);
-    expect(tower.floors[1]!.verdict).toBe('crooked');
+    expect(tower.floors[2]!.verdict).toBe('crooked');
     expect(tower.phase).toBe('ready');
     dropAt(tower, 66);
     expect(tower.phase).toBe('ready');
@@ -87,6 +146,18 @@ describe('TowerSession basics', () => {
     expect(tower.phase).toBe('over');
     expect(tower.endReason).toBe('collapse');
     expect(tower.misses).toBe(0);
+  });
+
+  it('splits the live population across floors by accuracy for floor details', () => {
+    const tower = makeTower();
+    dropAt(tower, 0);
+    dropAt(tower, 0);
+    dropAt(tower, 66);
+    const details = tower.floorDetails;
+    expect(details.map((entry) => entry.floor)).toEqual([1, 2, 3]);
+    expect(details[2]!.accuracy).toBeLessThan(details[0]!.accuracy);
+    expect(details[2]!.residents).toBeLessThan(details[0]!.residents);
+    expect(details.reduce((sum, entry) => sum + entry.residents, 0)).toBe(tower.population);
   });
 
   it('finishes an endless skyscraper manually only after at least one floor', () => {

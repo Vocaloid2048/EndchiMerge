@@ -15,13 +15,13 @@ function typeById(id: string) {
   return found;
 }
 
-describe('Q4 calibration (all PERFECT, ring 1 ×4)', () => {
+describe('Q4 calibration (all PERFECT, ring 1 ×4, base ×2.5)', () => {
   it('hits the agreed population targets within 5%', () => {
     const targets: readonly [string, number, number][] = [
-      ['apartment', 10, 400],
-      ['residential', 20, 2000],
-      ['mansion', 30, 8000],
-      ['highrise', 40, 15000],
+      ['apartment', 10, 1000],
+      ['residential', 20, 5000],
+      ['mansion', 30, 20000],
+      ['highrise', 40, 37500],
     ];
 
     for (const [id, floors, target] of targets) {
@@ -31,13 +31,13 @@ describe('Q4 calibration (all PERFECT, ring 1 ×4)', () => {
     }
   });
 
-  it('brings the endless skyscraper to roughly 70k–121k between 80 and 100 floors', () => {
+  it('brings the endless skyscraper to roughly 175k–303k between 80 and 100 floors', () => {
     const type = typeById('skyscraper');
-    expect(maxBuildingPopulation(type.base, 60, 4, scoring)).toBeGreaterThan(30000);
-    expect(maxBuildingPopulation(type.base, 80, 4, scoring)).toBeGreaterThan(60000);
-    expect(maxBuildingPopulation(type.base, 100, 4, scoring)).toBeGreaterThan(110000);
-    expect(maxBuildingPopulation(type.base, 100, 4, scoring)).toBeLessThan(130000);
-    expect(maxBuildingPopulation(type.base, 200, 4, scoring)).toBeLessThan(1000000);
+    expect(maxBuildingPopulation(type.base, 60, 4, scoring)).toBeGreaterThan(75000);
+    expect(maxBuildingPopulation(type.base, 80, 4, scoring)).toBeGreaterThan(150000);
+    expect(maxBuildingPopulation(type.base, 100, 4, scoring)).toBeGreaterThan(280000);
+    expect(maxBuildingPopulation(type.base, 100, 4, scoring)).toBeLessThan(325000);
+    expect(maxBuildingPopulation(type.base, 200, 4, scoring)).toBeLessThan(2500000);
   });
 });
 
@@ -57,9 +57,9 @@ describe('buildingPopulation', () => {
       scoring,
     );
 
-    expect(perfect).toBe(401);
-    expect(mixed).toBe(278);
-    expect(allGood).toBe(89);
+    expect(perfect).toBe(1002);
+    expect(mixed).toBe(695);
+    expect(allGood).toBe(223);
     expect(mixed).toBeLessThan(perfect);
     expect(allGood).toBeLessThan(mixed);
   });
@@ -68,10 +68,13 @@ describe('buildingPopulation', () => {
     const apartment = typeById('apartment');
     const base = { floors: 10, accuracySum: 10, perfectCount: 10, allPerfect: true, base: apartment.base };
 
-    expect(buildingPopulation({ ...base, ringMultiplier: 4 }, scoring)).toBe(401);
-    expect(buildingPopulation({ ...base, ringMultiplier: 3 }, scoring)).toBe(301);
-    expect(buildingPopulation({ ...base, ringMultiplier: 2 }, scoring)).toBe(200);
-    expect(buildingPopulation({ ...base, ringMultiplier: 1 }, scoring)).toBe(100);
+    expect(buildingPopulation({ ...base, ringMultiplier: 4 }, scoring)).toBe(1002);
+    expect(buildingPopulation({ ...base, ringMultiplier: 3.5 }, scoring)).toBe(877);
+    expect(buildingPopulation({ ...base, ringMultiplier: 3 }, scoring)).toBe(751);
+    expect(buildingPopulation({ ...base, ringMultiplier: 2.5 }, scoring)).toBe(626);
+    expect(buildingPopulation({ ...base, ringMultiplier: 2 }, scoring)).toBe(501);
+    expect(buildingPopulation({ ...base, ringMultiplier: 1.5 }, scoring)).toBe(376);
+    expect(buildingPopulation({ ...base, ringMultiplier: 1 }, scoring)).toBe(250);
     expect(buildingPopulation({ ...base, floors: 0, accuracySum: 0, perfectCount: 0, ringMultiplier: 4 }, scoring)).toBe(0);
   });
 });

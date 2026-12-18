@@ -27,10 +27,10 @@ describe('City state', () => {
   it('places a building, counts its ring-weighted population and rejects bad records', () => {
     const city = new City();
     expect(city.addBuilding(perfectRecord(7, 7))).toBe(true);
-    expect(city.totalPopulation).toBe(401);
-    expect(city.populationOf(perfectRecord(7, 7))).toBe(401);
-    expect(city.populationOf(perfectRecord(6, 6))).toBe(301);
-    expect(city.populationOf(perfectRecord(4, 4))).toBe(100);
+    expect(city.totalPopulation).toBe(1002);
+    expect(city.populationOf(perfectRecord(7, 7))).toBe(1002);
+    expect(city.populationOf(perfectRecord(6, 6))).toBe(877);
+    expect(city.populationOf(perfectRecord(4, 4))).toBe(626);
 
     expect(city.addBuilding(perfectRecord(7, 7))).toBe(false);
     expect(city.addBuilding(perfectRecord(0, 0, 'unknown'))).toBe(false);
@@ -48,25 +48,37 @@ describe('City state', () => {
       [8, 8],
     ];
     for (const [x, y] of centres) city.addBuilding(perfectRecord(x, y));
-    expect(city.totalPopulation).toBe(1604);
-    expect(city.isTypeUnlocked('residential')).toBe(false);
-
-    city.addBuilding(perfectRecord(6, 6));
-    city.addBuilding(perfectRecord(6, 7));
-    expect(city.totalPopulation).toBe(2206);
+    expect(city.totalPopulation).toBe(4008);
     expect(city.isTypeUnlocked('residential')).toBe(true);
     expect(city.isTypeUnlocked('mansion')).toBe(false);
 
-    city.addBuilding(perfectRecord(9, 6, 'mansion'));
-    expect(city.totalPopulation).toBe(2206 + 6004);
+    city.addBuilding(perfectRecord(6, 6));
+    city.addBuilding(perfectRecord(6, 7));
+    expect(city.totalPopulation).toBe(5762);
+    expect(city.isTypeUnlocked('mansion')).toBe(false);
+
+    city.addBuilding(perfectRecord(4, 4, 'mansion'));
+    expect(city.totalPopulation).toBe(5762 + 12509);
     expect(city.isTypeUnlocked('mansion')).toBe(true);
+    expect(city.isTypeUnlocked('highrise')).toBe(false);
+
+    city.addBuilding(perfectRecord(4, 5));
+    city.addBuilding(perfectRecord(5, 5));
+    city.addBuilding(perfectRecord(5, 6));
+    expect(city.totalPopulation).toBe(5762 + 12509 + 626 + 751 + 751);
+    expect(city.isTypeUnlocked('highrise')).toBe(true);
+    expect(city.isTypeUnlocked('skyscraper')).toBe(false);
+
+    city.addBuilding(perfectRecord(9, 6, 'highrise'));
+    expect(city.totalPopulation).toBe(5762 + 12509 + 626 + 751 + 751 + 32752);
+    expect(city.isTypeUnlocked('skyscraper')).toBe(true);
     expect(city.peakPopulation).toBe(city.totalPopulation);
   });
 
   it('keeps the peak (and unlocks) when population later drops and replaces same-type records', () => {
     const city = new City();
     city.addBuilding(perfectRecord(7, 7));
-    expect(city.peakPopulation).toBe(401);
+    expect(city.peakPopulation).toBe(1002);
 
     const weaker: CityBuildingRecord = {
       x: 7,
@@ -78,8 +90,8 @@ describe('City state', () => {
       allPerfect: false,
     };
     expect(city.replaceBuilding(weaker)).toBe(true);
-    expect(city.totalPopulation).toBe(89);
-    expect(city.peakPopulation).toBe(401);
+    expect(city.totalPopulation).toBe(223);
+    expect(city.peakPopulation).toBe(1002);
     expect(city.replaceBuilding(perfectRecord(7, 8, 'apartment'))).toBe(false);
     expect(city.replaceBuilding(perfectRecord(7, 8, 'residential'))).toBe(false);
   });
@@ -97,8 +109,8 @@ describe('City state', () => {
     expect(city.tokenCount).toBe(0);
     expect(city.buildingAt(7, 7)).toBeUndefined();
     expect(city.buildingAt(6, 6)?.typeId).toBe('apartment');
-    expect(city.totalPopulation).toBe(301);
-    expect(city.peakPopulation).toBe(401);
+    expect(city.totalPopulation).toBe(877);
+    expect(city.peakPopulation).toBe(1002);
     expect(city.moveBuilding(6, 6, 7, 7)).toBe(false);
 
     city.addBuilding(perfectRecord(8, 8));
@@ -142,7 +154,7 @@ describe('City state', () => {
     expect(messy.buildingRecords).toHaveLength(1);
     expect(messy.attemptCount).toBe(0);
     expect(messy.tokenCount).toBe(0);
-    expect(messy.peakPopulation).toBe(401);
+    expect(messy.peakPopulation).toBe(1002);
   });
 
   it('resets everything on newCity and caps population by the ceiling', () => {

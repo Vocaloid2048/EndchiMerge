@@ -39,6 +39,12 @@ export interface TowerRelease {
   readonly character: string;
 }
 
+export interface TowerFloorDetail {
+  readonly floor: number;
+  readonly accuracy: number;
+  readonly residents: number;
+}
+
 export type TowerEvent =
   | {
       readonly type: 'placed';
@@ -223,6 +229,40 @@ export class TowerSession {
     let sum = 0;
     for (const floor of this.state.floors) sum += floor.accuracy;
     return sum;
+  }
+
+  /**
+   * 每層明細：依各層準確率把總人口按比例分配給各層（四捨五入差額按餘數補齊，總和等於總人口）。
+   * Per-floor detail: distributes total population across floors in proportion to each floor's accuracy
+   * (rounding remainder goes to the largest fractions, so the sum equals the total).
+   */
+  get floorDetails(): readonly TowerFloorDetail[] {
+    const floors = this.state.floors;
+    if (floors.length === 0) return [];
+
+    const total = this.population;
+    const sum = this.accuracySum;
+    if (total <= 0 || sum <= 0) {
+      return floors.map((floor, index) => ({ floor: index + 1, accuracy: floor.accuracy, residents: 0 }));
+    }
+
+    const exact = floors.map((floor) => (total * floor.accuracy) / sum);
+    const counts = exact.map((value) => Math.floor(value));
+    const assigned = counts.reduce((acc, value) => acc + value, 0);
+    const order = floors
+      .map((_, index) => index)
+      .sort((a, b) => exact[b]! - counts[b]! - (exact[a]! - counts[a]!));
+
+    for (let i = 0; i < total - assigned && i < order.length; i += 1) {
+      const index = order[i]!;
+      counts[index] = counts[index]! + 1;
+    }
+
+    return floors.map((floor, index) => ({
+      floor: index + 1,
+      accuracy: floor.accuracy,
+      residents: counts[index]!,
+    }));
   }
 
   get perfectCount(): number {
@@ -481,7 +521,8 @@ export class TowerSession {
     }
 
     let lean = 0;
-    for (const floor of state.floors) {
+    for (let i = 1; i < state.floors.length; i += 1) {
+      const floor = state.floors[i]!;
       lean = settleLean(lean, floor.verdict, floor.distance, this.config.landing, this.config.lean);
     }
     state.lean = this.isImmune ? clampLean(lean) : lean;
@@ -497,7 +538,13 @@ export class TowerSession {
 
     const xLand = landingX(release.x0, release.vx, this.config.block.fallMs);
     const distance = xLand - release.topX;
-    const verdict = classifyLanding(distance, this.config.landing);
+    const groundFloor = state.floors.length === 0;
+    /* 底層以地基安全區為接住範圍；上層以碰撞核的實際重疊為準，超越地基範圍亦可。 */
+    /* The bottom floor accepts the ground safety pad; upper floors only need the collision cores to overlap, even outside the pad. */
+    const catchTol = groundFloor
+      ? this.config.landing.groundSafeHalfWidth
+      : this.config.block.artSize * this.config.block.coreRatio;
+    const verdict = classifyLanding(distance, this.config.landing, catchTol);
     state.release = null;
 
     if (verdict === 'miss') {
@@ -526,7 +573,11 @@ export class TowerSession {
       accuracy,
     });
 
-    const settled = settleLean(state.lean, verdict, distance, this.config.landing, this.config.lean);
+    /* 底層只落在安全區內就不計傾斜；上層偏離才累積 lean。 */
+    /* A bottom floor within the safety pad adds no lean; only upper-floor offsets accumulate it. */
+    const settled = groundFloor
+      ? state.lean
+      : settleLean(state.lean, verdict, distance, this.config.landing, this.config.lean);
     state.lean = this.isImmune ? clampLean(settled) : settled;
 
     const floorsPlaced = state.floors.length;

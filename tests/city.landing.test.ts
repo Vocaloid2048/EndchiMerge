@@ -21,6 +21,13 @@ describe('classifyLanding', () => {
     expect(classifyLanding(-80.001, landing)).toBe('miss');
   });
 
+  it('keeps edge landings as CROOKED up to a wider catch tolerance and misses past it', () => {
+    expect(classifyLanding(80.001, landing, 105.6)).toBe('crooked');
+    expect(classifyLanding(105.6, landing, 105.6)).toBe('crooked');
+    expect(classifyLanding(105.61, landing, 105.6)).toBe('miss');
+    expect(accuracyFor('crooked', 101, landing, accuracy)).toBeCloseTo(accuracy.crookedMax, 10);
+  });
+
   it('snaps PERFECT to the tower top and keeps other landings', () => {
     expect(landedX('perfect', 555, 540)).toBe(540);
     expect(landedX('good', 555, 540)).toBe(555);

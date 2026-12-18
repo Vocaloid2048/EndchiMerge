@@ -6,7 +6,7 @@
 
 import type { CityBuildingType, CityConfig } from '../core/config';
 import type { TowerSession, TowerSkillId } from '../core/tower';
-import { i18nAriaLabel, i18nText, t, type MessageKey } from '../../i18n';
+import { i18n, i18nAriaLabel, i18nText, t, type MessageKey } from '../../i18n';
 import { appendChildren, el } from '../../ui/dom';
 import { createAssetIcon, createIcon, type IconName } from '../../ui/icons';
 import { CITY_STAGE_HEIGHT, CITY_STAGE_WIDTH } from '../design';
@@ -150,7 +150,17 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
   i18nText(popLabel, 'city.board.population');
   const popValue = el('strong', 'city-build__popvalue');
   pop.append(popLabel, popValue);
-  appendChildren(bottom, chances, hint, pop);
+
+  /* 樓層明細：顯示當前層與下方最多 9 層的準確率與住戶數（最新一層在最上）。 */
+  /* Floor details: latest floor plus up to nine below it, showing accuracy and residents (newest first). */
+  const floorsPanel = el('div', 'city-floor-panel');
+  floorsPanel.hidden = true;
+  const floorsTitle = el('span', 'city-floor-panel__title');
+  i18nText(floorsTitle, 'city.build.floorsTitle');
+  const floorsList = el('div', 'city-floor-list');
+  floorsPanel.append(floorsTitle, floorsList);
+
+  appendChildren(bottom, chances, hint, pop, floorsPanel);
 
   root.append(back, settingsButton, target, meta, motionButton, finish, skills, bottom);
 
@@ -166,6 +176,8 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
     skillPoints: '',
     skillKey: '',
     motionKey: '',
+    floorsKey: '',
+    floorsHidden: true,
   };
 
   return {
@@ -211,6 +223,38 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
       if (hintHidden !== last.hintHidden) {
         last.hintHidden = hintHidden;
         hint.hidden = hintHidden;
+      }
+
+      if (count === 0) {
+        if (!last.floorsHidden) {
+          last.floorsHidden = true;
+          floorsPanel.hidden = true;
+        }
+        last.floorsKey = '';
+      } else {
+        if (last.floorsHidden) {
+          last.floorsHidden = false;
+          floorsPanel.hidden = false;
+        }
+        const floorsKey = `${i18n.locale}:${String(count)}:${String(tower.accuracySum)}:${String(tower.perfectCount)}:${String(tower.population)}`;
+        if (floorsKey !== last.floorsKey) {
+          last.floorsKey = floorsKey;
+          floorsList.replaceChildren();
+          const details = tower.floorDetails;
+          const start = Math.max(0, details.length - 10);
+          for (let i = details.length - 1; i >= start; i -= 1) {
+            const detail = details[i];
+            if (detail === undefined) continue;
+            const row = el('div', 'city-floor-row');
+            const floorCell = el('span', 'city-floor-row__floor', t('city.build.floorLabel', { floor: detail.floor }));
+            const accCell = el('span', 'city-floor-row__acc', `${String(Math.round(detail.accuracy * 100))}%`);
+            const popCell = el('span', 'city-floor-row__pop', t('city.build.residents', {
+              count: detail.residents.toLocaleString('en-US'),
+            }));
+            appendChildren(row, floorCell, accCell, popCell);
+            floorsList.append(row);
+          }
+        }
       }
 
       if (type.endless) {

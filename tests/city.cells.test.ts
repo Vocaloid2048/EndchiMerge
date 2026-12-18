@@ -31,11 +31,14 @@ describe('ringOf', () => {
 });
 
 describe('ringMultiplier', () => {
-  it('applies 400/300/200/100% and floors the outer rings at 100%', () => {
+  it('steps through the eight zones from ×4 down to ×1 and floors the outermost at ×1', () => {
     expect(ringMultiplier(7, 7, 16, ring)).toBe(4);
-    expect(ringMultiplier(6, 6, 16, ring)).toBe(3);
-    expect(ringMultiplier(5, 5, 16, ring)).toBe(2);
-    expect(ringMultiplier(4, 4, 16, ring)).toBe(1);
+    expect(ringMultiplier(6, 6, 16, ring)).toBe(3.5);
+    expect(ringMultiplier(5, 5, 16, ring)).toBe(3);
+    expect(ringMultiplier(4, 4, 16, ring)).toBe(2.5);
+    expect(ringMultiplier(3, 3, 16, ring)).toBe(2);
+    expect(ringMultiplier(2, 2, 16, ring)).toBe(1.5);
+    expect(ringMultiplier(1, 1, 16, ring)).toBe(1);
     expect(ringMultiplier(0, 0, 16, ring)).toBe(1);
   });
 });

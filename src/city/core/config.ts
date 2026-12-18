@@ -41,6 +41,9 @@ export interface CityLandingConfig {
   readonly perfectTol: number;
   readonly goodTol: number;
   readonly crookedTol: number;
+  /** 最底層可放置的地基安全區半寬（由中心向左右）。 */
+  /** Half-width of the ground safety pad that accepts a bottom-floor landing. */
+  readonly groundSafeHalfWidth: number;
 }
 
 export interface CityLeanConfig {
@@ -130,11 +133,11 @@ export const CITY_FLOOR_EXPONENT_MIN = 0.3;
 export const CITY_FLOOR_EXPONENT_MAX = 0.7;
 
 const DEFAULT_BOARD: CityBoardConfig = { size: 16 };
-const DEFAULT_RING: CityRingConfig = { multipliers: [4.0, 3.0, 2.0, 1.0], floor: 1.0 };
+const DEFAULT_RING: CityRingConfig = { multipliers: [4.0, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0], floor: 1.0 };
 const DEFAULT_CRANE: CityCraneConfig = { centerX: 540, range: 280, periodMs: 3200 };
 const DEFAULT_BLOCK: CityBlockConfig = { artSize: 132, coreRatio: 0.8, coreRadius: 18, fallMs: 180 };
 const DEFAULT_PROJECTILE: CityProjectileConfig = { aimPreview: false };
-const DEFAULT_LANDING: CityLandingConfig = { perfectTol: 22, goodTol: 52, crookedTol: 80 };
+const DEFAULT_LANDING: CityLandingConfig = { perfectTol: 22, goodTol: 52, crookedTol: 80, groundSafeHalfWidth: 300 };
 const DEFAULT_LEAN: CityLeanConfig = {
   maxTiltDeg: 12,
   goodGain: 0.22,
@@ -151,7 +154,7 @@ const DEFAULT_BUILDINGS: readonly CityBuildingType[] = [
     id: 'apartment',
     nameKey: 'city.type.apartment',
     floors: 10,
-    base: 0.88,
+    base: 2.2,
     unlockAt: 0,
     color: '#4a90d9',
     endless: false,
@@ -160,7 +163,7 @@ const DEFAULT_BUILDINGS: readonly CityBuildingType[] = [
     id: 'residential',
     nameKey: 'city.type.residential',
     floors: 20,
-    base: 0.93,
+    base: 2.325,
     unlockAt: 2000,
     color: '#4caf6e',
     endless: false,
@@ -169,7 +172,7 @@ const DEFAULT_BUILDINGS: readonly CityBuildingType[] = [
     id: 'mansion',
     nameKey: 'city.type.mansion',
     floors: 30,
-    base: 1.45,
+    base: 3.625,
     unlockAt: 8000,
     color: '#f2994a',
     endless: false,
@@ -178,7 +181,7 @@ const DEFAULT_BUILDINGS: readonly CityBuildingType[] = [
     id: 'highrise',
     nameKey: 'city.type.highrise',
     floors: 40,
-    base: 1.37,
+    base: 3.425,
     unlockAt: 20000,
     color: '#e05252',
     endless: false,
@@ -187,7 +190,7 @@ const DEFAULT_BUILDINGS: readonly CityBuildingType[] = [
     id: 'skyscraper',
     nameKey: 'city.type.skyscraper',
     floors: 0,
-    base: 1.2,
+    base: 3.0,
     unlockAt: 50000,
     color: '#f2c94c',
     endless: true,
@@ -427,13 +430,24 @@ function sanitizeLanding(raw: unknown, warn: CityConfigWarning): CityLandingConf
     perfectTol: readNumber(source, 'city.landing', 'perfectTol', DEFAULT_LANDING.perfectTol, { min: 0 }, warn),
     goodTol: readNumber(source, 'city.landing', 'goodTol', DEFAULT_LANDING.goodTol, { min: 0 }, warn),
     crookedTol: readNumber(source, 'city.landing', 'crookedTol', DEFAULT_LANDING.crookedTol, { min: 0 }, warn),
+    groundSafeHalfWidth: readNumber(
+      source,
+      'city.landing',
+      'groundSafeHalfWidth',
+      DEFAULT_LANDING.groundSafeHalfWidth,
+      { min: 1 },
+      warn,
+    ),
   };
 
   const ordered =
-    landing.perfectTol > 0 && landing.perfectTol < landing.goodTol && landing.goodTol < landing.crookedTol;
+    landing.perfectTol > 0 &&
+    landing.perfectTol < landing.goodTol &&
+    landing.goodTol < landing.crookedTol &&
+    landing.groundSafeHalfWidth >= landing.crookedTol;
 
   if (!ordered) {
-    warn('city.landing tolerances must satisfy 0 < perfectTol < goodTol < crookedTol; using defaults.');
+    warn('city.landing tolerances must satisfy 0 < perfectTol < goodTol < crookedTol <= groundSafeHalfWidth; using defaults.');
     return { ...DEFAULT_LANDING };
   }
 

@@ -52,7 +52,7 @@ describe('createCityPersistence', () => {
     expect(storage.getItem(CITY_STATE_KEY)).not.toBeNull();
 
     const reloaded = new City({ snapshot: persistence.loadCity() });
-    expect(reloaded.totalPopulation).toBe(401);
+    expect(reloaded.totalPopulation).toBe(1002);
     expect(reloaded.attemptCount).toBe(1);
   });
 
