@@ -14,7 +14,7 @@
 | ------ | ------------------- | -------------------------------------------------------- |
 | `POST` | `/api/run/start`    | 開一局：伺服器鑄一張短期憑證（T2 的關鍵）                                   |
 | `POST` | `/api/score`        | 提交成績：驗憑證 → 驗時間 → 驗合理性 → 寫榜                                |
-| `GET`  | `/api/leaderboard`  | 取榜（`?category=score\|combo\|merges`、`?limit=N`，預設 100、上限 200、`?mode=all\|new\|traditional` 預設 `all`），附查詢者的自身名次   |
+| `GET`  | `/api/leaderboard`  | 取榜（`?game=merge\|citybloxx` 預設 `merge`、`?category=score\|combo\|merges`、`?limit=N`，預設 100、上限 200、`?mode=all\|new\|traditional` 預設 `all`），附查詢者的自身名次   |
 | `GET`  | `/api/health`       | 自我檢查：**真的問一次資料庫**，回方言名稱與玩家數                                |
 
 **資料庫支援 Postgres、MySQL 與 SQLite 三種方言**，共用同一份業務邏輯 —— 見 §5。前兩者是**部署**選項
@@ -171,7 +171,7 @@ T2 的價值在**頒發時刻**：伺服器在開局時記下時間，於是提�
 
 | | 是什麼 | 會不會變 |
 | --- | --- | --- |
-| `device_id` | **身分**：`profiles` 的主鍵、`profile_modes` 複合鍵的一半、憑證綁定、速率限制的鍵、榜的決勝鍵 | 不變（改名、改號、換模式都不動） |
+| `device_id` | **身分**：`profiles` 的主鍵、`game_profiles` 複合鍵之一、憑證綁定、速率限制的鍵、榜的決勝鍵 | 不變（改名、改號、換模式、換遊戲都不動） |
 | `display_name` | 顯示名，**允許重名**（沒有任何唯一約束） | 隨時可改 |
 | `user_tag` | 顯示用的四位數號（`0001`–`9999`），拿來把同名的人分開 | 指派一次後不變；**只有**撞到別的裝置的「同名字＋同號」才重抽 |
 
@@ -186,29 +186,38 @@ T2 的價值在**頒發時刻**：伺服器在開局時記下時間，於是提�
 `update … where user_tag = ''` 回填 —— 冪等來自它**自己的 `where`**，所以每次部署重跑都不會把已經
 有號的人換掉。
 
-### 玩法模式：`profile_modes` 一位玩家一列**每個模式**
+### 遊戲與玩法模式：`game_profiles` 一位玩家每個遊戲每個模式一列
 
-兩個模式（`new` ＝ 新玩法、`traditional` ＝ 傳統模式）的分數尺度不同，所以榜不能把兩者混成一列：
+三個維度各有理由分開：遊戲（`merge` ＝ 方團團大作戰、`citybloxx` ＝ 團團方城市）、
+玩法模式（`new` ＝ 新玩法、`traditional` ＝ 傳統模式）。不同遊戲與不同模式的分數尺度不同，
+所以榜與 profile 都不能把任何兩者混成一列：
 
 | 表 | 存什麼 | 主鍵 |
 | --- | --- | --- |
-| `profiles` | 身份：`display_name`、`user_tag`（跨模式一份） | `device_id` |
-| `profile_modes` | 該模式的歷史最大值：分數／時長／連擊／合成 | `(device_id, mode)` |
+| `profiles` | 身份：`display_name`、`user_tag`（跨遊戲、跨模式一份） | `device_id` |
+| `game_profiles` | 該遊戲該模式的歷史最大值：分數／時長／連擊／合成 | `(device_id, game, mode)` |
+| `profile_modes` | **舊版**（只有模式維度）；只作為遷移來源，不再讀寫 | `(device_id, mode)` |
 
-`profiles.best_*` 是**舊版留下的欄位**：升級時由 `insert … select … on conflict do nothing` 回填
-到 `profile_modes`（`mode = 'new'`），之後程式不再讀寫它們。刻意**不 drop** —— 遷移失敗時留一條
-回頭路，而且那幾欄本來就不再被查詢。
+`profiles.best_*` 是**更早版本留下的欄位**：升級時由 `insert … select … on conflict do nothing` 回填
+到 `profile_modes`（`mode = 'new'`），再由後面的遷移整張搬進 `game_profiles`（`game = 'merge'`），
+之後程式不再讀寫舊表與舊欄位。刻意**不 drop** —— 遷移失敗時留一條回頭路。
 
-`Store` 的三個查詢都帶模式：`getProfile(deviceId, mode)`、`topProfiles(category, limit, mode)`／
-`countProfiles(mode)`／`rankOf(probe, category, mode)`，`mode = null` 代表「兩個模式一起列」。
-`/api/leaderboard?mode=all|new|traditional` 直接把這一層傳下去（預設 `all`）。
+`Store` 的查詢都帶遊戲與模式（遊戲預設 `merge`、模式預設 `new`）：
+`getProfile(deviceId, mode, game)`、`topProfiles(category, limit, mode, game)`／
+`countProfiles(mode, game)`／`rankOf(probe, category, mode, game)`；`mode = null` 代表「該遊戲的兩個模式一起列」。
+`/api/leaderboard?game=merge|citybloxx&mode=all|new|traditional` 直接把這兩層傳下去（遊戲預設 `merge`、
+模式預設 `all`；不認得的遊戲值退回 `merge`）。
 
-提交的模式由客戶端在 `POST /api/score` 帶 `mode`（舊客戶端沒帶就當 `new`）。它**沒有**綁進憑證：
-憑證只證明「這一局什麼時候開始」，而分模式與否不影響任何上界檢查。
+提交的遊戲與模式由客戶端在 `POST /api/score` 帶 `game`／`mode`（舊客戶端沒帶就當 `merge`／`new`）。
+它們**沒有**綁進憑證：憑證只證明「這一局什麼時候開始」，分流與否不影響目前的任何上界檢查。
+`scores` 亦補上 `game` 欄位（預設 `merge`）供審計；`POST /api/run/start` 不接收遊戲欄位。
 
-榜序在 `device_id` 之後多一個 `mode asc` 決勝鍵：一併列出兩個模式時，同一裝置的兩列才有一致的
-次序（`compareProfiles`、`boardOrder()` 與 `aheadOf()` 三處必須逐鍵一致，`tests/api.test.ts` 與
-`tests/db.integration.test.ts` 釘住這件事）。
+榜序在 `device_id` 之後多 `game asc`、`mode asc` 兩個決勝鍵：一併列出同一遊戲的兩個模式時，
+同一裝置的兩列才有一致的次序（`compareProfiles`、`boardOrder()` 與 `aheadOf()` 三處必須逐鍵一致，
+`tests/api.test.ts` 與 `tests/db.integration.test.ts` 釘住這件事）。
+
+> 後端現時的合理性上界仍只覆蓋合成遊戲的欄位；城市的成績提交、專屬上界與榜單 UI 尚未接入，
+> 見 `docs/citybloxx.md` §8。
 
 ### 私隱硬規則：IP 與標頭**不落庫**
 
@@ -450,7 +459,7 @@ export const { onRequestGet, onRequestPost, onRequestOptions } =
 | --- | --- |
 | `run:` | `run_tokens`（憑證） |
 | `score:` | `scores`（一局一列，冪等鍵） |
-| `profile:` | `profile_modes`（榜，`profile:<裝置>:<模式>`，一裝置一模式一列） |
+| `profile:` | `game_profiles`（榜，`profile:<裝置>:<遊戲>:<模式>`，一裝置一遊戲一模式一列；舊鍵 `profile:<裝置>:<模式>`／`profile:<裝置>` 讀到時自動搬成 `merge`） |
 | `req:` | `requests`（接收日誌，不進榜掃描） |
 
 與 `MemoryStore`／`SqlStore` 共用 `store.ts` 的 `compareProfiles`／`resolveUserTag`／
@@ -612,9 +621,11 @@ npm run dev:web    # 只有 Vite（純 UI 改動，打不到 API）
 | 每一幀 | `record({ score, maxCombo, merges, drops, durationMs })` | —（只寫本機） |
 | 遊戲中成績刷新 | `scheduleLiveSync()` → `sync()`（2 秒節流 ＋ 尾部） | `POST /api/score`（同一局，更新） |
 | 局末／重新開始／切到背景／關分頁 | `sync()` | `POST /api/score` |
-| 開榜、同意分享、提交成功之後 | `refresh()` | `GET /api/leaderboard?category=…&mode=…` |
+| 開榜、同意分享、提交成功之後 | `refresh()` | `GET /api/leaderboard?category=…&mode=…`（有設定 `game` 時加 `&game=…`） |
 
 `beginRun()` 與 `refresh()` 是介面的**選填**成員：本機實作不需要它們，所以 UI 呼叫時用的是 `?.`。
+`createRemoteLeaderboard` 的選填 `game` 會在榜查詢與提交帶上遊戲欄位；不填就不送（伺服器當 `merge`），
+所以合成遊戲的既有行為完全不變。
 
 ### 三個非顯而易見的決定
 

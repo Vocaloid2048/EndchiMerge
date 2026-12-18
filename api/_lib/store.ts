@@ -5,6 +5,7 @@
  */
 
 import type { BoardCategory } from './db/dialect.js';
+import { DEFAULT_RUN_GAME, type RunGame } from './games.js';
 import { DEFAULT_RUN_MODE, type RunMode } from './modes.js';
 import { newUserTag } from './tokens.js';
 
@@ -48,6 +49,8 @@ export interface ScoreRow {
   readonly runId: string;
   readonly deviceId: string;
   readonly displayName: string;
+  /** 這一局是哪個遊戲；榜與 profile 都按它分開（未給時當方團團大作戰）。 */
+  readonly game?: RunGame;
   /** 這一局是哪個模式；榜與 profile 都按它分開。 */
   readonly mode: RunMode;
   /**
@@ -72,7 +75,9 @@ export interface ScoreRow {
  */
 export interface ProfileRow {
   readonly deviceId: string;
-  /** 這一列屬於哪個模式；同一位玩家每個模式各有一列。 */
+  /** 這一列屬於哪個遊戲（未給時當方團團大作戰）。 */
+  readonly game?: RunGame;
+  /** 這一列屬於哪個模式；同一位玩家每個遊戲的每個模式各有一列。 */
   readonly mode: RunMode;
   readonly displayName: string;
   /** 顯示用的四位數玩家號；`''` 代表這一列還沒拿到號（舊庫回填前）。**永遠不是身分**（那是 `deviceId`）。
@@ -92,6 +97,8 @@ export interface ProfileRow {
  */
 export interface RankProbe {
   readonly deviceId: string;
+  /** 探針屬於哪個遊戲；未提供時當方團團大作戰。 */
+  readonly game?: RunGame;
   /** 探針屬於哪個模式；「所有模式」的榜在決勝時用它。未提供時當新玩法。 */
   readonly mode?: RunMode;
   readonly score: number;
@@ -136,7 +143,7 @@ export interface Store {
    */
   updateScore(row: ScoreRow): Promise<void>;
 
-  getProfile(deviceId: string, mode?: RunMode): Promise<ProfileRow | null>;
+  getProfile(deviceId: string, mode?: RunMode, game?: RunGame): Promise<ProfileRow | null>;
   /**
    * 某個分類的前 `limit` 名（只含 `bestScore > 0`）；分類必填、不設預設值，漏傳要直接報錯而不是安靜地填錯分頁。
    * `mode` 給 `null`（預設）＝兩個模式一起列，每一列自帶自己的模式。
@@ -144,7 +151,12 @@ export interface Store {
    * so a forgotten argument fails loudly instead of quietly filling the wrong tab. `mode` of `null`
    * (the default) lists both modes together, each row carrying its own.
    */
-  topProfiles(category: BoardCategory, limit: number, mode?: RunMode | null): Promise<ProfileRow[]>;
+  topProfiles(
+    category: BoardCategory,
+    limit: number,
+    mode?: RunMode | null,
+    game?: RunGame,
+  ): Promise<ProfileRow[]>;
   /**
    * 榜上的列數（`bestScore > 0` 的列）；`mode` 為 `null` 時數兩個模式。
    * The number of rows on the board (those with `bestScore > 0`); `null` counts both modes.
@@ -152,7 +164,7 @@ export interface Store {
    * ⚠️ 這是**列**數，不是人數 —— 同一人玩了兩個模式就有兩列。要人數用 `countPlayers()`。
    * ⚠️ These are **rows**, not people: a player who tried both modes has two. Use `countPlayers()` for people.
    */
-  countProfiles(mode?: RunMode | null): Promise<number>;
+  countProfiles(mode?: RunMode | null, game?: RunGame): Promise<number>;
   /**
    * 榜上有幾位玩家（至少有一個模式留下成績的裝置數）。
    * How many players are on the board (devices with a result in at least one mode).
@@ -163,7 +175,12 @@ export interface Store {
    * The 1-based rank of a set of numbers within the given category, using exactly the same ordering
    * as `topProfiles`.
    */
-  rankOf(probe: RankProbe, category: BoardCategory, mode?: RunMode | null): Promise<number>;
+  rankOf(
+    probe: RankProbe,
+    category: BoardCategory,
+    mode?: RunMode | null,
+    game?: RunGame,
+  ): Promise<number>;
 
   insertRequest(row: RequestRow): Promise<void>;
 }
@@ -212,6 +229,13 @@ export function compareProfiles(category: BoardCategory, a: ProfileRow, b: Profi
   const byId = a.deviceId.localeCompare(b.deviceId);
   if (byId !== 0) return byId;
 
+  /*
+   * 同一裝置在同一遊戲的「所有模式」下有兩列，所以再補遊戲與模式鍵 —— 三個決勝鍵合起來才唯一。
+   * A device has two rows under "all modes" in one game, so the game and mode join the tail — together they are unique.
+   */
+  const byGame = (a.game ?? DEFAULT_RUN_GAME).localeCompare(b.game ?? DEFAULT_RUN_GAME);
+  if (byGame !== 0) return byGame;
+
   return (a.mode ?? DEFAULT_RUN_MODE).localeCompare(b.mode ?? DEFAULT_RUN_MODE);
 }
 
@@ -252,6 +276,7 @@ export async function resolveUserTag(opts: {
 export function applyProfileUpdate(existing: ProfileRow | null, score: ScoreRow, userTag: string): ProfileRow {
   return {
     deviceId: score.deviceId,
+    game: score.game ?? existing?.game ?? DEFAULT_RUN_GAME,
     mode: score.mode,
     displayName: score.displayName === '' ? (existing?.displayName ?? '') : score.displayName,
     userTag,
@@ -270,16 +295,24 @@ export function applyProfileUpdate(existing: ProfileRow | null, score: ScoreRow,
 export class MemoryStore implements Store {
   private readonly tokens = new Map<string, RunTokenRow>();
   private readonly scores = new Map<string, ScoreRow>();
-  /** 一個模式一列：鍵是 `裝置|模式`。 */
+  /** 一個遊戲的一個模式一列：鍵是 `裝置|遊戲|模式`。 */
   private readonly profiles = new Map<string, ProfileRow>();
   private readonly requests: RequestRow[] = [];
 
-  private static profileKey(deviceId: string, mode: RunMode): string {
-    return `${deviceId}|${mode}`;
+  private static profileKey(deviceId: string, game: RunGame, mode: RunMode): string {
+    return `${deviceId}|${game}|${mode}`;
+  }
+
+  private static gameOf(row: ProfileRow): RunGame {
+    return row.game ?? DEFAULT_RUN_GAME;
   }
 
   private static matchesMode(row: ProfileRow, mode: RunMode | null): boolean {
     return mode === null || row.mode === mode;
+  }
+
+  private static matchesGame(row: ProfileRow, game: RunGame): boolean {
+    return MemoryStore.gameOf(row) === game;
   }
 
   async putRunToken(row: RunTokenRow): Promise<void> {
@@ -352,7 +385,8 @@ export class MemoryStore implements Store {
   }
 
   private async mergeProfile(row: ScoreRow): Promise<void> {
-    const previous = (await this.getProfile(row.deviceId, row.mode)) ?? null;
+    const game = row.game ?? DEFAULT_RUN_GAME;
+    const previous = (await this.getProfile(row.deviceId, row.mode, game)) ?? null;
     const userTag = await resolveUserTag({
       displayName: row.displayName,
       current: previous?.userTag ?? '',
@@ -360,9 +394,9 @@ export class MemoryStore implements Store {
       deviceId: row.deviceId,
       isTaken: (tag) => this.isUserTagTaken(row.displayName, tag, row.deviceId),
     });
-    const updated = applyProfileUpdate(previous, row, userTag);
+    const updated = applyProfileUpdate(previous, { ...row, game }, userTag);
 
-    this.profiles.set(MemoryStore.profileKey(row.deviceId, row.mode), updated);
+    this.profiles.set(MemoryStore.profileKey(row.deviceId, game, row.mode), updated);
   }
 
   /** 這個「名字＋號」是不是已經被**別的**裝置佔用。 */
@@ -376,25 +410,33 @@ export class MemoryStore implements Store {
     return false;
   }
 
-  async getProfile(deviceId: string, mode: RunMode = DEFAULT_RUN_MODE): Promise<ProfileRow | null> {
-    return this.profiles.get(MemoryStore.profileKey(deviceId, mode)) ?? null;
+  async getProfile(
+    deviceId: string,
+    mode: RunMode = DEFAULT_RUN_MODE,
+    game: RunGame = DEFAULT_RUN_GAME,
+  ): Promise<ProfileRow | null> {
+    return this.profiles.get(MemoryStore.profileKey(deviceId, game, mode)) ?? null;
   }
 
   async topProfiles(
     category: BoardCategory,
     limit: number,
     mode: RunMode | null = null,
+    game: RunGame = DEFAULT_RUN_GAME,
   ): Promise<ProfileRow[]> {
     return [...this.profiles.values()]
-      .filter((row) => row.bestScore > 0 && MemoryStore.matchesMode(row, mode))
+      .filter(
+        (row) =>
+          row.bestScore > 0 && MemoryStore.matchesMode(row, mode) && MemoryStore.matchesGame(row, game),
+      )
       .sort((a, b) => compareProfiles(category, a, b))
       .slice(0, Math.max(0, limit));
   }
 
-  async countProfiles(mode: RunMode | null = null): Promise<number> {
+  async countProfiles(mode: RunMode | null = null, game: RunGame = DEFAULT_RUN_GAME): Promise<number> {
     let count = 0;
     for (const row of this.profiles.values()) {
-      if (row.bestScore > 0 && MemoryStore.matchesMode(row, mode)) count += 1;
+      if (row.bestScore > 0 && MemoryStore.matchesMode(row, mode) && MemoryStore.matchesGame(row, game)) count += 1;
     }
 
     return count;
@@ -413,6 +455,7 @@ export class MemoryStore implements Store {
     probe: RankProbe,
     category: BoardCategory,
     mode: RunMode | null = null,
+    game: RunGame = probe.game ?? DEFAULT_RUN_GAME,
   ): Promise<number> {
     /*
      * 把探針補成完整一列以複用 `compareProfiles`：名次與列序必然共用同一條排序。
@@ -421,6 +464,7 @@ export class MemoryStore implements Store {
      */
     const probeRow: ProfileRow = {
       deviceId: probe.deviceId,
+      game,
       mode: probe.mode ?? DEFAULT_RUN_MODE,
       displayName: '',
       /* 名次只看數字，與號無關。 */
@@ -436,6 +480,7 @@ export class MemoryStore implements Store {
     for (const row of this.profiles.values()) {
       if (row.bestScore <= 0) continue;
       if (!MemoryStore.matchesMode(row, mode)) continue;
+      if (!MemoryStore.matchesGame(row, game)) continue;
       if (compareProfiles(category, row, probeRow) < 0) ahead += 1;
     }
 

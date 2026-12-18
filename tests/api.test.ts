@@ -123,6 +123,7 @@ async function submitRun(
   run: RunNumbers,
   deviceId = DEVICE,
   mode?: string,
+  game?: string,
 ): Promise<{ status: number; body: VerdictBody }> {
   const result = await handleScore(
     request('POST', {
@@ -137,6 +138,7 @@ async function submitRun(
       displayName: '阿爺',
       version: VERSION,
       ...(mode === undefined ? {} : { mode }),
+      ...(game === undefined ? {} : { game }),
     }),
     deps,
   );
@@ -852,6 +854,86 @@ describe('modes — 每個模式各自一列 / one row per mode', () => {
     await playMode(deps, advance, 'nonsense', { ...RUN, score: 50 });
     expect((await store.getProfile(DEVICE, 'new'))?.bestScore).toBe(GOOD_RUN.score);
     expect(await store.getProfile(DEVICE, 'traditional')).toBeNull();
+  });
+});
+
+/* ── 遊戲 / Games ────────────────────────────────────────────────────────── */
+
+describe('games — 每個遊戲各自一榜 / one board per game', () => {
+  const CITY_RUN = { score: 100, merges: 5, drops: 8, maxCombo: 2, durationMs: 60_000 };
+
+  interface GameBoardBody {
+    game: string;
+    total: number;
+    entries: { name: string; score: number; mode: string }[];
+    self: { score: number; mode: string; rank: number } | null;
+  }
+
+  it('keeps each game on its own profile rows and leaderboard', async () => {
+    const { deps, store, advance } = makeDeps();
+
+    const mergeRun = await startRun(deps);
+    advance(GOOD_RUN.durationMs);
+    expect((await submitRun(deps, mergeRun, GOOD_RUN)).body.verified).toBe(true);
+
+    const cityRun = await startRun(deps);
+    advance(CITY_RUN.durationMs);
+    expect((await submitRun(deps, cityRun, CITY_RUN, DEVICE, undefined, 'citybloxx')).body.verified).toBe(true);
+
+    expect((await store.getProfile(DEVICE, 'new'))?.bestScore).toBe(GOOD_RUN.score);
+    expect((await store.getProfile(DEVICE, 'new', 'citybloxx'))?.bestScore).toBe(CITY_RUN.score);
+    expect(await store.countProfiles()).toBe(1);
+    expect(await store.countProfiles(null, 'citybloxx')).toBe(1);
+    expect(await store.countPlayers()).toBe(1);
+
+    const mergeBoard = (await board(deps, `category=score&deviceId=${DEVICE}`)).body as GameBoardBody;
+    expect(mergeBoard.game).toBe('merge');
+    expect(mergeBoard.total).toBe(1);
+    expect(mergeBoard.entries.map((entry) => entry.score)).toEqual([GOOD_RUN.score]);
+    expect(mergeBoard.self).toMatchObject({ score: GOOD_RUN.score, rank: 1 });
+
+    const cityBoard = (await board(deps, `category=score&game=citybloxx&deviceId=${DEVICE}`))
+      .body as GameBoardBody;
+    expect(cityBoard.game).toBe('citybloxx');
+    expect(cityBoard.total).toBe(1);
+    expect(cityBoard.entries.map((entry) => entry.score)).toEqual([CITY_RUN.score]);
+    expect(cityBoard.self).toMatchObject({ score: CITY_RUN.score, rank: 1 });
+  });
+
+  it('keeps game and mode as independent axes', async () => {
+    const { deps, store, advance } = makeDeps();
+
+    for (const [game, mode, run] of [
+      ['merge', 'new', GOOD_RUN],
+      ['citybloxx', 'new', CITY_RUN],
+      ['citybloxx', 'traditional', { ...CITY_RUN, score: 40 }],
+    ] as const) {
+      const started = await startRun(deps);
+      advance(run.durationMs);
+      expect((await submitRun(deps, started, run, DEVICE, mode, game)).body.verified).toBe(true);
+    }
+
+    expect((await store.getProfile(DEVICE, 'new', 'merge'))?.bestScore).toBe(GOOD_RUN.score);
+    expect((await store.getProfile(DEVICE, 'new', 'citybloxx'))?.bestScore).toBe(CITY_RUN.score);
+    expect((await store.getProfile(DEVICE, 'traditional', 'citybloxx'))?.bestScore).toBe(40);
+    expect(await store.getProfile(DEVICE, 'traditional', 'merge')).toBeNull();
+    expect(await store.countProfiles('traditional', 'citybloxx')).toBe(1);
+    expect(await store.countProfiles(null, 'citybloxx')).toBe(2);
+  });
+
+  it('falls back to merge for an absent or unknown game', async () => {
+    const { deps, store, advance } = makeDeps();
+
+    const started = await startRun(deps);
+    advance(GOOD_RUN.durationMs);
+    expect((await submitRun(deps, started, GOOD_RUN, DEVICE, undefined, 'nonsense')).body.verified).toBe(true);
+
+    expect((await store.getProfile(DEVICE, 'new', 'merge'))?.bestScore).toBe(GOOD_RUN.score);
+    expect(await store.getProfile(DEVICE, 'new', 'citybloxx')).toBeNull();
+
+    const fallback = (await board(deps, 'category=score&game=nonsense')).body as GameBoardBody;
+    expect(fallback.game).toBe('merge');
+    expect(fallback.total).toBe(1);
   });
 });
 

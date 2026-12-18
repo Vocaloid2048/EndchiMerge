@@ -8,6 +8,7 @@ import { asObject, fail, methodNotAllowed, ok, readInteger, readString } from '.
 import { isConnectionError, isBoardCategory, type BoardCategory } from './db/dialect.js';
 import type { Config } from './env.js';
 import { MAX_RUN_MS } from './env.js';
+import { DEFAULT_RUN_GAME, isRunGame, type RunGame } from './games.js';
 import { checkClaimedDuration, checkRationality } from './limits.js';
 import { isBoardFilter, isRunMode, RUN_MODES, DEFAULT_RUN_MODE, filterMode, type RunMode } from './modes.js';
 import type { ProfileRow, Store } from './store.js';
@@ -81,6 +82,16 @@ function readMode(body: JsonObject): RunMode {
   return isRunMode(value) ? value : DEFAULT_RUN_MODE;
 }
 
+/**
+ * 提交的遊戲；沒送或形狀不對就是方團團大作戰（舊客戶端沒有這個欄位）。
+ * The submitted game; absent or malformed means merge (clients predating the field only ever played it).
+ */
+function readGame(body: JsonObject): RunGame {
+  const value = readString(body, 'game', 24);
+
+  return isRunGame(value) ? value : DEFAULT_RUN_GAME;
+}
+
 /** 一列在某個分類上的數值；只在「所有模式」時用來挑玩家自己最好的那一列。 */
 function categoryValue(row: ProfileRow, category: BoardCategory): number {
   switch (category) {
@@ -101,14 +112,15 @@ async function selfRow(
   store: Store,
   deviceId: string,
   mode: RunMode | null,
+  game: RunGame,
   category: BoardCategory,
 ): Promise<ProfileRow | null> {
-  if (mode !== null) return store.getProfile(deviceId, mode);
+  if (mode !== null) return store.getProfile(deviceId, mode, game);
 
   let best: ProfileRow | null = null;
 
   for (const candidate of RUN_MODES) {
-    const row = await store.getProfile(deviceId, candidate);
+    const row = await store.getProfile(deviceId, candidate, game);
     if (row === null || row.bestScore <= 0) continue;
     if (best === null || categoryValue(row, category) > categoryValue(best, category)) best = row;
   }
@@ -241,6 +253,7 @@ export const handleScore: CoreHandler = async (request, deps) => {
   const displayName = sanitiseName(readString(body, 'displayName', 256) ?? '');
   const version = readString(body, 'version', VERSION_MAX) ?? '';
   const mode = readMode(body);
+  const game = readGame(body);
   const now = deps.now();
 
   /* ① 速率限制：這個裝置上一小時內的**所有**提交，含被退回的那些。
@@ -314,6 +327,7 @@ export const handleScore: CoreHandler = async (request, deps) => {
         runId,
         deviceId,
         displayName,
+        game,
         mode,
         /* 只是一個提議；profile 已經有號就沿用（見下方 `saveScore` 的同一條規則）。 */
         userTag: newUserTag(),
@@ -333,7 +347,7 @@ export const handleScore: CoreHandler = async (request, deps) => {
       );
     }
 
-    const profile = await deps.store.getProfile(deviceId, mode);
+    const profile = await deps.store.getProfile(deviceId, mode, game);
 
     return {
       response: verdictResponse({
@@ -381,6 +395,7 @@ export const handleScore: CoreHandler = async (request, deps) => {
     runId,
     deviceId,
     displayName,
+    game,
     mode,
     /*
      * 只是一個**提議**：profile 已經有號就沿用（改名不動號），撞到別人的「名字＋號」才會被換掉。
@@ -399,13 +414,14 @@ export const handleScore: CoreHandler = async (request, deps) => {
     atMs: now,
   });
 
-  const profile = await deps.store.getProfile(deviceId, mode);
+  const profile = await deps.store.getProfile(deviceId, mode, game);
   const rank =
     profile === null || profile.bestScore <= 0
       ? null
       : await deps.store.rankOf(
           {
             deviceId,
+            game,
             mode,
             score: profile.bestScore,
             maxCombo: profile.bestMaxCombo,
@@ -414,6 +430,7 @@ export const handleScore: CoreHandler = async (request, deps) => {
           },
           'score',
           mode,
+          game,
         );
 
   return {
@@ -458,9 +475,14 @@ export const handleLeaderboard: CoreHandler = async (request, deps) => {
   const filter = isBoardFilter(rawMode) ? rawMode : 'all';
   const mode = filterMode(filter);
 
+  /* 遊戲分流：預設方團團大作戰（舊客戶端沒有這個參數）；不認得的值也退回預設。 */
+  /* Game routing: defaults to merge (old clients omit it); an unknown value also falls back. */
+  const rawGame = request.query.get('game');
+  const game = isRunGame(rawGame) ? rawGame : DEFAULT_RUN_GAME;
+
   const [rows, total] = await Promise.all([
-    deps.store.topProfiles(category, limit, mode),
-    deps.store.countProfiles(mode),
+    deps.store.topProfiles(category, limit, mode, game),
+    deps.store.countProfiles(mode, game),
   ]);
 
   const entries = rows.map((row, index) => ({
@@ -478,12 +500,13 @@ export const handleLeaderboard: CoreHandler = async (request, deps) => {
   let self: (typeof entries)[number] | null = null;
 
   if (deviceId !== null) {
-    const profile = await selfRow(deps.store, deviceId, mode, category);
+    const profile = await selfRow(deps.store, deviceId, mode, game, category);
 
     if (profile !== null && profile.bestScore > 0) {
       const rank = await deps.store.rankOf(
         {
           deviceId,
+          game,
           mode: profile.mode,
           score: profile.bestScore,
           maxCombo: profile.bestMaxCombo,
@@ -492,6 +515,7 @@ export const handleLeaderboard: CoreHandler = async (request, deps) => {
         },
         category,
         mode,
+        game,
       );
 
       self = {
@@ -508,7 +532,7 @@ export const handleLeaderboard: CoreHandler = async (request, deps) => {
     }
   }
 
-  return { response: ok({ ok: true, category, mode: filter, total, entries, self }), deviceId, runId: null };
+  return { response: ok({ ok: true, category, mode: filter, game, total, entries, self }), deviceId, runId: null };
 };
 
 /* ── GET /api/health ──────────────────────────────────────────────────────── */

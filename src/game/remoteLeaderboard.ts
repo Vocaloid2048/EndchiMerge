@@ -96,6 +96,11 @@ export interface RemoteLeaderboardOptions {
    */
   mode?: ModeId;
   /**
+   * 榜所屬的遊戲；不填就不送，伺服器當作方團團大作戰（既有 merge 頁面的行為不變）。
+   * Which game the board belongs to; omitted sends nothing and the server assumes merge (merge's existing behaviour is unchanged).
+   */
+  game?: 'merge' | 'citybloxx';
+  /**
    * 注入 `fetch`；測試用。
    * Injects `fetch` (tests).
    */
@@ -235,6 +240,7 @@ export function createRemoteLeaderboard(
   const version = options.version ?? '';
   const timeoutMs = Math.max(1, Math.trunc(options.timeoutMs ?? DEFAULT_TIMEOUT_MS));
   const runMode = options.mode ?? DEFAULT_MODE;
+  const game = options.game;
 
   const player = createPlayerRecord({
     store: options.store,
@@ -339,6 +345,7 @@ export function createRemoteLeaderboard(
         deviceId: player.playerId,
         /* 伺服器按這個篩選決定列哪幾列（`all` 就是兩個模式一起列）。 */
         mode,
+        ...(game === undefined ? {} : { game }),
       });
 
       const { status, data } = await send(`/api/leaderboard?${query.toString()}`, { method: 'GET' });
@@ -443,6 +450,7 @@ export function createRemoteLeaderboard(
       /* 這一局是哪個模式：伺服器據此寫進 `scores.mode`，並更新那個模式的 profile。 */
       /* Which mode this run belongs to: the server records it in `scores.mode` and updates that mode's profile. */
       mode: run.mode ?? runMode,
+      ...(game === undefined ? {} : { game }),
     };
 
     uploading = true;

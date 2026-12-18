@@ -188,8 +188,8 @@ export const postgresDialect: Dialect = {
    */
   insertScore: () => `insert into scores (
        run_id, device_id, display_name, score, duration_ms, merges, drops, max_combo,
-       version, verified, rejected, created_at, mode
-     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::timestamptz, $13)
+       version, verified, rejected, created_at, mode, game
+     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::timestamptz, $13, $14)
      on conflict (run_id) do nothing
      returning run_id`,
 
@@ -205,21 +205,21 @@ export const postgresDialect: Dialect = {
        user_tag = excluded.user_tag,
        updated_at = now()`,
 
-  upsertProfile: () => `insert into profile_modes (
-       device_id, mode, display_name, user_tag, best_score, best_duration_ms, best_max_combo,
+  upsertProfile: () => `insert into game_profiles (
+       device_id, game, mode, display_name, user_tag, best_score, best_duration_ms, best_max_combo,
        best_merges, best_at, created_at, updated_at
-     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz, now(), now())
-     on conflict (device_id, mode) do update set
+     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz, now(), now())
+     on conflict (device_id, game, mode) do update set
        display_name = case when excluded.display_name = ''
-                           then profile_modes.display_name else excluded.display_name end,
+                           then game_profiles.display_name else excluded.display_name end,
        user_tag = excluded.user_tag,
-       best_duration_ms = case when excluded.best_score > profile_modes.best_score
-                               then excluded.best_duration_ms else profile_modes.best_duration_ms end,
-       best_at = case when excluded.best_score > profile_modes.best_score
-                      then excluded.best_at else profile_modes.best_at end,
-       best_score = greatest(profile_modes.best_score, excluded.best_score),
-       best_max_combo = greatest(profile_modes.best_max_combo, excluded.best_max_combo),
-       best_merges = greatest(profile_modes.best_merges, excluded.best_merges),
+       best_duration_ms = case when excluded.best_score > game_profiles.best_score
+                               then excluded.best_duration_ms else game_profiles.best_duration_ms end,
+       best_at = case when excluded.best_score > game_profiles.best_score
+                      then excluded.best_at else game_profiles.best_at end,
+       best_score = greatest(game_profiles.best_score, excluded.best_score),
+       best_max_combo = greatest(game_profiles.best_max_combo, excluded.best_max_combo),
+       best_merges = greatest(game_profiles.best_merges, excluded.best_merges),
        updated_at = now()`,
 
   schema: () => [
@@ -262,6 +262,30 @@ export const postgresDialect: Dialect = {
     `create index if not exists profile_modes_board_idx
        on profile_modes (mode, best_score desc, best_at asc)`,
     /*
+     * 遊戲 × 模式的成績表：一位玩家在每個遊戲的每個模式各一列。舊的 `profile_modes` 只留作遷移來源，
+     * 下面的回填把它整張搬成 `game = 'merge'`；新寫入一律落這裡。
+     * The per-game, per-mode score table: one row per player per game and mode. The old
+     * `profile_modes` stays only as a migration source, copied below as `game = 'merge'`; all new
+     * writes land here.
+     */
+    `create table if not exists game_profiles (
+       device_id        text        not null,
+       game             text        not null default 'merge',
+       mode             text        not null default 'new',
+       display_name     text        not null default '',
+       user_tag         varchar(4)  not null default '',
+       best_score       integer     not null default 0,
+       best_max_combo   integer     not null default 0,
+       best_merges      integer     not null default 0,
+       best_duration_ms integer     not null default 0,
+       best_at          timestamptz,
+       created_at       timestamptz not null default now(),
+       updated_at       timestamptz not null default now(),
+       primary key (device_id, game, mode)
+     )`,
+    `create index if not exists game_profiles_board_idx
+       on game_profiles (game, mode, best_score desc, best_at asc)`,
+    /*
      * ⚠️ `scores.device_id` **刻意不是**外鍵：`saveScore` 先寫 `scores` 才寫 `profiles`，且被退回的局（`verified = false`）不建 profile，兩者都會被外鍵擋掉。
      * ⚠️ `scores.device_id` is **deliberately not** a foreign key: `saveScore` writes `scores` before `profiles`, and a rejected run (`verified = false`) creates no profile — both would be rejected by it.
      */
@@ -278,6 +302,7 @@ export const postgresDialect: Dialect = {
        verified     boolean     not null default true,
        rejected     text,
        mode         text        not null default 'new',
+       game         text        not null default 'merge',
        created_at   timestamptz not null default now()
      )`,
     `create index if not exists scores_device_idx on scores (device_id, created_at desc)`,
@@ -331,6 +356,19 @@ export const postgresDialect: Dialect = {
      from profiles p
      where p.best_score > 0
      on conflict (device_id, mode) do nothing`,
+
+    /* 遊戲：`scores` 補欄位；舊庫的 `profile_modes` 整張搬成方團團大作戰。`on conflict do nothing` 讓重跑無害。
+     * Game: `scores` gains the column, and an old database's `profile_modes` is copied over as
+     * merge. `on conflict do nothing` makes a re-run harmless. */
+    `alter table scores add column if not exists game text not null default 'merge'`,
+    `insert into game_profiles (
+       device_id, game, mode, display_name, user_tag, best_score, best_duration_ms, best_max_combo,
+       best_merges, best_at
+     )
+     select device_id, 'merge', mode, display_name, user_tag, best_score, best_duration_ms,
+            best_max_combo, best_merges, best_at
+     from profile_modes
+     on conflict (device_id, game, mode) do nothing`,
   ],
 
   /* PG 的「欄位」錯誤：42703 不存在、42701 重複；上面的語句全走原生 `if exists`／`if not exists`，這兩個成員只是把缺口補齊。

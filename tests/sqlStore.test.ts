@@ -254,7 +254,7 @@ describe('SqlStore.saveScore — 冪等 / idempotency', () => {
     expect(writes).toHaveLength(3);
     expect(writes[0]?.sql.toLowerCase()).toContain('insert into scores');
     expect(writes[1]?.sql.toLowerCase()).toContain('insert into profiles');
-    expect(writes[2]?.sql.toLowerCase()).toContain('insert into profile_modes');
+    expect(writes[2]?.sql.toLowerCase()).toContain('insert into game_profiles');
   });
 
   it('does not touch the profile for a rejected run', async () => {
@@ -310,6 +310,7 @@ describe('SqlStore — 列的轉換 / mapping rows', () => {
 
     expect(profile).toEqual({
       deviceId: 'device-1',
+      game: 'merge',
       mode: 'new',
       displayName: '阿爺',
       userTag: '0001',

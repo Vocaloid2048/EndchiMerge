@@ -67,6 +67,7 @@ function makeHarness(options: {
   reply?: (call: Call, nth: number) => Reply | undefined;
   limit?: number;
   playerId?: string;
+  game?: 'merge' | 'citybloxx';
 } = {}): Harness {
   const storage = new FakeStorage();
   const calls: Call[] = [];
@@ -116,6 +117,7 @@ function makeHarness(options: {
     version: '9.9.9',
     fetch: fetcher,
     ...(options.limit === undefined ? {} : { limit: options.limit }),
+    ...(options.game === undefined ? {} : { game: options.game }),
   });
 
   return {
@@ -140,6 +142,42 @@ async function startRun(board: LeaderboardSource): Promise<void> {
   board.beginRun?.();
   await settle();
 }
+
+describe('createRemoteLeaderboard — 遊戲分流 / game routing', () => {
+  it('sends the game with board queries and submissions when configured', async () => {
+    const { board, calls, submissions } = makeHarness({ game: 'citybloxx' });
+
+    board.setSharing(true);
+    await settle();
+    await startRun(board);
+    board.record({ score: 900, maxCombo: 6, merges: 12, drops: 30, durationMs: 60_000 });
+    board.sync();
+    await settle();
+
+    const fetches = calls.filter((call) => call.url.startsWith('/api/leaderboard'));
+    expect(fetches.length).toBeGreaterThan(0);
+    for (const call of fetches) {
+      expect(new URLSearchParams(call.url.split('?')[1]).get('game')).toBe('citybloxx');
+    }
+    expect(submissions()[0]?.body).toMatchObject({ game: 'citybloxx' });
+  });
+
+  it('omits the game field by default so merge behaves exactly as before', async () => {
+    const { board, calls, submissions } = makeHarness();
+
+    board.setSharing(true);
+    await settle();
+    await startRun(board);
+    board.record({ score: 900, maxCombo: 6, merges: 12, drops: 30, durationMs: 60_000 });
+    board.sync();
+    await settle();
+
+    for (const call of calls.filter((entry) => entry.url.startsWith('/api/leaderboard'))) {
+      expect(new URLSearchParams(call.url.split('?')[1]).has('game')).toBe(false);
+    }
+    expect(submissions()[0]?.body).not.toHaveProperty('game');
+  });
+});
 
 describe('createRemoteLeaderboard — 同意之前 / before consent', () => {
   it('does not talk to the server at all', () => {
