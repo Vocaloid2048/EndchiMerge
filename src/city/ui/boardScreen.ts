@@ -1,6 +1,6 @@
 /**
- * 棋盤畫面：頂欄、16×16 棋盤、地格卡、樓型選單與解鎖提示。
- * Board screen: top bar, 16×16 grid, cell card, building-type sheet and unlock toast.
+ * 棋盤畫面：頂欄、16×16 棋盤（可縮放拖曳）、地格卡（建造／重蓋／搬遷）、樓型選單、比較視窗與新城市。
+ * Board screen: top bar, zoomable 16×16 grid, cell card (build / rebuild / move), building sheet, compare dialog and new city.
  */
 
 import { cellGroup, ringMultiplier, ringOf } from '../core/cells';
@@ -11,12 +11,15 @@ import { appendChildren, el } from '../../ui/dom';
 import { createAssetIcon, createIcon } from '../../ui/icons';
 import { CITY_BOARD_LAYOUTS, type CityLayout } from '../design';
 import { characterArtUrl } from '../render/assets';
+import { BOARD_VIEW_RESET, normalizeView, panBy, zoomAt, type BoardViewState } from './boardView';
 
 export interface BoardScreenOptions {
   readonly config: CityConfig;
   readonly city: City;
   readonly layout: CityLayout;
   readonly onBuild: (typeId: string, x: number, y: number) => void;
+  readonly onMoveBuilding: (fromX: number, fromY: number, toX: number, toY: number) => boolean;
+  readonly onNewCity: () => void;
   readonly onOpenSettings: () => void;
 }
 
@@ -25,6 +28,9 @@ export interface BoardScreen {
   readonly backButton: HTMLButtonElement;
   setLayout(layout: CityLayout): void;
   update(): void;
+  /** 清空選取、搬遷模式與視角（新城市後用）。 */
+  /** Clears the selection, move mode and view (used after a new city). */
+  reset(): void;
 }
 
 function formatMultiplier(value: number): string {
@@ -38,9 +44,20 @@ function place(node: HTMLElement, rect: { x: number; y: number; width: number; h
   node.style.height = `${String(rect.height)}px`;
 }
 
+interface PointerPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+interface PinchState {
+  readonly distance: number;
+  readonly midX: number;
+  readonly midY: number;
+}
+
 /**
- * 建立棋盤畫面並回傳根節點、返回鍵與重繪函式。
- * Builds the board screen and returns its root, back button and refresh function.
+ * 建立棋盤畫面並回傳根節點、返回鍵與重繪／重設函式。
+ * Builds the board screen and returns its root, back button and refresh/reset functions.
  */
 export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   const { config, city } = options;
@@ -48,15 +65,25 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
 
   const root = el('div', 'city-board');
 
+  let selected: { x: number; y: number } | null = null;
+  let moveFrom: { x: number; y: number } | null = null;
+  let avatarKey = '';
+  let lastUnlockedCount = city.unlockedTypes.length;
+  let toastTimer: number | null = null;
+  let view: BoardViewState = BOARD_VIEW_RESET;
+
   const top = el('header', 'city-board__top');
   const back = el('button', 'city-iconbtn city-back');
   back.type = 'button';
   i18nAriaLabel(back, 'city.back');
   back.append(createIcon('back'));
+  const newCityBtn = el('button', 'city-btn city-btn--ghost city-board__new');
+  newCityBtn.type = 'button';
+  i18nText(newCityBtn, 'city.board.newCity');
   const title = el('h1', 'city-board__title');
   i18nText(title, 'game.citybloxx.name');
   const spacer = el('span', 'city-board__spacer');
-  appendChildren(top, back, title, spacer);
+  appendChildren(top, back, title, spacer, newCityBtn);
 
   const settingsButton = el('button', 'city-iconbtn city-settings-btn');
   settingsButton.type = 'button';
@@ -73,7 +100,8 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   const statsSide = el('div', 'city-board__stats-side');
   const statsProgress = el('p', 'city-board__progress');
   const statsBuildings = el('p', 'city-board__buildings');
-  statsSide.append(statsProgress, statsBuildings);
+  const statsTokens = el('p', 'city-board__tokens');
+  statsSide.append(statsProgress, statsBuildings, statsTokens);
   stats.append(statsMain, statsSide);
 
   const wrap = el('div', 'city-board__wrap');
@@ -96,15 +124,168 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
       if (x < size - 1 && ringOf(x + 1, y, size) < ring) edges.push('r');
       if (edges.length > 0) cell.dataset['edges'] = edges.join(' ');
       if ((x + y) % 2 === 0) cell.classList.add('city-cell--alt');
-      cell.addEventListener('click', (): void => {
-        selected = { x, y };
-        update();
-      });
+      cell.addEventListener('click', (): void => pickCell(x, y));
       grid.append(cell);
       cells.push(cell);
     }
   }
   wrap.append(grid);
+
+  /* 棋盤縮放與拖曳：雙指縮放、單指／滑鼠拖曳、滾輪縮放；只作用在棋盤畫面。 */
+  /* Board zoom and pan: pinch zoom, one-finger / mouse drag and wheel zoom; only on the board screen. */
+  const pointers = new Map<number, PointerPoint>();
+  let pinch: PinchState | null = null;
+  let dragMoved = false;
+  let suppressClick = false;
+  let lastPointer: PointerPoint | null = null;
+  let downPointer: PointerPoint | null = null;
+  let clearClickTimer: number | null = null;
+
+  function layoutScale(): number {
+    const width = root.offsetWidth;
+    return width > 0 ? root.getBoundingClientRect().width / width : 1;
+  }
+
+  function anchorPoint(clientX: number, clientY: number): { x: number; y: number } {
+    const scale = layoutScale();
+    const rect = wrap.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left) / scale - grid.offsetLeft,
+      y: (clientY - rect.top) / scale - grid.offsetTop,
+    };
+  }
+
+  function viewSize(): { width: number; height: number } {
+    return { width: grid.clientWidth, height: grid.clientHeight };
+  }
+
+  function applyView(next: BoardViewState): void {
+    view = normalizeView(next, viewSize());
+    grid.style.transform = `translate(${view.panX}px, ${view.panY}px) scale(${view.zoom})`;
+    wrap.classList.toggle('city-board__wrap--zoomed', view.zoom > 1.001);
+  }
+
+  function resetView(): void {
+    pointers.clear();
+    pinch = null;
+    lastPointer = null;
+    downPointer = null;
+    dragMoved = false;
+    suppressClick = false;
+    if (clearClickTimer !== null) {
+      window.clearTimeout(clearClickTimer);
+      clearClickTimer = null;
+    }
+    applyView(BOARD_VIEW_RESET);
+  }
+
+  function readPinch(): PinchState | null {
+    const points = [...pointers.values()];
+    if (points.length < 2) return null;
+    const a = points[0]!;
+    const b = points[1]!;
+    return {
+      distance: Math.hypot(b.x - a.x, b.y - a.y),
+      midX: (a.x + b.x) / 2,
+      midY: (a.y + b.y) / 2,
+    };
+  }
+
+  function onWrapPointerDown(event: PointerEvent): void {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (clearClickTimer !== null) {
+      window.clearTimeout(clearClickTimer);
+      clearClickTimer = null;
+    }
+    suppressClick = false;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 1) {
+      dragMoved = false;
+      lastPointer = { x: event.clientX, y: event.clientY };
+      downPointer = lastPointer;
+      pinch = null;
+    } else if (pointers.size === 2) {
+      dragMoved = true;
+      suppressClick = true;
+      lastPointer = null;
+      downPointer = null;
+      pinch = readPinch();
+    }
+  }
+
+  function onWindowPointerMove(event: PointerEvent): void {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (pointers.size >= 2) {
+      const nextPinch = readPinch();
+      if (pinch !== null && nextPinch !== null) {
+        const anchor = anchorPoint(nextPinch.midX, nextPinch.midY);
+        const ratio = nextPinch.distance / Math.max(1, pinch.distance);
+        applyView(zoomAt(view, viewSize(), anchor.x, anchor.y, view.zoom * ratio));
+      }
+      pinch = nextPinch;
+      return;
+    }
+
+    if (lastPointer === null || downPointer === null) return;
+    if (!dragMoved) {
+      const travelled = Math.hypot(event.clientX - downPointer.x, event.clientY - downPointer.y);
+      lastPointer = { x: event.clientX, y: event.clientY };
+      if (travelled <= 6) return;
+      dragMoved = true;
+      suppressClick = true;
+    }
+    const scale = Math.max(0.0001, layoutScale());
+    const dx = (event.clientX - lastPointer.x) / scale;
+    const dy = (event.clientY - lastPointer.y) / scale;
+    lastPointer = { x: event.clientX, y: event.clientY };
+    if (view.zoom > 1.001) applyView(panBy(view, viewSize(), dx, dy));
+  }
+
+  function onWindowPointerEnd(event: PointerEvent): void {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.delete(event.pointerId);
+    if (pointers.size === 1) {
+      const remaining = [...pointers.values()][0]!;
+      lastPointer = { x: remaining.x, y: remaining.y };
+      downPointer = null;
+      dragMoved = true;
+      pinch = null;
+      return;
+    }
+    if (pointers.size === 0) {
+      pinch = null;
+      lastPointer = null;
+      downPointer = null;
+      clearClickTimer = window.setTimeout((): void => {
+        suppressClick = false;
+        clearClickTimer = null;
+      }, 0);
+    }
+  }
+
+  function onWrapWheel(event: WheelEvent): void {
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
+    const factor = Math.exp(-event.deltaY * unit * 0.0015);
+    const anchor = anchorPoint(event.clientX, event.clientY);
+    applyView(zoomAt(view, viewSize(), anchor.x, anchor.y, view.zoom * factor));
+  }
+
+  function onWrapClickCapture(event: MouseEvent): void {
+    if (!suppressClick) return;
+    event.stopPropagation();
+    event.preventDefault();
+    suppressClick = false;
+  }
+
+  wrap.addEventListener('pointerdown', onWrapPointerDown);
+  window.addEventListener('pointermove', onWindowPointerMove);
+  window.addEventListener('pointerup', onWindowPointerEnd);
+  window.addEventListener('pointercancel', onWindowPointerEnd);
+  wrap.addEventListener('wheel', onWrapWheel, { passive: false });
+  wrap.addEventListener('click', onWrapClickCapture, true);
 
   /* 底部資訊卡：未選格顯示提示、圖例與加成範圍，選格後顯示座標、圈加成、四隻角色與動作；兩者下方都列出各類樓宇統計。 */
   /* Bottom card: hint, legend and bonus zones when nothing is selected; the cell, ring bonus, four characters and action when selected; both end with per-type city stats. */
@@ -157,7 +338,19 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   const builtChip = el('span', 'city-chip');
   i18nText(builtChip, 'city.board.built');
   builtChip.hidden = true;
-  actions.append(buildBtn, builtChip);
+  const rebuildBtn = el('button', 'city-btn city-btn--ghost city-board__rebuild');
+  rebuildBtn.type = 'button';
+  i18nText(rebuildBtn, 'city.board.rebuild');
+  rebuildBtn.hidden = true;
+  const moveBtn = el('button', 'city-btn city-btn--ghost city-board__move');
+  moveBtn.type = 'button';
+  i18nText(moveBtn, 'city.board.move');
+  moveBtn.hidden = true;
+  const cancelMoveBtn = el('button', 'city-btn city-btn--ghost city-board__cancel-move');
+  cancelMoveBtn.type = 'button';
+  i18nText(cancelMoveBtn, 'city.board.moveCancel');
+  cancelMoveBtn.hidden = true;
+  appendChildren(actions, buildBtn, builtChip, rebuildBtn, moveBtn, cancelMoveBtn);
   cellBox.append(head, avatars, info, actions);
 
   const statsSection = el('section', 'city-stats');
@@ -212,22 +405,18 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
     place(stats, rects.stats);
     place(wrap, rects.board);
     place(card, rects.card);
+    applyView(view);
   }
   setLayout(options.layout);
 
   root.append(top, settingsButton, stats, wrap, card, toast, sheet);
 
-  let selected: { x: number; y: number } | null = null;
-  let avatarKey = '';
-  let lastUnlockedCount = city.unlockedTypes.length;
-  let toastTimer: number | null = null;
-
   function closeSheet(): void {
     sheet.hidden = true;
   }
 
-  function showToast(name: string): void {
-    toast.textContent = t('city.unlock.toast', { name });
+  function showMessage(message: string): void {
+    toast.textContent = message;
     toast.hidden = false;
     if (toastTimer !== null) window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout((): void => {
@@ -236,8 +425,12 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
     }, 2600);
   }
 
+  function showToast(name: string): void {
+    showMessage(t('city.unlock.toast', { name }));
+  }
+
   function openSheet(): void {
-    if (selected === null) return;
+    if (selected === null || moveFrom !== null) return;
     sheetList.replaceChildren();
 
     for (const type of config.buildings) {
@@ -277,6 +470,60 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
 
   buildBtn.addEventListener('click', openSheet);
 
+  rebuildBtn.addEventListener('click', (): void => {
+    if (selected === null || moveFrom !== null) return;
+    const at = selected;
+    const building = city.buildingAt(at.x, at.y);
+    if (building !== undefined) options.onBuild(building.typeId, at.x, at.y);
+  });
+
+  moveBtn.addEventListener('click', (): void => {
+    if (selected === null || moveFrom !== null || city.tokenCount <= 0) return;
+    const at = selected;
+    if (city.buildingAt(at.x, at.y) === undefined) return;
+    moveFrom = { x: at.x, y: at.y };
+    closeSheet();
+    update();
+  });
+
+  cancelMoveBtn.addEventListener('click', (): void => {
+    if (moveFrom === null) return;
+    moveFrom = null;
+    update();
+  });
+
+  newCityBtn.addEventListener('click', (): void => {
+    closeSheet();
+    options.onNewCity();
+  });
+
+  function pickCell(x: number, y: number): void {
+    if (moveFrom !== null) {
+      if (moveFrom.x === x && moveFrom.y === y) {
+        moveFrom = null;
+        selected = { x, y };
+        update();
+        return;
+      }
+      if (city.buildingAt(x, y) !== undefined) {
+        showMessage(t('city.move.needEmpty'));
+        return;
+      }
+      const from = moveFrom;
+      if (options.onMoveBuilding(from.x, from.y, x, y)) {
+        moveFrom = null;
+        selected = { x, y };
+        showMessage(t('city.move.done'));
+        update();
+      } else {
+        showMessage(t('city.move.needEmpty'));
+      }
+      return;
+    }
+    selected = { x, y };
+    update();
+  }
+
   function updateAvatars(x: number, y: number): void {
     const key = `${String(x)},${String(y)}`;
     if (key === avatarKey) return;
@@ -299,6 +546,7 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
     const population = city.totalPopulation;
     statsValue.textContent = population.toLocaleString('en-US');
     statsBuildings.textContent = t('city.stats.buildings', { count: city.buildingRecords.length });
+    statsTokens.textContent = t('city.board.tokens', { count: city.tokenCount });
 
     const nextLocked: CityBuildingType | undefined = config.buildings.find((entry) => !city.isTypeUnlocked(entry.id));
     if (nextLocked === undefined) {
@@ -346,8 +594,12 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
       const y = Number(cell.dataset['y']);
       const building = city.buildingAt(x, y);
       const isSelected = selected !== null && selected.x === x && selected.y === y;
+      const isMoveSource = moveFrom !== null && moveFrom.x === x && moveFrom.y === y;
+      const isMoveTarget = moveFrom !== null && building === undefined;
       cell.classList.toggle('city-cell--selected', isSelected);
       cell.classList.toggle('city-cell--built', building !== undefined);
+      cell.classList.toggle('city-cell--move-source', isMoveSource);
+      cell.classList.toggle('city-cell--move-target', isMoveTarget);
 
       if (building !== undefined) {
         const type = city.typeById(building.typeId);
@@ -360,12 +612,10 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
       } else {
         cell.style.removeProperty('--type-color');
         cell.textContent = '';
-        cell.setAttribute(
-          'aria-label',
-          `(${String(x)}, ${String(y)}) ${t('city.board.ring', {
-            multiplier: formatMultiplier(ringMultiplier(x, y, size, config.ring)),
-          })}`,
-        );
+        const baseLabel = `(${String(x)}, ${String(y)}) ${t('city.board.ring', {
+          multiplier: formatMultiplier(ringMultiplier(x, y, size, config.ring)),
+        })}`;
+        cell.setAttribute('aria-label', isMoveTarget ? `${baseLabel} · ${t('city.move.pickTarget')}` : baseLabel);
       }
     }
 
@@ -385,22 +635,57 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
     updateAvatars(x, y);
 
     const building = city.buildingAt(x, y);
+    info.classList.remove('city-board__info--move');
     if (building === undefined) {
+      moveFrom = null;
       info.hidden = true;
       info.textContent = '';
       buildBtn.hidden = false;
       builtChip.hidden = true;
-    } else {
-      const type = city.typeById(building.typeId);
-      const typeName = type === undefined ? building.typeId : t(type.nameKey);
-      info.hidden = false;
-      info.textContent = `${typeName} · ${t('city.type.floors', { floors: building.floors })} · ${t('city.board.accuracy')} ${String(Math.round((building.accuracySum / building.floors) * 100))}% · ${t('city.board.population')} ${city.populationOf(building).toLocaleString('en-US')}`;
-      buildBtn.hidden = true;
-      builtChip.hidden = false;
+      rebuildBtn.hidden = true;
+      moveBtn.hidden = true;
+      cancelMoveBtn.hidden = true;
+      return;
     }
+
+    buildBtn.hidden = true;
+    builtChip.hidden = false;
+    if (moveFrom !== null) {
+      info.hidden = false;
+      info.classList.add('city-board__info--move');
+      info.textContent = t('city.move.pickTarget');
+      rebuildBtn.hidden = true;
+      moveBtn.hidden = true;
+      cancelMoveBtn.hidden = false;
+      return;
+    }
+
+    const type = city.typeById(building.typeId);
+    const typeName = type === undefined ? building.typeId : t(type.nameKey);
+    info.hidden = false;
+    info.textContent = `${typeName} · ${t('city.type.floors', { floors: building.floors })} · ${t('city.board.accuracy')} ${String(Math.round((building.accuracySum / building.floors) * 100))}% · ${t('city.board.population')} ${city.populationOf(building).toLocaleString('en-US')}`;
+    rebuildBtn.hidden = false;
+    moveBtn.hidden = false;
+    cancelMoveBtn.hidden = true;
+    moveBtn.disabled = city.tokenCount <= 0;
+    moveBtn.title = city.tokenCount <= 0 ? t('city.move.noTokens') : '';
+  }
+
+  function reset(): void {
+    selected = null;
+    moveFrom = null;
+    avatarKey = '';
+    closeSheet();
+    toast.hidden = true;
+    if (toastTimer !== null) {
+      window.clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    resetView();
+    update();
   }
 
   update();
 
-  return { root, backButton: back, setLayout, update };
+  return { root, backButton: back, setLayout, update, reset };
 }

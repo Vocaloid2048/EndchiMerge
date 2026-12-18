@@ -8,7 +8,7 @@ import { loadBranding, loadCityConfig } from '../core/configLoader';
 import type { PreferencesStore } from '../game/preferences';
 import { i18n, i18nAriaLabel, t } from '../i18n';
 import { attachBackToMenu } from '../ui/backToMenu';
-import { createConfirmDialog, type ConfirmDialog } from '../ui/confirmDialog';
+import { createConfirmDialog, type ConfirmDialog, type ConfirmDialogTexts } from '../ui/confirmDialog';
 import { el } from '../ui/dom';
 import { createAssetIcon } from '../ui/icons';
 import { createMusicToggle } from '../ui/music';
@@ -24,6 +24,7 @@ import { loadCityArt } from './render/assets';
 import { drawCitySite, type SiteFlash, type SiteMiss, type SiteWobble } from './render/site';
 import { createBoardScreen } from './ui/boardScreen';
 import { createBuildScreen, type BuildScreen } from './ui/buildScreen';
+import { createCityCompareDialog, type CityCompareSide } from './ui/compare';
 import { createCityResult } from './ui/result';
 import { createCitySettings } from './ui/settings';
 import { createCityStage } from './ui/stage';
@@ -114,12 +115,69 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     city,
     layout: stage.layout,
     onBuild: (typeId, x, y): void => startBuild(typeId, x, y),
+    onMoveBuilding: (fromX, fromY, toX, toY): boolean => {
+      const moved = city.moveBuilding(fromX, fromY, toX, toY);
+      if (moved) persistence.saveCity(city.toSnapshot());
+      return moved;
+    },
+    onNewCity: (): void => openNewCity(),
     onOpenSettings: (): void => settings.open(),
   });
   const result = createCityResult();
+  let pendingRebuild: { readonly old: CityBuildingRecord; readonly next: CityBuildingRecord } | null = null;
+  let newCityDialog: ConfirmDialog | null = null;
+  const compare = createCityCompareDialog({
+    host: stage.stage,
+    onKeep: (): void => resolveRebuild(false),
+    onReplace: (): void => resolveRebuild(true),
+  });
 
   stage.stage.append(board.root, noticeWrap, result.root, musicButton);
   stage.onLayoutChange((layout): void => board.setLayout(layout));
+
+  function compareSideOf(record: CityBuildingRecord): CityCompareSide {
+    return {
+      floors: record.floors,
+      accuracyPct: record.floors > 0 ? Math.round((record.accuracySum / record.floors) * 100) : 0,
+      perfectCount: record.perfectCount,
+      population: city.populationOf(record),
+    };
+  }
+
+  function resolveRebuild(replace: boolean): void {
+    const pending = pendingRebuild;
+    pendingRebuild = null;
+    compare.close();
+    if (pending !== null && replace) city.replaceBuilding(pending.next);
+    persistence.saveCity(city.toSnapshot());
+    showBoard();
+  }
+
+  function newCityTexts(): ConfirmDialogTexts {
+    return {
+      title: t('city.newCity.title'),
+      message: t('city.newCity.message'),
+      confirmLabel: t('city.newCity.confirm'),
+      cancelLabel: t('common.cancel'),
+    };
+  }
+
+  function openNewCity(): void {
+    if (newCityDialog === null) {
+      newCityDialog = createConfirmDialog({
+        host: stage.stage,
+        ...newCityTexts(),
+        tone: 'danger',
+        holdMs: 0,
+        onConfirm: (): void => {
+          city.newCity();
+          persistence.saveCity(city.toSnapshot());
+          board.reset();
+        },
+      });
+    }
+    newCityDialog.open();
+  }
 
   let rafId = 0;
 
@@ -164,6 +222,9 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
   function startBuild(typeId: string, x: number, y: number): void {
     const type = config.buildings.find((entry) => entry.id === typeId);
     if (type === undefined) return;
+    const existing = city.buildingAt(x, y);
+    if (existing !== undefined && existing.typeId !== type.id) return;
+    pendingRebuild = null;
 
     stopRaf();
     result.hide();
@@ -257,6 +318,12 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
           perfectCount: tower.perfectCount,
           allPerfect: tower.allPerfect,
         };
+        if (existing !== undefined) {
+          pendingRebuild = { old: existing, next: record };
+          persistence.saveCity(city.toSnapshot());
+          compare.open(compareSideOf(existing), compareSideOf(record));
+          return;
+        }
         city.addBuilding(record);
       }
       persistence.saveCity(city.toSnapshot());
@@ -412,6 +479,8 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     i18n.setDocumentLang();
     document.title = titleFor();
     board.update();
+    compare.refresh();
+    newCityDialog?.setTexts(newCityTexts());
     active?.refresh();
     settings.refresh();
   });

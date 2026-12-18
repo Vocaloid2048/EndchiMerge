@@ -1687,6 +1687,210 @@
   font-size: 16px;
 }
 
+
+/* ── P3：重蓋、搬遷、新城市、棋盤縮放與比較視窗 / Rebuild, move, new city, board zoom and compare ── */
+
+.city-board__top .city-board__new {
+  position: absolute;
+  left: 110px;
+  top: 12px;
+  height: 72px;
+  padding: 0 22px;
+  font-size: 25px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  z-index: 21;
+}
+
+.city-board__tokens {
+  margin: 8px 0 0;
+  color: var(--color-fg-muted);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.city-board__actions {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+.city-board__actions .city-btn--ghost {
+  padding: 12px 26px;
+  font-size: 25px;
+}
+
+.city-board__actions .city-btn--ghost:disabled {
+  opacity: 0.35;
+}
+
+.city-board__info--move {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+/* 棋盤手勢 / Board gestures */
+.city-board__wrap {
+  touch-action: none;
+}
+
+.city-board__grid {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.city-board__wrap--zoomed .city-cell {
+  cursor: grab;
+}
+
+.city-board__wrap--zoomed .city-cell:active {
+  cursor: grabbing;
+}
+
+.city-cell--move-source {
+  outline-color: #ffb347;
+  outline-style: dashed;
+}
+
+.city-cell--move-target {
+  box-shadow: inset 0 0 0 2px rgba(125, 211, 252, 0.85);
+}
+
+.city-cell--move-target:hover {
+  filter: brightness(1.25);
+}
+
+/* 重蓋比較視窗 / Rebuild compare dialog */
+.city-compare {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  box-sizing: border-box;
+  background: rgba(4, 8, 14, 0.68);
+  z-index: 85;
+}
+
+.city-compare__card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 880px;
+  max-width: 100%;
+  padding: 40px 46px;
+  box-sizing: border-box;
+  border-radius: 34px;
+  background: #182233;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.city-compare__title {
+  margin: 0;
+  text-align: center;
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: var(--color-accent);
+}
+
+.city-compare__subtitle {
+  margin: 0;
+  text-align: center;
+  font-size: 26px;
+  line-height: 1.4;
+  color: var(--color-fg-muted);
+}
+
+.city-compare__table {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 24px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.city-compare__row {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.06);
+}
+
+.city-compare__row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.city-compare__row--head {
+  padding-top: 0;
+}
+
+.city-compare__label {
+  font-size: 25px;
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+.city-compare__value {
+  font-size: 30px;
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.city-compare__row--head .city-compare__value {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.city-compare__value--old {
+  color: var(--color-fg-muted);
+}
+
+.city-compare__value--new {
+  color: var(--color-accent);
+}
+
+.city-compare__actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 22px;
+}
+
+.city-compare__actions .city-btn {
+  padding: 18px 40px;
+  font-size: 30px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-board__grid {
+    will-change: auto;
+  }
+}
+
+/* 桌面版：按鈕與比較視窗尺寸 / Desktop: button and compare sizing */
+.city-stage[data-layout='desktop'] .city-board__top .city-board__new {
+  padding: 0 24px;
+  font-size: 28px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__tokens {
+  font-size: 26px;
+  margin-top: 10px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__actions .city-btn--ghost {
+  padding: 12px 28px;
+  font-size: 28px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .city-iconbtn,
   .city-btn,
