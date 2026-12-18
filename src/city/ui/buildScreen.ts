@@ -143,7 +143,7 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
   chances.append(chancesLabel, pips);
 
   const hint = el('p', 'city-build__hint');
-  i18nText(hint, 'city.build.hint');
+  hint.textContent = t('city.build.hint');
 
   const pop = el('div', 'city-build__pop');
   const popLabel = el('span', 'city-build__label');
@@ -170,7 +170,7 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
     accuracy: '',
     perfect: '',
     population: '',
-    hintHidden: false,
+    hint: '',
     finishDisabled: false,
     pips: '',
     skillPoints: '',
@@ -219,10 +219,12 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
         popValue.textContent = populationText;
       }
 
-      const hintHidden = tower.drops > 0;
-      if (hintHidden !== last.hintHidden) {
-        last.hintHidden = hintHidden;
-        hint.hidden = hintHidden;
+      /* 提示文字常駐：第一次投放前提示操作，之後改成 Perfect 與傾斜的提醒。 */
+      /* Persistent hint: the first drop prompt is swapped for the PERFECT / tilt reminder afterwards. */
+      const hintText = t(tower.drops === 0 ? 'city.build.hint' : 'city.build.hintAfter');
+      if (hintText !== last.hint) {
+        last.hint = hintText;
+        hint.textContent = hintText;
       }
 
       if (count === 0) {

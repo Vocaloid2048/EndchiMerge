@@ -238,16 +238,19 @@ export const yue: Messages = {
   'city.unlock.all': '所有樓型都解鎖咗',
   'city.unlock.toast': '解鎖新樓型：{name}',
   'city.board.pickHint': '撳一格地皮開始起樓',
+  'city.board.tipLine': '越近棋盤中心人口加成就越高；撳已建樓宇可以重起或者搬遷。',
   'city.board.build': '起樓',
   'city.board.built': '起好咗',
-  'city.board.newCity': '新城市',
+  'city.board.newCity': '重置成個城市',
   'city.board.rebuild': '重起',
   'city.board.move': '搬遷',
   'city.board.moveCancel': '取消搬遷',
+  'city.board.rebuildHint': '喺同一格重建同類樓宇，搞掂後可以揀保留舊樓定覆蓋新樓',
+  'city.board.moveHint': '消耗 1 枚搬遷令，將樓宇搬去空格',
   'city.board.tokens': '搬遷令 ×{count}',
-  'city.newCity.title': '清空成座城市？',
+  'city.newCity.title': '重置成個城市？',
   'city.newCity.message': '所有樓宇、人口同搬遷令都會清走，冇得復原。',
-  'city.newCity.confirm': '清空城市',
+  'city.newCity.confirm': '重置城市',
   'city.move.pickTarget': '揀一格空格搬過去',
   'city.move.needEmpty': '淨係可以搬到空格',
   'city.move.noTokens': '要搬遷令先搬得',
@@ -268,6 +271,7 @@ export const yue: Messages = {
   'city.sheet.close': '閂',
   'city.build.chances': '機會',
   'city.build.hint': '撳一下放低方團團',
+  'city.build.hintAfter': '對準塔頂中央先有 PERFECT；偏離會累積傾斜',
   'city.build.floorsTitle': '樓層明細',
   'city.build.floorLabel': '第 {floor} 層',
   'city.build.residents': '{count} 人',
@@ -306,4 +310,31 @@ export const yue: Messages = {
   'city.skill.fix': '校正三層',
   'city.skill.chance': '補充機會',
   'city.build.motionCurrent': '吊臂：{motion}',
+
+
+  /* ── 城市遊戲說明 / City help ──────────────────────────────────── */
+  'city.help.play.heading':
+    '基本玩法',
+  'city.help.play.body1':
+    '喺城市棋盤揀一格地皮，再揀樓型開始起樓。吊臂擺緊嗰陣撳一下畫面（或者按空白鍵）放低方團團，一層一層咁疊上塔頂。',
+  'city.help.play.body2':
+    '落點越近塔頂中央，評價就越高：PERFECT 會計入人口加成；偏離就會累積傾斜，歪得太勁就會倒塌。每棟樓有 3 次機會，落空一次扣一次，機會用完或者倒塌就建造失敗。',
+  'city.help.score.heading':
+    '人口與加成',
+  'city.help.score.body1':
+    '樓宇人口取決於樓層、準確率、PERFECT 次數同地皮嘅圈加成；全部樓層 PERFECT 仲有 ×1.2 加成。地皮越近棋盤中心，圈加成越高（由中心 ×4.0 遞減到外圈 ×1.0）。',
+  'city.help.score.body2':
+    '城市總人口去到 2,000／8,000／20,000／50,000 就會解鎖住宅區、大廈、高樓同摩天大廈；摩天大廈可以無盡加層，撳「完工」結算。每起 5 次可以攞 1 枚搬遷令。',
+  'city.help.manage.heading':
+    '重起、搬遷與棋盤操作',
+  'city.help.manage.body1':
+    '撳已建樓宇可以揀「重起」，喺同一格重建同類樓宇；完成後會比較新舊樓宇，再揀保留舊樓定覆蓋新樓。搬遷會消耗 1 枚搬遷令，只可以搬去空格。',
+  'city.help.manage.body2':
+    '棋盤可以用滾輪或者雙指縮放，單指或者滑鼠拖曳平移；起樓期間唔開放縮放。「重置成個城市」會清空所有樓宇、人口同搬遷令，冇得復原。',
+  'city.help.modes.heading':
+    '模式與設定',
+  'city.help.modes.body1':
+    '傳統模式冇技能，吊臂固定鐘擺。新模式每 5 層有 1 個技能點，技能只限嗰次建造用：免死金牌（10 秒內落空唔扣機會兼唔會倒塌）、校正三層（最新 3 層變做 PERFECT）、補充機會（機會 +1，上限 5 並補滿）；仲可以切換吊臂做鐘擺或者左右移動。',
+  'city.help.modes.body2':
+    '設定（齒輪）可以切換玩法模式、吊臂移動、落點預判輔助同語言；模式切換會喺下一棟樓生效，落點預判輔助只影響顯示，唔影響判定。',
 };

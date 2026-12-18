@@ -246,16 +246,19 @@ export const ja: Messages = {
   'city.unlock.all': 'すべてのビルを解放済み',
   'city.unlock.toast': '新ビル解放：{name}',
   'city.board.pickHint': '区画をタップして建築を始める',
+  'city.board.tipLine': '盤面の中心に近いほど人口ボーナスが高くなり、建てたビルを選ぶと建て直しや移築ができます。',
   'city.board.build': '建てる',
   'city.board.built': '完成',
-  'city.board.newCity': '新しい街',
+  'city.board.newCity': '街をリセット',
   'city.board.rebuild': '建て直す',
   'city.board.move': '移築',
   'city.board.moveCancel': '移築をやめる',
+  'city.board.rebuildHint': '同じ区画に同じ種類のビルを建て直し、完了後に旧ビルを残すか置き換えるか選べます',
+  'city.board.moveHint': '移築許可を 1 枚使って、空き区画へビルを移します',
   'city.board.tokens': '移築許可 ×{count}',
-  'city.newCity.title': '街をリセットしますか？',
+  'city.newCity.title': '街全体をリセットしますか？',
   'city.newCity.message': 'すべてのビル・人口・移築許可が消去され、元に戻せません。',
-  'city.newCity.confirm': '街をリセット',
+  'city.newCity.confirm': 'リセット',
   'city.move.pickTarget': '移築先の空き区画を選ぶ',
   'city.move.needEmpty': '空き区画にのみ移築できます',
   'city.move.noTokens': '移築許可が必要です',
@@ -276,6 +279,7 @@ export const ja: Messages = {
   'city.sheet.close': '閉じる',
   'city.build.chances': 'チャンス',
   'city.build.hint': 'タップしてブロックを落とす',
+  'city.build.hintAfter': '塔の中央に合わせると PERFECT、ずれると傾きがたまります',
   'city.build.floorsTitle': '階の内訳',
   'city.build.floorLabel': '{floor} 階',
   'city.build.residents': '{count} 人',
@@ -314,4 +318,31 @@ export const ja: Messages = {
   'city.skill.fix': '3階を補正',
   'city.skill.chance': 'チャンス追加',
   'city.build.motionCurrent': 'クレーン：{motion}',
+
+
+  /* ── 城市遊戲說明 / City help ──────────────────────────────────── */
+  'city.help.play.heading':
+    '基本ルール',
+  'city.help.play.body1':
+    '街のグリッドで区画を選び、ビルの種類を決めて建設を始めます。クレーンが揺れている間に画面をクリック（またはスペースキー）するとブロックが落ち、塔の上に一層ずつ積み上がります。',
+  'city.help.play.body2':
+    '落とす位置が塔の中央に近いほど評価が高くなります。PERFECT は人口ボーナスに加算され、ずれると傾きが蓄積します。傾きすぎると倒壊します。ビルごとの挑戦回数は 3 回で、落とし損ねると 1 回減り、回数が尽きるか倒壊すると失敗です。',
+  'city.help.score.heading':
+    '人口とボーナス',
+  'city.help.score.body1':
+    '人口は階数・正確率・PERFECT の回数・区画のリングボーナスで決まり、全階 PERFECT ならさらに ×1.2 が付きます。区画が盤面の中心に近いほど倍率が高く、中心の ×4.0 から外周の ×1.0 まで下がります。',
+  'city.help.score.body2':
+    '街の総人口が 2,000／8,000／20,000／50,000 に達すると、住宅街・ビル・高層ビル・超高層ビルが解放されます。超高層ビルは階数を無制限に伸ばせ、「完成」で確定できます。建設を 5 回行うごとに移築許可を 1 枚獲得します。',
+  'city.help.manage.heading':
+    '建て直し・移築・盤面操作',
+  'city.help.manage.body1':
+    '建てたビルを選んで「建て直す」を押すと、同じ区画に同じ種類のビルを建て直せます。完了後は新旧を比べて、旧ビルを残すか新しいビルに置き換えるかを選びます。移築は移築許可を 1 枚消費し、空き区画にのみ移せます。',
+  'city.help.manage.body2':
+    '盤面はホイールまたは 2 本指でズーム、1 本指またはマウスのドラッグで移動できます。建設中はズームできません。「街をリセット」はすべてのビル・人口・移築許可を消去し、元に戻せません。',
+  'city.help.modes.heading':
+    'モードと設定',
+  'city.help.modes.body1':
+    '従来モードにはスキルがなく、クレーンは常に振り子で動きます。新モードでは 5 階ごとにスキルポイントを 1 得られ、スキルはその建設中のみ有効です：無敵（10 秒間、落とし損ねても回数が減らず倒壊しない）、3階を補正（最新 3 階を PERFECT に）、チャンス追加（回数 +1、上限 5、さらに満タンに補充）。クレーンを振り子と左右移動に切り替えることもできます。',
+  'city.help.modes.body2':
+    '設定（歯車）ではゲームモード・クレーンの動き・着地プレビュー・言語を切り替えられます。モード変更は次のビルから適用され、着地プレビューは表示だけの補助で判定には影響しません。',
 };

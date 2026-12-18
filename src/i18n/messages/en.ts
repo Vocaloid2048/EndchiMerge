@@ -245,16 +245,19 @@ export const en: Messages = {
   'city.unlock.all': 'All building types unlocked',
   'city.unlock.toast': 'Unlocked: {name}',
   'city.board.pickHint': 'Tap a plot to start building',
+  'city.board.tipLine': 'Plots closer to the centre give higher bonuses; select a built plot to rebuild or move it.',
   'city.board.build': 'Build',
   'city.board.built': 'Built',
-  'city.board.newCity': 'New city',
+  'city.board.newCity': 'Reset city',
   'city.board.rebuild': 'Rebuild',
   'city.board.move': 'Move',
   'city.board.moveCancel': 'Cancel move',
+  'city.board.rebuildHint': 'Rebuild the same type on this plot, then keep the old building or replace it',
+  'city.board.moveHint': 'Spend 1 move token to move the building to an empty plot',
   'city.board.tokens': 'Move tokens ×{count}',
-  'city.newCity.title': 'Start a new city?',
+  'city.newCity.title': 'Reset the entire city?',
   'city.newCity.message': 'All buildings, population and move tokens will be cleared; this cannot be undone.',
-  'city.newCity.confirm': 'Clear city',
+  'city.newCity.confirm': 'Reset city',
   'city.move.pickTarget': 'Pick an empty plot as the new location',
   'city.move.needEmpty': 'Move to an empty plot only',
   'city.move.noTokens': 'You need a move token',
@@ -275,6 +278,7 @@ export const en: Messages = {
   'city.sheet.close': 'Close',
   'city.build.chances': 'Chances',
   'city.build.hint': 'Tap to drop the block',
+  'city.build.hintAfter': 'Aim for the centre for PERFECT; off-centre drops add tilt',
   'city.build.floorsTitle': 'Floor details',
   'city.build.floorLabel': 'Floor {floor}',
   'city.build.residents': '{count} residents',
@@ -313,4 +317,31 @@ export const en: Messages = {
   'city.skill.fix': 'Fix three floors',
   'city.skill.chance': 'Extra chance',
   'city.build.motionCurrent': 'Crane: {motion}',
+
+
+  /* ── 城市遊戲說明 / City help ──────────────────────────────────── */
+  'city.help.play.heading':
+    'Basics',
+  'city.help.play.body1':
+    'Pick a plot on the city grid, then choose a building type. As the crane swings, click the screen (or press Space) to drop the block and stack it floor by floor.',
+  'city.help.play.body2':
+    'The closer to the centre of the tower top, the better the landing: PERFECT counts towards the population bonus, while offsets add lean — too much and the tower collapses. Each building has 3 chances; a miss costs one, and running out or collapsing fails the build.',
+  'city.help.score.heading':
+    'Population & bonuses',
+  'city.help.score.body1':
+    'Population depends on floors, accuracy, PERFECT count and the plot’s ring bonus; an all-PERFECT tower gets another ×1.2. Plots nearer the centre of the grid earn higher multipliers, from ×4.0 at the centre down to ×1.0 at the rim.',
+  'city.help.score.body2':
+    'City population of 2,000 / 8,000 / 20,000 / 50,000 unlocks Residential, Tower, High-rise and Skyscraper. The Skyscraper can grow endlessly — press Finish to settle it. Every 5 build attempts earns 1 move token.',
+  'city.help.manage.heading':
+    'Rebuilding, moving & the grid',
+  'city.help.manage.body1':
+    'Select a built plot to Rebuild the same type in place; once it is done, compare the old and new towers and choose to keep the old one or replace it. Moving costs 1 move token and only goes to an empty plot.',
+  'city.help.manage.body2':
+    'Zoom the grid with the mouse wheel or a two-finger pinch, and pan by dragging with one finger or the mouse; zoom is locked while building. Reset city clears every building, all population and all move tokens, and cannot be undone.',
+  'city.help.modes.heading':
+    'Modes & settings',
+  'city.help.modes.body1':
+    'Traditional mode has no skills and the crane always swings as a pendulum. New mode earns 1 skill point every 5 floors; skills last for the current build only: Immunity (10 seconds with no chance loss and no collapse), Fix three floors (turn the latest 3 floors PERFECT) and Extra chance (+1 chance, up to 5, and refills them). You can also switch the crane between pendulum and side-to-side.',
+  'city.help.modes.body2':
+    'Settings (the gear) switches game mode, crane movement, the landing preview and language. A mode change applies to the next building, and the landing preview is display-only — it never changes the verdict.',
 };

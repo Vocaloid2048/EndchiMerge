@@ -227,16 +227,19 @@ export const zhHans: Messages = {
   'city.unlock.all': '所有楼型已解锁',
   'city.unlock.toast': '解锁新楼型：{name}',
   'city.board.pickHint': '点选一格地块开始建楼',
+  'city.board.tipLine': '越近棋盘中心人口加成越高；点选已建楼宇可重盖或搬迁。',
   'city.board.build': '建造',
   'city.board.built': '已建成',
-  'city.board.newCity': '新城市',
+  'city.board.newCity': '重置整个城市',
   'city.board.rebuild': '重盖',
   'city.board.move': '搬迁',
   'city.board.moveCancel': '取消搬迁',
+  'city.board.rebuildHint': '在同址重建同类楼宇，完成后可选择保留旧楼或覆盖新楼',
+  'city.board.moveHint': '消耗 1 枚搬迁令，把楼宇搬到空格',
   'city.board.tokens': '搬迁令 ×{count}',
-  'city.newCity.title': '清空整座城市？',
+  'city.newCity.title': '重置整个城市？',
   'city.newCity.message': '所有楼宇、人口与搬迁令都会清除，且无法复原。',
-  'city.newCity.confirm': '清空城市',
+  'city.newCity.confirm': '重置城市',
   'city.move.pickTarget': '选择一个空格作为新位置',
   'city.move.needEmpty': '只能搬到空格',
   'city.move.noTokens': '需要搬迁令',
@@ -257,6 +260,7 @@ export const zhHans: Messages = {
   'city.sheet.close': '关闭',
   'city.build.chances': '机会',
   'city.build.hint': '点一下放下方团团',
+  'city.build.hintAfter': '对准塔顶中央可得 PERFECT；偏离会累积倾斜',
   'city.build.floorsTitle': '楼层明细',
   'city.build.floorLabel': '第 {floor} 层',
   'city.build.residents': '{count} 人',
@@ -295,4 +299,31 @@ export const zhHans: Messages = {
   'city.skill.fix': '校正三层',
   'city.skill.chance': '补充机会',
   'city.build.motionCurrent': '吊臂：{motion}',
+
+
+  /* ── 城市遊戲說明 / City help ──────────────────────────────────── */
+  'city.help.play.heading':
+    '基本玩法',
+  'city.help.play.body1':
+    '在城市棋盘上点选一格地皮，再选择楼型开始建造。吊臂摆动时点击画面（或按空格键）放下方团团，把它一层一层叠到塔顶。',
+  'city.help.play.body2':
+    '落点越接近塔顶中央，评价越高：PERFECT 会计入人口加成；偏离会累积倾斜，歪得太多就会倒塌。每栋楼有 3 次机会，落空一次扣一次，机会用完或倒塌即建造失败。',
+  'city.help.score.heading':
+    '人口与加成',
+  'city.help.score.body1':
+    '楼宇人口取决于楼层、准确率、PERFECT 次数与地皮的圈加成；全部楼层 PERFECT 另有 ×1.2 加成。地皮越近棋盘中心，圈加成越高（由中心 ×4.0 递减到外圈 ×1.0）。',
+  'city.help.score.body2':
+    '城市总人口达到 2,000／8,000／20,000／50,000 会解锁住宅区、大厦、高楼与摩天大厦；摩天大厦可无尽加层，按「完工」结算。每建造 5 次可获 1 枚搬迁令。',
+  'city.help.manage.heading':
+    '重盖、搬迁与棋盘操作',
+  'city.help.manage.body1':
+    '点选已建楼宇可按「重盖」，在同一格重建同类楼宇；完成后会对比新旧楼宇，再选择保留旧楼或覆盖新楼。搬迁会消耗 1 枚搬迁令，只能搬到空格。',
+  'city.help.manage.body2':
+    '棋盘可以用滚轮或双指缩放，单指或鼠标拖曳平移；建造中不开放缩放。「重置整个城市」会清空所有楼宇、人口与搬迁令，且无法复原。',
+  'city.help.modes.heading':
+    '模式与设定',
+  'city.help.modes.body1':
+    '传统模式没有技能，吊臂固定钟摆。新模式每 5 层获得 1 个技能点，技能只在本次建造有效：免死金牌（10 秒内落空不扣机会且不会倒塌）、校正三层（最新 3 层改为 PERFECT）、补充机会（机会 +1，上限 5 并补满）；还可以切换吊臂为钟摆或左右移动。',
+  'city.help.modes.body2':
+    '设置（齿轮）可切换玩法模式、吊臂移动、落点预判辅助与语言；模式切换会在下一栋楼生效，落点预判辅助只影响显示，不影响判定。',
 };

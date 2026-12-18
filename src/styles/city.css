@@ -372,10 +372,19 @@
 }
 
 .city-board__hint {
-  margin: 0 0 14px;
+  margin: 0 0 6px;
   font-size: 32px;
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+
+.city-board__tip {
+  margin: 0 0 12px;
+  color: var(--color-fg-muted);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
 }
 
 .city-board__legend {
@@ -1346,7 +1355,12 @@
 
 .city-stage[data-layout='desktop'] .city-board__hint {
   font-size: 38px;
-  margin-bottom: 18px;
+  margin-bottom: 8px;
+}
+
+.city-stage[data-layout='desktop'] .city-board__tip {
+  font-size: 25px;
+  margin-bottom: 16px;
 }
 
 .city-stage[data-layout='desktop'] .city-board__legend {
@@ -1690,16 +1704,31 @@
 
 /* ── P3：重蓋、搬遷、新城市、棋盤縮放與比較視窗 / Rebuild, move, new city, board zoom and compare ── */
 
+/* 重置城市鍵：與兩側圖示鍵同高（96）同間距（24），淺紅色底、深色字。 */
+/* Reset-city pill: same height (96) and gap (24) as the round icon buttons, light red with dark text. */
 .city-board__top .city-board__new {
   position: absolute;
-  left: 110px;
-  top: 12px;
-  height: 72px;
-  padding: 0 22px;
+  left: 120px;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 96px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #ffaaa5;
+  border: 2px solid #ffd6d2;
+  color: #35110f;
   font-size: 25px;
+  font-weight: 800;
   line-height: 1;
   letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 rgba(80, 18, 14, 0.35);
   z-index: 21;
+}
+
+.city-board__top .city-board__new:hover {
+  filter: brightness(1.06);
 }
 
 .city-board__tokens {
@@ -1877,8 +1906,8 @@
 
 /* 桌面版：按鈕與比較視窗尺寸 / Desktop: button and compare sizing */
 .city-stage[data-layout='desktop'] .city-board__top .city-board__new {
-  padding: 0 24px;
-  font-size: 28px;
+  padding: 0 32px;
+  font-size: 30px;
 }
 
 .city-stage[data-layout='desktop'] .city-board__tokens {
@@ -1889,6 +1918,97 @@
 .city-stage[data-layout='desktop'] .city-board__actions .city-btn--ghost {
   padding: 12px 28px;
   font-size: 28px;
+}
+
+/* ── 「?」遊戲說明鍵與城市版說明彈窗 / Help button and city help popup ───── */
+
+.city-help-btn {
+  right: 284px;
+  top: 44px;
+  z-index: 50;
+}
+
+.city-stage .help {
+  z-index: 110;
+}
+
+.city-stage .help__card {
+  width: 1080px;
+  max-width: 1080px;
+  max-height: 900px;
+  padding: 40px 52px 48px;
+  gap: 26px;
+}
+
+.city-stage .help__title {
+  font-size: 50px;
+}
+
+.city-stage .help__heading {
+  font-size: 30px;
+}
+
+.city-stage .help__text {
+  font-size: 24px;
+  line-height: 1.85;
+}
+
+/* 直向舞台：沿用 1080×1920 的設計像素，字級再放大一點以抵銷手機縮放。 */
+/* Portrait stage: stays in 1080×1920 design pixels with slightly larger type to offset the phone scale. */
+.city-stage[data-layout='portrait'] .help {
+  padding: 40px 30px;
+}
+
+.city-stage[data-layout='portrait'] .help__card {
+  width: 1020px;
+  max-width: 1020px;
+  max-height: 1720px;
+  padding: 38px 44px 44px;
+  gap: 24px;
+  border-radius: 30px;
+}
+
+.city-stage[data-layout='portrait'] .help__title {
+  font-size: 48px;
+  letter-spacing: 0.06em;
+}
+
+.city-stage[data-layout='portrait'] .help__close {
+  width: 68px;
+  height: 68px;
+  font-size: 40px;
+}
+
+.city-stage[data-layout='portrait'] .help__body {
+  gap: 28px;
+}
+
+.city-stage[data-layout='portrait'] .help__heading {
+  font-size: 32px;
+}
+
+.city-stage[data-layout='portrait'] .help__text {
+  font-size: 26px;
+  line-height: 1.85;
+}
+
+.city-stage[data-layout='portrait'] .help__author-name {
+  font-size: 34px;
+}
+
+.city-stage[data-layout='portrait'] .help__badge {
+  padding: 8px 20px;
+  font-size: 24px;
+}
+
+.city-stage[data-layout='portrait'] .help__link {
+  padding: 12px 24px;
+  font-size: 26px;
+}
+
+.city-stage[data-layout='portrait'] .help__icon {
+  width: 26px;
+  height: 26px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -25,6 +25,7 @@ import { drawCitySite, type SiteFlash, type SiteMiss, type SiteWobble } from './
 import { createBoardScreen } from './ui/boardScreen';
 import { createBuildScreen, type BuildScreen } from './ui/buildScreen';
 import { createCityCompareDialog, type CityCompareSide } from './ui/compare';
+import { createCityHelp } from './ui/help';
 import { createCityResult } from './ui/result';
 import { createCitySettings } from './ui/settings';
 import { createCityStage } from './ui/stage';
@@ -86,6 +87,17 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
   const noticeWrap = el('footer', 'city-notice');
   noticeWrap.append(createNotice({ zh: branding.noticeZh, en: branding.notice }));
 
+  /* 遊戲說明鍵：與設定鍵並排的「?」，棋盤與工地共用同一顆與同一個彈窗。 */
+  /* Help button: a "?" beside the settings button, shared across the board and the site with one popup. */
+  const help = createCityHelp({ host: stage.stage });
+  const helpButton = el('button', 'city-iconbtn city-help-btn');
+  helpButton.type = 'button';
+  i18nAriaLabel(helpButton, 'toolbar.help');
+  helpButton.append(createAssetIcon('help'));
+  helpButton.addEventListener('click', (): void => {
+    help.open();
+  });
+
   let active: ActiveBuild | null = null;
 
   const settings = createCitySettings({
@@ -132,7 +144,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     onReplace: (): void => resolveRebuild(true),
   });
 
-  stage.stage.append(board.root, noticeWrap, result.root, musicButton);
+  stage.stage.append(board.root, noticeWrap, result.root, helpButton, musicButton);
   stage.onLayoutChange((layout): void => board.setLayout(layout));
 
   function compareSideOf(record: CityBuildingRecord): CityCompareSide {
@@ -424,7 +436,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
       const dt = Math.min(Math.max(now - lastTime, 0), 50);
       lastTime = now;
 
-      if (!settings.visible) {
+      if (!settings.visible && !help.visible) {
         tower.step(dt);
         if (wobble !== null) {
           wobble.ageMs += dt;

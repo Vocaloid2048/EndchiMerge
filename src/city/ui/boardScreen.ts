@@ -293,6 +293,8 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   const defaultBox = el('div', 'city-board__default');
   const hint = el('p', 'city-board__hint');
   i18nText(hint, 'city.board.pickHint');
+  const tipLine = el('p', 'city-board__tip');
+  i18nText(tipLine, 'city.board.tipLine');
   const legend = el('div', 'city-board__legend');
   const legendItems = new Map<string, HTMLElement>();
   for (const type of config.buildings) {
@@ -321,7 +323,7 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
     appendChildren(chip, swatch, label);
     ringLegend.append(chip);
   }
-  defaultBox.append(hint, legend, ringsTitle, ringLegend);
+  defaultBox.append(hint, tipLine, legend, ringsTitle, ringLegend);
 
   const cellBox = el('div', 'city-board__cell');
   cellBox.hidden = true;
@@ -665,10 +667,11 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
     info.hidden = false;
     info.textContent = `${typeName} · ${t('city.type.floors', { floors: building.floors })} · ${t('city.board.accuracy')} ${String(Math.round((building.accuracySum / building.floors) * 100))}% · ${t('city.board.population')} ${city.populationOf(building).toLocaleString('en-US')}`;
     rebuildBtn.hidden = false;
+    rebuildBtn.title = t('city.board.rebuildHint');
     moveBtn.hidden = false;
     cancelMoveBtn.hidden = true;
     moveBtn.disabled = city.tokenCount <= 0;
-    moveBtn.title = city.tokenCount <= 0 ? t('city.move.noTokens') : '';
+    moveBtn.title = city.tokenCount <= 0 ? t('city.move.noTokens') : t('city.board.moveHint');
   }
 
   function reset(): void {
