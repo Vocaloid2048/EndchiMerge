@@ -221,7 +221,6 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     config,
     city,
     layout: stage.layout,
-    stageWidth: stage.width,
     onBuild: (typeId, x, y): void => startBuild(typeId, x, y),
     onMoveBuilding: (fromX, fromY, toX, toY): boolean => {
       const moved = city.moveBuilding(fromX, fromY, toX, toY);
@@ -245,7 +244,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
   });
 
   stage.stage.append(board.root, noticeWrap, result.root, helpButton, leaderboardButton, musicButton);
-  stage.onLayoutChange((layout, width): void => board.setLayout(layout, width));
+  stage.onLayoutChange((layout): void => board.setLayout(layout));
 
   function compareSideOf(record: CityBuildingRecord): CityCompareSide {
     return {
@@ -582,7 +581,6 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
         aimPreview: prefs.aimPreview,
         cameraY: camera,
         elapsedMs: animMs,
-        viewWidth: screen.viewWidth,
         wobble,
         flash,
         miss,

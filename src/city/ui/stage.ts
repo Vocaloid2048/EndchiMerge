@@ -1,9 +1,10 @@
 /**
- * 城市舞台：手機直向用 1080×1920，寬螢幕（含放寬後的小筆電）改用 1920×1080 的 PC 排版；
- * 等比縮放後把舞台設計寬度拉到剛好填滿視窗寬度，避免寬高比大於設計稿時左右留白。
+ * 城市舞台：手機直向用 1080×1920，寬螢幕（含放寬後的小筆電）改用 1920×1080 的 PC 排版，等比縮放並置中。
+ * 視窗比例與設計稿不同時保留黑邊（寬螢幕左右留白、窄螢幕上下留白），不拉伸舞台，
+ * 視窗由寬變窄時左右留白會先縮小，再進入等比縮小。
  * City stage: portrait phones use 1080×1920 and wider screens (including relaxed small laptops) use
- * the 1920×1080 desktop layout. After uniform scaling the design width expands to fill the viewport
- * width, so viewports wider than the design aspect leave no side bars.
+ * the 1920×1080 desktop layout; both scale uniformly and centre. Viewports with a different aspect
+ * letterbox instead of stretching, so in wide viewports the side margins shrink first as the window narrows.
  */
 
 import {
@@ -20,12 +21,9 @@ export interface CityStage {
   readonly root: HTMLElement;
   readonly stage: HTMLElement;
   readonly layout: CityLayout;
-  /** 目前舞台的設計寬度（≥ 1080／1920；填滿視窗時更寬）。 */
-  /** Current design width of the stage (>= 1080 / 1920; wider when filling the viewport). */
-  readonly width: number;
-  /** 版面在直向／桌面或舞台寬度改變時通知（旋轉、縮放或跨過斷點）。 */
-  /** Notifies when the layout flips between portrait and desktop or the stage width changes (rotation, resize or crossing the breakpoint). */
-  onLayoutChange(listener: (layout: CityLayout, width: number) => void): () => void;
+  /** 版面在直向／桌面之間切換時通知（例如視窗旋轉或跨過斷點）。 */
+  /** Notifies when the layout flips between portrait and desktop (rotation or crossing the breakpoint). */
+  onLayoutChange(listener: (layout: CityLayout) => void): () => void;
   dispose(): void;
 }
 
@@ -50,8 +48,8 @@ function viewportSize(): { width: number; height: number } {
 }
 
 /**
- * 建立城市舞台並監看視窗尺寸；回傳根節點、舞台、目前版面、舞台設計寬度與清理函式。
- * Builds the city stage and watches the viewport size; returns the root, stage, current layout, design width and a disposer.
+ * 建立城市舞台並監看視窗尺寸；回傳根節點、舞台、目前版面與清理函式。
+ * Builds the city stage and watches the viewport size; returns the root, the stage, the current layout and a disposer.
  */
 export function createCityStage(host: HTMLElement): CityStage {
   const root = el('div', 'city-viewport');
@@ -60,34 +58,29 @@ export function createCityStage(host: HTMLElement): CityStage {
   host.append(root);
 
   let layout: CityLayout = 'portrait';
-  let width = CITY_STAGE_WIDTH;
-  const listeners = new Set<(layout: CityLayout, width: number) => void>();
+  const listeners = new Set<(layout: CityLayout) => void>();
+
+  const applyLayout = (next: CityLayout): void => {
+    if (next === layout && stage.dataset['layout'] !== undefined) return;
+    layout = next;
+    stage.dataset['layout'] = next;
+    stage.style.width = `${String(next === 'desktop' ? CITY_DESKTOP_WIDTH : CITY_STAGE_WIDTH)}px`;
+    stage.style.height = `${String(next === 'desktop' ? CITY_DESKTOP_HEIGHT : CITY_STAGE_HEIGHT)}px`;
+    for (const listener of listeners) listener(next);
+  };
 
   const sync = (): void => {
-    const viewport = viewportSize();
-    const next = pickCityLayout(viewport.width, viewport.height);
-    const baseWidth = next === 'desktop' ? CITY_DESKTOP_WIDTH : CITY_STAGE_WIDTH;
-    const baseHeight = next === 'desktop' ? CITY_DESKTOP_HEIGHT : CITY_STAGE_HEIGHT;
-    const scale = computeStageScale(viewport.width, viewport.height, baseWidth, baseHeight);
+    const { width, height } = viewportSize();
+    const next = pickCityLayout(width, height);
+    applyLayout(next);
+
+    const stageWidth = next === 'desktop' ? CITY_DESKTOP_WIDTH : CITY_STAGE_WIDTH;
+    const stageHeight = next === 'desktop' ? CITY_DESKTOP_HEIGHT : CITY_STAGE_HEIGHT;
+    const scale = computeStageScale(width, height, stageWidth, stageHeight);
     if (scale === 0) return;
-
-    /* 高度受限時（視窗比設計稿更寬）把設計寬度放大到 viewportWidth / scale，舞台便填滿左右。 */
-    /* When height-limited (viewport wider than the design aspect) widen the design to viewportWidth / scale so it fills both sides. */
-    const nextWidth = Math.max(baseWidth, viewport.width / scale);
-    const changed = next !== layout || Math.abs(nextWidth - width) > 0.01 || stage.dataset['layout'] === undefined;
-    layout = next;
-    width = nextWidth;
-
-    stage.dataset['layout'] = next;
-    stage.style.width = `${String(nextWidth)}px`;
-    stage.style.height = `${String(baseHeight)}px`;
     stage.style.setProperty('--city-scale', String(scale));
     stage.style.transform = stageTransform(scale);
     stage.dataset['scale'] = scale < 0.6 ? 'small' : 'normal';
-
-    if (changed) {
-      for (const listener of listeners) listener(next, nextWidth);
-    }
   };
 
   window.addEventListener('resize', sync);
@@ -98,16 +91,11 @@ export function createCityStage(host: HTMLElement): CityStage {
   return {
     root,
     stage,
-
     get layout(): CityLayout {
       return layout;
     },
 
-    get width(): number {
-      return width;
-    },
-
-    onLayoutChange(listener: (next: CityLayout, nextWidth: number) => void): () => void {
+    onLayoutChange(listener: (next: CityLayout) => void): () => void {
       listeners.add(listener);
       return (): void => {
         listeners.delete(listener);

@@ -46,40 +46,6 @@ export const CITY_BOARD_LAYOUTS: Readonly<Record<CityLayout, CityBoardLayout>> =
   },
 };
 
-/**
- * 依舞台實際設計寬度算出棋盤版面矩形；舞台被拉寬時把多出的寬度分配給兩側，
- * 令左右內容不貼邊、也不在寬螢幕留下兩條背景空白。
- * Board layout rects for the actual design stage width; extra width on wide stages is split evenly,
- * so content stays off the edges without leaving two background bars on wide screens.
- */
-export function cityBoardLayout(layout: CityLayout, stageWidth?: number): CityBoardLayout {
-  const base = CITY_BOARD_LAYOUTS[layout];
-  const baseWidth = layout === 'desktop' ? CITY_DESKTOP_WIDTH : CITY_STAGE_WIDTH;
-  const width =
-    typeof stageWidth === 'number' && Number.isFinite(stageWidth) && stageWidth > baseWidth
-      ? stageWidth
-      : baseWidth;
-  const extra = width - baseWidth;
-  if (extra <= 0.5) return base;
-
-  if (layout === 'desktop') {
-    const half = extra / 2;
-    return {
-      top: { x: 64, y: 44, width: width - 128, height: 96 },
-      stats: { ...base.stats, x: base.stats.x + half },
-      board: { ...base.board, x: base.board.x + half },
-      card: { ...base.card, x: base.card.x + half },
-    };
-  }
-
-  return {
-    top: { x: 44, y: 44, width: width - 88, height: 96 },
-    stats: { ...base.stats, width: width - 88 },
-    board: { ...base.board, x: (width - base.board.width) / 2 },
-    card: { ...base.card, width: width - 88 },
-  };
-}
-
 /** 工地場景的固定幾何（設計像素）。 */
 /** Fixed geometry of the construction site (design pixels). */
 export const CITY_SITE = {

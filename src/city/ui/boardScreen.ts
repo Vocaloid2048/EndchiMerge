@@ -9,7 +9,7 @@ import type { CityBuildingType, CityConfig } from '../core/config';
 import { i18nAriaLabel, i18nText, t } from '../../i18n';
 import { appendChildren, el } from '../../ui/dom';
 import { createAssetIcon, createIcon } from '../../ui/icons';
-import { cityBoardLayout, type CityLayout } from '../design';
+import { CITY_BOARD_LAYOUTS, type CityLayout } from '../design';
 import { characterArtUrl } from '../render/assets';
 import { BOARD_VIEW_RESET, normalizeView, panBy, zoomAt, type BoardViewState } from './boardView';
 
@@ -17,9 +17,6 @@ export interface BoardScreenOptions {
   readonly config: CityConfig;
   readonly city: City;
   readonly layout: CityLayout;
-  /** 初始舞台設計寬度（寬視窗時大於 1920）；未給時用版面的基準寬。 */
-  /** Initial design stage width (> 1920 on wide viewports); falls back to the layout's base width. */
-  readonly stageWidth?: number;
   readonly onBuild: (typeId: string, x: number, y: number) => void;
   readonly onMoveBuilding: (fromX: number, fromY: number, toX: number, toY: number) => boolean;
   readonly onNewCity: () => void;
@@ -32,7 +29,7 @@ export interface BoardScreenOptions {
 export interface BoardScreen {
   readonly root: HTMLElement;
   readonly backButton: HTMLButtonElement;
-  setLayout(layout: CityLayout, stageWidth?: number): void;
+  setLayout(layout: CityLayout): void;
   update(): void;
   /** 清空選取、搬遷模式與視角（新城市後用）。 */
   /** Clears the selection, move mode and view (used after a new city). */
@@ -418,15 +415,15 @@ export function createBoardScreen(options: BoardScreenOptions): BoardScreen {
   sheetBackdrop.addEventListener('click', closeSheet);
   sheetClose.addEventListener('click', closeSheet);
 
-  function setLayout(layout: CityLayout, stageWidth: number | undefined = options.stageWidth): void {
-    const rects = cityBoardLayout(layout, stageWidth);
+  function setLayout(layout: CityLayout): void {
+    const rects = CITY_BOARD_LAYOUTS[layout];
     place(top, rects.top);
     place(stats, rects.stats);
     place(wrap, rects.board);
     place(card, rects.card);
     applyView(view);
   }
-  setLayout(options.layout, options.stageWidth);
+  setLayout(options.layout);
 
   root.append(top, settingsButton, statsLeaderboard, stats, wrap, card, toast, sheet);
 
