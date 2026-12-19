@@ -1,19 +1,11 @@
 /**
- * 玩家存檔與遊戲操作：初始存檔、隊伍數值、推關、首領戰、離線結算、抽卡、養成、裝備、科技、圖鑑、派遣、成就與二周目。
- * Player save and gameplay operations: initial save, squad stats, stage push, boss battles, offline settlement, gacha, progression, gear, tech, compendium, dispatch, achievements and loops.
+ * 玩家存檔與遊戲操作：初始存檔、隊伍數值、推關、首領戰、離線結算、抽卡、養成、裝備、科技、圖鑑、成就與二周目。
+ * Player save and gameplay operations: initial save, squad stats, stage push, boss battles, offline settlement, gacha, progression, gear, tech, compendium, achievements and loops.
  */
 
 import type { IdleConfig } from '../data/config';
-import { REFERENCE_TEAM_IDS } from './balance';
 import type { AllyUnitInput } from './combat';
 import { compendiumBonuses, compendiumCompleted, compendiumFragmentReward, type CompendiumContext } from './compendium';
-import {
-  claimDispatch as claimDispatchCore,
-  emptyDispatchSlots,
-  startDispatch as startDispatchCore,
-  type DispatchReward,
-  type DispatchSlotState,
-} from './dispatch';
 import { rollBossDrops, type BossDrops } from './drops';
 import {
   craftCost,
@@ -28,9 +20,10 @@ import {
 import { emptyGachaState, pullMany, setDesignated as setDesignatedPool, setRange as setRangePool, type GachaPool, type PullOutcome } from './gacha';
 import {
   chapterOfStage,
+  clampElapsedSeconds,
   isBossStage,
   mobsForStage,
-  simulateOffline,
+  offlineCapHours,
   simulateStage,
   stageClearReward,
   stageInChapter,
@@ -40,7 +33,7 @@ import { applyPrestige, prestigeTotals, type PrestigeTotals } from './prestige';
 import { ascendItem, breakthroughCharacter, enhanceItem, levelUpCharacter } from './progression';
 import { createRng, type Rng } from './rng';
 import { grantCharacter, grantCharacterShard, grantConstellation, useUniversalConstellation, type ConstellationWallet } from './shards';
-import { buildCombatStats, teamPower, totalMods, type CombatStats, type ModTotals } from './stats';
+import { buildCombatStats, combatPower, teamPower, totalMods, type CombatStats, type ModTotals } from './stats';
 import { buyNode, techTotals, type TechState } from './tech';
 import type {
   AchievementDef,
@@ -64,7 +57,8 @@ export const EQUIP_SLOT_IDS: readonly SlotId[] = ['weapon', 'head', 'body', 'leg
 
 export interface IdleSettings {
   readonly speed: 1 | 2 | 3;
-  readonly skipBattle: boolean;
+  readonly autoPush: boolean;
+  readonly autoBoss: boolean;
 }
 
 export interface IdleSave {
@@ -77,12 +71,12 @@ export interface IdleSave {
   readonly materials: number;
   readonly ledger: ConstellationWallet;
   readonly team: string[];
+  readonly gifts: string[];
   readonly loadouts: Record<string, Loadout>;
   readonly inventory: EquipmentItem[];
   readonly gacha: GachaState;
   readonly tech: TechState;
   readonly compendium: { readonly bosses: string[]; readonly accessories: string[]; readonly claimedFragments: number };
-  readonly dispatch: DispatchSlotState[];
   readonly achievements: string[];
   readonly stats: { readonly bestCleared: number };
   readonly progress: ProgressState;
@@ -125,6 +119,7 @@ export interface StageOutcome {
   readonly drops: BossDrops | null;
   readonly chapterFirstClear: boolean;
   readonly weaponTemplateId: string | null;
+  readonly giftedCharIds: readonly string[];
 }
 
 export interface OfflineSummary {
@@ -132,9 +127,11 @@ export interface OfflineSummary {
   readonly cappedSeconds: number;
   readonly capHours: number;
   readonly stagesPushed: number;
+  readonly bossesCleared: number;
   readonly highestCleared: number;
   readonly farmStage: number;
   readonly reward: StageRewardGains;
+  readonly giftedCharIds: readonly string[];
 }
 
 export interface GachaPullOutcome extends PullOutcome {
@@ -294,32 +291,39 @@ function itemFromTemplate(config: IdleConfig, templateId: string, uid: string): 
   return template === undefined ? null : makeItem(uid, template, config.balance.growth);
 }
 
-/** 新玩家的初始存檔：參考隊四人、起始武器與兩件熾心飾物、少量資源。 / Fresh save: the four reference members, starter weapons, two ember accessories and a small budget. */
+/** 第二章首通贈送的角色。 / Characters granted on the first chapter-2 clear. */
+export const CHAPTER_TWO_GIFTS: readonly string[] = ['peilika', 'chenqianyu'];
+
+/** 新玩家的初始存檔：只有管理員出戰、管理員武器與備用裝備、10 張抽卡券；其餘角色靠抽卡與第二章通關贈送。 / Fresh save: only 管理員 deployed, starter gear and 10 tickets; other characters come from gacha and chapter-2 gifts. */
 export function createInitialSave(config: IdleConfig, now: number): IdleSave {
-  const starterIds = REFERENCE_TEAM_IDS.filter((id) => config.characters.characters.some((entry) => entry.id === id));
   const owned: Record<string, OwnedCharacter> = {};
-  for (const id of starterIds) owned[id] = { level: 1, breakthrough: 0, constellation: 0 };
+  if (config.characters.characters.some((entry) => entry.id === 'admin')) {
+    owned['admin'] = { level: 1, breakthrough: 0, constellation: 0 };
+  }
   const uidSeq = { value: 0 };
   const nextUid = (): string => {
     uidSeq.value += 1;
 
     return `it_${String(uidSeq.value)}`;
   };
-  const put = (charId: string, templateId: string, slot: SlotId): void => {
-    const item = itemFromTemplate(config, templateId, nextUid());
-    if (item === null) return;
-    const base = loadouts[charId] ?? emptyLoadout();
-    loadouts[charId] = { ...base, [slot]: item };
-  };
   const loadouts: Record<string, Loadout> = {};
-  put('admin', 'w_dawn', 'weapon');
-  put('si', 'w_ember', 'weapon');
-  put('si', 'acc_ember_head', 'head');
-  put('si', 'acc_ember_legs', 'legs');
-  put('chenqianyu', 'w_thunder', 'weapon');
-  put('peilika', 'w_tide', 'weapon');
+  const inventory: EquipmentItem[] = [];
+  const starterAdmin = itemFromTemplate(config, 'w_dawn', nextUid());
+  if (starterAdmin !== null) loadouts['admin'] = { ...emptyLoadout(), weapon: starterAdmin };
+  const spareTemplates: readonly [string, SlotId][] = [
+    ['w_ember', 'weapon'],
+    ['w_thunder', 'weapon'],
+    ['w_tide', 'weapon'],
+    ['acc_ember_head', 'head'],
+    ['acc_ember_legs', 'legs'],
+  ];
+  for (const [templateId] of spareTemplates) {
+    const item = itemFromTemplate(config, templateId, nextUid());
+    if (item !== null) inventory.push(item);
+  }
   const progress: ProgressState = { chapter: 1, stage: 1, highestCleared: 0, endlessFloor: 0, loopCount: 0 };
-  const collectedAccessories = ['acc_ember_head', 'acc_ember_legs'].filter((id) => config.equipment.accessories.some((entry) => entry.id === id));
+  const collectedAccessories = [...new Set(inventory.filter((item) => item.slot !== 'weapon').map((item) => item.templateId))];
+  const team = owned['admin'] === undefined ? [] : ['admin'];
 
   return {
     version: IDLE_SAVE_VERSION,
@@ -327,21 +331,44 @@ export function createInitialSave(config: IdleConfig, now: number): IdleSave {
     lastSeenAt: now,
     seed: 20261219,
     uidSeq: uidSeq.value,
-    wallet: { gold: 500, exp: 300, essence: 30, techPoints: 5, universalFragments: 30, tickets: 30 },
+    wallet: { gold: 500, exp: 300, essence: 30, techPoints: 5, universalFragments: 30, tickets: 10 },
     materials: 0,
     ledger: { owned, shards: {}, universalConstellations: 0 },
-    team: starterIds,
+    team,
+    gifts: [],
     loadouts,
-    inventory: [],
+    inventory,
     gacha: emptyGachaState(),
     tech: {},
     compendium: { bosses: [], accessories: collectedAccessories, claimedFragments: 0 },
-    dispatch: emptyDispatchSlots(config.dispatch),
     achievements: [],
     stats: { bestCleared: 0 },
     progress,
-    settings: { speed: 1, skipBattle: false },
+    settings: { speed: 1, autoPush: true, autoBoss: true },
   };
+}
+
+/** 補齊舊存檔缺少的欄位（隊伍、贈禮紀錄、自動戰鬥設定）。 / Fills missing fields on older saves (team, gift log, auto-battle settings). */
+export function normalizeSave(save: IdleSave): IdleSave {
+  const ownedIds = Object.keys(save.ledger.owned);
+  const rawTeam = Array.isArray(save.team) ? save.team : [];
+  const team = [...new Set(rawTeam.filter((id) => typeof id === 'string' && save.ledger.owned[id] !== undefined))].slice(0, TEAM_SIZE);
+  if (team.length === 0 && ownedIds.length > 0) team.push(ownedIds[0] as string);
+  const speed: 1 | 2 | 3 = save.settings.speed === 2 || save.settings.speed === 3 ? save.settings.speed : 1;
+  const normalized = {
+    ...save,
+    team,
+    gifts: Array.isArray(save.gifts) ? save.gifts : [],
+    settings: {
+      speed,
+      autoPush: save.settings.autoPush !== false,
+      autoBoss: save.settings.autoBoss !== false,
+    },
+  };
+  /* 派遣已併入戰鬥，舊存檔的欄位順手丟掉。 / Dispatch folded into battle; drop the stale field. */
+  delete (normalized as unknown as Record<string, unknown>)['dispatch'];
+
+  return normalized;
 }
 
 /** 存檔最小形狀檢查（版本與必要欄位）；壞資料回 `false` 由呼叫端重建。 / Minimal shape check (version and required keys); invalid data returns `false` so the caller rebuilds. */
@@ -454,12 +481,23 @@ function applyStageClear(save: IdleSave, config: IdleConfig, info: StageInfo, si
     universalFragments: save.wallet.universalFragments + reward.universalFragments,
     tickets: save.wallet.tickets + reward.tickets,
   };
+  let gifts = save.gifts;
+  const giftedCharIds: string[] = [];
+  if (bossDef !== null && info.chapter === 2) {
+    for (const charId of CHAPTER_TWO_GIFTS) {
+      if (!config.characters.characters.some((entry) => entry.id === charId) || gifts.includes(charId)) continue;
+      ledger = grantCharacter(ledger, charId, balance.shards);
+      gifts = [...gifts, charId];
+      giftedCharIds.push(charId);
+    }
+  }
   const progress = withHighestCleared(save.progress, info.stage, config);
   const nextSave: IdleSave = {
     ...save,
     lastSeenAt: now,
     wallet,
     ledger,
+    gifts,
     inventory,
     uidSeq,
     compendium: { ...save.compendium, bosses: compendiumBosses, accessories: compendiumAccessories },
@@ -467,7 +505,7 @@ function applyStageClear(save: IdleSave, config: IdleConfig, info: StageInfo, si
     stats: { bestCleared: Math.max(save.stats.bestCleared, info.stage) },
   };
 
-  return { save: nextSave, info, result: sim, won: true, reward, drops, chapterFirstClear, weaponTemplateId };
+  return { save: nextSave, info, result: sim, won: true, reward, drops, chapterFirstClear, weaponTemplateId, giftedCharIds };
 }
 
 /**
@@ -483,7 +521,7 @@ export function pushNormalStage(save: IdleSave, config: IdleConfig, now: number)
   const base: IdleSave = { ...save, seed, lastSeenAt: now };
 
   if (!sim.result.won) {
-    return { save: base, info, result: sim.result, won: false, reward: null, drops: null, chapterFirstClear: false, weaponTemplateId: null };
+    return { save: base, info, result: sim.result, won: false, reward: null, drops: null, chapterFirstClear: false, weaponTemplateId: null, giftedCharIds: [] };
   }
 
   return applyStageClear(base, config, info, sim.result, createRng(seed), now);
@@ -499,27 +537,31 @@ export function challengeBossStage(save: IdleSave, config: IdleConfig, now: numb
   const base: IdleSave = { ...save, seed, lastSeenAt: now };
 
   if (!sim.result.won) {
-    return { save: base, info, result: sim.result, won: false, reward: null, drops: null, chapterFirstClear: false, weaponTemplateId: null };
+    return { save: base, info, result: sim.result, won: false, reward: null, drops: null, chapterFirstClear: false, weaponTemplateId: null, giftedCharIds: [] };
   }
 
   return applyStageClear(base, config, info, sim.result, createRng(seed), now);
 }
 
 /**
- * 離線結算：離線滿 60 秒才回報；收益已寫入回傳的存檔，並把 `lastSeenAt` 推到 `now`。
- * Offline settlement: reports only after 60 seconds away; the reward is already in the returned save and `lastSeenAt` moves to `now`.
+ * 可反覆刷取的最高普通關（不推進主線進度）。
+ * Highest normal stage that can be farmed without advancing the main line.
  */
-export function settleOffline(save: IdleSave, config: IdleConfig, now: number): { save: IdleSave; summary: OfflineSummary | null } {
-  const touched: IdleSave = { ...save, lastSeenAt: now };
-  if (now <= save.lastSeenAt || now - save.lastSeenAt < 60_000) return { save: touched, summary: null };
-  const info = nextStageInfo(save, config);
+export function farmStageOf(save: IdleSave, config: IdleConfig): number {
+  const cleared = save.progress.highestCleared;
+  if (cleared <= 0) return 1;
+
+  return Math.max(1, isBossStage(cleared, config.stages) ? cleared - 1 : cleared);
+}
+
+/** 模擬指定關卡（不動存檔、不推進進度）。 / Simulates a given stage without touching the save or progress. */
+export function simulateStageAt(save: IdleSave, config: IdleConfig, stage: number): { info: StageInfo; result: StageSimResult } | null {
   const team = buildAllyInputs(save, config);
-  if (info.mainCleared || team.length === 0) return { save: touched, summary: null };
-  const global = accountTotals(save, config);
-  const prestige = prestigeTotals(save.progress.loopCount, config.balance.prestige);
+  if (team.length === 0) return null;
   const compendium = compendiumBonuses(compendiumStateOf(save), compendiumCtxOf(config), config.balance);
-  const result = simulateOffline({
-    stage: info.stage,
+  const prestige = prestigeTotals(save.progress.loopCount, config.balance.prestige);
+  const result = simulateStage({
+    stage,
     team,
     bosses: config.bosses.bosses,
     attributes: config.attributes,
@@ -527,47 +569,209 @@ export function settleOffline(save: IdleSave, config: IdleConfig, now: number): 
     stages: config.stages,
     attributeDamageBonus: compendium.attributeDamageBonus,
     extraMult: prestige.enemyMult,
-    highestCleared: save.progress.highestCleared,
-    lastSeenMs: save.lastSeenAt,
-    nowMs: now,
-    techOfflineCapHours: global.offlineCapHours,
-    offlineBonus: global.totals.offlineBonus + (prestige.offlineMult - 1),
-    dropMult: (1 + global.totals.dropBonus) * prestige.dropMult,
+    seed: save.seed,
   });
-  const reward: StageRewardGains = {
-    gold: Math.round(result.reward.gold),
-    exp: Math.round(result.reward.exp),
-    essence: Math.round(result.reward.essence),
-    techPoints: result.reward.techPoints,
-    universalFragments: Math.round(result.reward.universalFragments),
-    tickets: 0,
-    materials: 0,
+  const info: StageInfo = {
+    stage,
+    chapter: chapterOfStage(stage, config.stages),
+    stageInChapter: stageInChapter(stage, config.stages),
+    boss: isBossStage(stage, config.stages),
+    mainCleared: false,
+    mobs: mobsForStage(stage, config.stages),
+    bossDef: null,
   };
-  const progress = result.stagesPushed > 0 ? withHighestCleared(save.progress, result.highestCleared, config) : save.progress;
+
+  return { info, result };
+}
+
+/** 每分鐘預計產出（依刷關節奏確定計算，不是隨機抽樣）。 / Deterministic per-minute yield, computed from the farming pace. */
+export interface IdleYieldPerMinute {
+  readonly stage: number;
+  readonly gold: number;
+  readonly exp: number;
+  readonly essence: number;
+  readonly universalFragments: number;
+}
+
+/**
+ * 每分鐘預計產出：以可刷的最高普通關推算通關次數再乘每次獎勵。
+ * Per-minute yield: clears per minute of the best farmable stage times the reward per clear.
+ */
+export function yieldPerMinute(save: IdleSave, config: IdleConfig): IdleYieldPerMinute {
+  const plan = farmPlan(save, config);
+  if (plan === null) return { stage: farmStageOf(save, config), gold: 0, exp: 0, essence: 0, universalFragments: 0 };
+  const perMinute = 60 / plan.seconds;
+
+  return {
+    stage: plan.stage,
+    gold: Math.round(plan.reward.gold * perMinute),
+    exp: Math.round(plan.reward.exp * perMinute),
+    essence: Math.round(plan.reward.essence * perMinute),
+    universalFragments: Math.round(plan.reward.universalFragments * perMinute),
+  };
+}
+
+/** 刷關計畫：可刷的關卡、通關所需秒數與每次通關的獎勵。 / Farming plan: the stage, how long a clear takes and the reward per clear. */
+export interface FarmPlan {
+  readonly stage: number;
+  readonly seconds: number;
+  readonly won: boolean;
+  readonly reward: StageRewardGains;
+}
+
+/**
+ * 刷關計畫：以可刷的最高普通關推算通關時間與每次獎勵（不推進主線進度）。
+ * Farming plan: clear time and reward of the best farmable stage, without advancing the main line.
+ */
+export function farmPlan(save: IdleSave, config: IdleConfig): FarmPlan | null {
+  const stage = farmStageOf(save, config);
+  const sim = simulateStageAt(save, config, stage);
+  if (sim === null) return null;
+  const global = accountTotals(save, config);
+  const prestige = prestigeTotals(save.progress.loopCount, config.balance.prestige);
+  const dropMult = (1 + global.totals.dropBonus) * prestige.dropMult;
+  const perClear = stageClearReward(stage, config.stages, config.balance, false, dropMult);
+
+  return {
+    stage,
+    seconds: Math.max(1, sim.result.seconds),
+    won: sim.result.won,
+    reward: {
+      gold: Math.round(perClear.gold),
+      exp: Math.round(perClear.exp),
+      essence: Math.round(perClear.essence),
+      techPoints: 0,
+      universalFragments: Math.round(perClear.universalFragments),
+      tickets: 0,
+      materials: 0,
+    },
+  };
+}
+
+/** 把刷關獎勵寫進存檔。 / Writes farm rewards into the save. */
+export function applyFarmReward(save: IdleSave, reward: StageRewardGains, now: number): IdleSave {
+  const wallet: PlayerWallet = {
+    ...save.wallet,
+    gold: save.wallet.gold + reward.gold,
+    exp: save.wallet.exp + reward.exp,
+    essence: save.wallet.essence + reward.essence,
+    universalFragments: save.wallet.universalFragments + reward.universalFragments,
+  };
+
+  return { ...save, seed: bumpSeed(save.seed), lastSeenAt: now, wallet };
+}
+
+/**
+ * 離線結算：滿 60 秒才回報；自動推普通關、可自動挑戰首領，剩餘時間按最高普通關刷取（效率加成）；收益已寫入回傳存檔。
+ * Offline settlement: reports after 60 seconds; auto-pushes normal stages, auto-challenges bosses when enabled and farms the best normal stage for the remainder (with efficiency); the reward is already in the returned save.
+ */
+export function settleOffline(save: IdleSave, config: IdleConfig, now: number): { save: IdleSave; summary: OfflineSummary | null } {
+  const touched: IdleSave = { ...save, lastSeenAt: now };
+  if (now <= save.lastSeenAt || now - save.lastSeenAt < 60_000) return { save: touched, summary: null };
+  const team = buildAllyInputs(save, config);
+  if (team.length === 0) return { save: touched, summary: null };
+  const global = accountTotals(save, config);
+  const prestige = prestigeTotals(save.progress.loopCount, config.balance.prestige);
+  const compendium = compendiumBonuses(compendiumStateOf(save), compendiumCtxOf(config), config.balance);
+  const capHours = offlineCapHours(global.offlineCapHours, config.balance);
+  const elapsedSeconds = clampElapsedSeconds(save.lastSeenAt, now, capHours * 3600);
+  const offlineMult = 1 + global.totals.offlineBonus + (prestige.offlineMult - 1);
+  const efficiency = config.balance.offline.efficiency * offlineMult;
+  const dropMult = (1 + global.totals.dropBonus) * prestige.dropMult;
+  const totalStages = config.stages.chapters * config.stages.stagesPerChapter;
+  let remaining = elapsedSeconds;
+  let current = save;
+  let stagesPushed = 0;
+  let bossesCleared = 0;
+  const giftedCharIds: string[] = [];
+  const reward = { gold: 0, exp: 0, essence: 0, techPoints: 0, universalFragments: 0, tickets: 0, materials: 0 };
+
+  while (remaining > 0 && current.progress.highestCleared < totalStages) {
+    const info = nextStageInfo(current, config);
+    if (info.mainCleared) break;
+    if (info.boss ? !current.settings.autoBoss : !current.settings.autoPush) break;
+    const sim = simulateCurrentStage(current, config);
+    if (sim === null || !sim.result.won || sim.result.seconds > remaining) break;
+    const outcome = info.boss ? challengeBossStage(current, config, now) : pushNormalStage(current, config, now);
+    if (outcome === null || !outcome.won) break;
+    remaining -= outcome.result.seconds;
+    current = outcome.save;
+    stagesPushed += 1;
+    if (info.boss) bossesCleared += 1;
+    for (const id of outcome.giftedCharIds) if (!giftedCharIds.includes(id)) giftedCharIds.push(id);
+    if (outcome.reward !== null) {
+      reward.gold += outcome.reward.gold;
+      reward.exp += outcome.reward.exp;
+      reward.essence += outcome.reward.essence;
+      reward.techPoints += outcome.reward.techPoints;
+      reward.universalFragments += outcome.reward.universalFragments;
+      reward.tickets += outcome.reward.tickets;
+      reward.materials += outcome.reward.materials;
+    }
+  }
+
+  const highestCleared = current.progress.highestCleared;
+  const farmStage = Math.max(1, highestCleared - (highestCleared > 0 && isBossStage(highestCleared, config.stages) ? 1 : 0));
+  let farmGold = 0;
+  let farmExp = 0;
+  let farmEssence = 0;
+  let farmTech = 0;
+  let farmFragments = 0;
+  if (remaining > 0) {
+    const farmTeam = buildAllyInputs(current, config);
+    const farmSim = simulateStage({
+      stage: farmStage,
+      team: farmTeam,
+      bosses: config.bosses.bosses,
+      attributes: config.attributes,
+      balance: config.balance,
+      stages: config.stages,
+      attributeDamageBonus: compendium.attributeDamageBonus,
+      extraMult: prestige.enemyMult,
+      seed: current.seed,
+    });
+    /* 刷不動的關卡不發收益（與線上刷怪一致）。 / No payout for a farm stage the squad cannot clear. */
+    const clearsPerHour = farmSim.won && farmSim.seconds > 0 ? 3600 / farmSim.seconds : 0;
+    const perClear = stageClearReward(farmStage, config.stages, config.balance, false, dropMult);
+    const hours = remaining / 3600;
+    const scale = clearsPerHour * hours * efficiency;
+    farmGold = perClear.gold * scale;
+    farmExp = perClear.exp * scale;
+    farmEssence = perClear.essence * scale;
+    farmTech = perClear.techPoints * scale;
+    farmFragments = perClear.universalFragments * scale;
+    reward.gold += Math.round(farmGold);
+    reward.exp += Math.round(farmExp);
+    reward.essence += Math.round(farmEssence);
+    reward.techPoints += Math.round(farmTech);
+    reward.universalFragments += Math.round(farmFragments);
+  }
+
   const nextSave: IdleSave = {
-    ...touched,
-    progress,
-    stats: { bestCleared: Math.max(save.stats.bestCleared, result.highestCleared) },
+    ...current,
+    lastSeenAt: now,
     wallet: {
-      ...save.wallet,
-      gold: save.wallet.gold + reward.gold,
-      exp: save.wallet.exp + reward.exp,
-      essence: save.wallet.essence + reward.essence,
-      techPoints: save.wallet.techPoints + reward.techPoints,
-      universalFragments: save.wallet.universalFragments + reward.universalFragments,
+      ...current.wallet,
+      gold: current.wallet.gold + Math.round(farmGold),
+      exp: current.wallet.exp + Math.round(farmExp),
+      essence: current.wallet.essence + Math.round(farmEssence),
+      techPoints: current.wallet.techPoints + Math.round(farmTech),
+      universalFragments: current.wallet.universalFragments + Math.round(farmFragments),
     },
   };
 
   return {
     save: nextSave,
     summary: {
-      elapsedSeconds: result.elapsedSeconds,
-      cappedSeconds: result.cappedSeconds,
-      capHours: result.capHours,
-      stagesPushed: result.stagesPushed,
-      highestCleared: result.highestCleared,
-      farmStage: result.farmStage,
+      elapsedSeconds,
+      cappedSeconds: Math.min(elapsedSeconds, capHours * 3600),
+      capHours,
+      stagesPushed,
+      bossesCleared,
+      highestCleared,
+      farmStage,
       reward,
+      giftedCharIds,
     },
   };
 }
@@ -666,17 +870,62 @@ export function useUniversalOn(save: IdleSave, charId: string, config: IdleConfi
   return ledger === null ? null : { ...save, ledger };
 }
 
-/** 把角色放進指定隊伍格（已存在則交換）。 / Places a character in a team slot (swaps when already deployed). */
-export function setTeamSlot(save: IdleSave, slotIndex: number, charId: string): IdleSave | null {
-  if (slotIndex < 0 || slotIndex >= TEAM_SIZE || save.ledger.owned[charId] === undefined) return null;
+/** 把角色放進指定隊伍格（已存在則交換，空位則替換或補上）。 / Places a character in a team slot (swaps when already deployed, replaces or fills when empty). */
+export function assignTeamSlot(save: IdleSave, slotIndex: number, charId: string): IdleSave | null {
+  if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= TEAM_SIZE) return null;
+  if (save.ledger.owned[charId] === undefined) return null;
   const team = [...save.team];
-  while (team.length < TEAM_SIZE) team.push('');
   const existing = team.indexOf(charId);
-  if (existing >= 0 && existing !== slotIndex) team[existing] = team[slotIndex] ?? '';
-  team[slotIndex] = charId;
-  const cleaned = [...new Set(team.filter((id) => id !== ''))];
+  if (slotIndex < team.length) {
+    if (existing === slotIndex) return save;
+    if (existing >= 0) team[existing] = team[slotIndex] as string;
+    team[slotIndex] = charId;
 
-  return { ...save, team: cleaned };
+    return { ...save, team };
+  }
+  if (existing >= 0) {
+    team.splice(existing, 1);
+    team.push(charId);
+
+    return { ...save, team };
+  }
+  if (team.length >= TEAM_SIZE) return null;
+  team.push(charId);
+
+  return { ...save, team };
+}
+
+/** 舊介面：等同 `assignTeamSlot`。 / Legacy helper: delegates to `assignTeamSlot`. */
+export function setTeamSlot(save: IdleSave, slotIndex: number, charId: string): IdleSave | null {
+  return assignTeamSlot(save, slotIndex, charId);
+}
+
+/** 把一個出戰角色移出隊伍（最少保留一人）。 / Removes a deployed character (at least one must stay). */
+export function removeTeamSlot(save: IdleSave, slotIndex: number): IdleSave | null {
+  if (slotIndex < 0 || slotIndex >= save.team.length || save.team.length <= 1) return null;
+
+  return { ...save, team: save.team.filter((_, index) => index !== slotIndex) };
+}
+
+/** 交換兩個出戰位置。 / Swaps two deployed slots. */
+export function swapTeamSlots(save: IdleSave, a: number, b: number): IdleSave | null {
+  if (a === b || a < 0 || b < 0 || a >= save.team.length || b >= save.team.length) return null;
+  const team = [...save.team];
+  const left = team[a] as string;
+  team[a] = team[b] as string;
+  team[b] = left;
+
+  return { ...save, team };
+}
+
+/** 一鍵編隊：按角色戰力取最高最多四人。 / Quick team: picks up to four highest-power owned characters. */
+export function quickTeam(save: IdleSave, config: IdleConfig): IdleSave {
+  const ranked = Object.keys(save.ledger.owned)
+    .map((id) => ({ id, power: combatPower(memberView(save, config, id)?.stats ?? { atk: 0, hp: 0, def: 0, atkSpeed: 0, skillDmg: 0, ultCharge: 0, critRate: 0, critDamage: 0, healBonus: 0, breakBonus: 0, startEnergy: 0, cooldownReduce: 0, offlineBonus: 0, dropBonus: 0 }) }))
+    .sort((left, right) => right.power - left.power || left.id.localeCompare(right.id));
+  const team = ranked.slice(0, TEAM_SIZE).map((entry) => entry.id);
+
+  return team.length === 0 ? save : { ...save, team };
 }
 
 type ItemLocation = { readonly kind: 'inventory'; readonly index: number } | { readonly kind: 'loadout'; readonly charId: string; readonly slot: SlotId };
@@ -880,43 +1129,6 @@ export function compendiumSummary(save: IdleSave, config: IdleConfig): { charact
   };
 }
 
-/** 派出派遣隊。 / Starts a dispatch. */
-export function startDispatchAction(save: IdleSave, slotIndex: number, durationH: number, config: IdleConfig, now: number): IdleSave | null {
-  const slots = startDispatchCore(save.dispatch, slotIndex, durationH, now, save.progress.chapter, config.dispatch);
-
-  return slots === null ? null : { ...save, dispatch: slots };
-}
-
-/** 領取已到期的派遣隊獎勵。 / Claims a due dispatch slot. */
-export function claimDispatchAction(
-  save: IdleSave,
-  slotIndex: number,
-  config: IdleConfig,
-  now: number,
-  rng: Rng,
-): { save: IdleSave; reward: DispatchReward } | null {
-  const result = claimDispatchCore(save.dispatch, slotIndex, now, save.progress.chapter, config.dispatch, rng);
-  if (result === null) return null;
-  const reward = result.reward;
-
-  return {
-    save: {
-      ...save,
-      dispatch: result.slots,
-      wallet: {
-        ...save.wallet,
-        gold: save.wallet.gold + reward.gold,
-        exp: save.wallet.exp + reward.exp,
-        techPoints: save.wallet.techPoints + reward.techPoints,
-        universalFragments: save.wallet.universalFragments + reward.universalFragments,
-        tickets: save.wallet.tickets + reward.tickets,
-      },
-      materials: save.materials + reward.materials,
-    },
-    reward,
-  };
-}
-
 function achievementUnlocked(id: string, save: IdleSave, config: IdleConfig): boolean {
   const best = save.stats.bestCleared;
   const ownedCount = Object.keys(save.ledger.owned).length;
@@ -984,12 +1196,12 @@ export function prestigeLoop(save: IdleSave, config: IdleConfig): IdleSave | nul
   return { ...save, progress };
 }
 
-/** 推進一步存檔的隨機種子（抽卡、洗詞條、派遣結算後呼叫）。 / Advances the save RNG seed after gacha, rerolls and dispatch claims. */
+/** 推進一步存檔的隨機種子（抽卡、洗詞條後呼叫）。 / Advances the save RNG seed after gacha and affix rerolls. */
 export function advanceSeed(save: IdleSave): IdleSave {
   return { ...save, seed: bumpSeed(save.seed) };
 }
 
-/** 更新設定（速度／跳過）。 / Updates settings (speed / skip). */
+/** 更新設定（速度／跳過／自動推關／自動首領）。 / Updates settings (speed, skip, auto push, auto boss). */
 export function updateSettings(save: IdleSave, patch: Partial<IdleSettings>): IdleSave {
   return { ...save, settings: { ...save.settings, ...patch } };
 }

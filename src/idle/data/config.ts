@@ -1,6 +1,6 @@
 /**
- * 掛機配置驗證：把 13 份 JSON 收成一份強型別 `IdleConfig`，壞資料在建置或載入時拋錯。
- * Idle config validation: bundles the thirteen JSON files into a typed `IdleConfig` and throws on malformed data.
+ * 掛機配置驗證：把 12 份 JSON 收成一份強型別 `IdleConfig`，壞資料在建置或載入時拋錯。
+ * Idle config validation: bundles the twelve JSON files into a typed `IdleConfig` and throws on malformed data.
  */
 
 import type {
@@ -16,7 +16,6 @@ import type {
   BossesConfig,
   CharacterDef,
   CharactersConfig,
-  DispatchConfig,
   EndlessBossDef,
   EndlessBossesConfig,
   EquipmentConfig,
@@ -46,7 +45,6 @@ export interface RawIdleFiles {
   readonly bosses: unknown;
   readonly endlessBosses: unknown;
   readonly achievements: unknown;
-  readonly dispatch: unknown;
   readonly balance: unknown;
 }
 
@@ -62,7 +60,6 @@ export interface IdleConfig {
   readonly bosses: BossesConfig;
   readonly endlessBosses: EndlessBossesConfig;
   readonly achievements: AchievementsConfig;
-  readonly dispatch: DispatchConfig;
   readonly balance: BalanceConfig;
 }
 
@@ -79,7 +76,6 @@ export const IDLE_CONFIG_FILES: readonly { readonly key: keyof RawIdleFiles; rea
   { key: 'bosses', file: 'bosses.json' },
   { key: 'endlessBosses', file: 'bosses_endless.json' },
   { key: 'achievements', file: 'achievements.json' },
-  { key: 'dispatch', file: 'dispatch.json' },
   { key: 'balance', file: 'balance.json' },
 ];
 
@@ -126,6 +122,10 @@ function integer(value: unknown, path: string, min = 0): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min) fail(path, `expected an integer ≥ ${String(min)}`);
 
   return value;
+}
+
+function numberList(value: unknown, path: string): number[] {
+  return list(value, path).map((entry, index) => number(entry, `${path}[${String(index)}]`, 0));
 }
 
 function oneOf<T extends string>(value: unknown, allowed: readonly T[], path: string): T {
@@ -455,6 +455,7 @@ function validateStages(raw: unknown): StageConfig {
     inChapterGrowth: number(data['inChapterGrowth'], 'stages.inChapterGrowth', 0),
     atkPerChapterMult: number(data['atkPerChapterMult'], 'stages.atkPerChapterMult', 1),
     bossFactor: number(data['bossFactor'], 'stages.bossFactor', 1),
+    chapterAdjust: data['chapterAdjust'] === undefined ? [] : numberList(data['chapterAdjust'], 'stages.chapterAdjust'),
     endless: {
       startFloor: integer(endless['startFloor'], 'stages.endless.startFloor', 1),
       bossEvery: integer(endless['bossEvery'], 'stages.endless.bossEvery', 1),
@@ -529,25 +530,6 @@ function validateAchievements(raw: unknown): AchievementsConfig {
   return { schemaVersion: integer(data['schemaVersion'], 'achievements.schemaVersion', 1), achievements };
 }
 
-function validateDispatch(raw: unknown): DispatchConfig {
-  const data = record(raw, 'dispatch');
-  const slotsByChapter = list(data['slotsByChapter'], 'dispatch.slotsByChapter').map((value, index) => integer(value, `dispatch.slotsByChapter[${String(index)}]`, 1));
-  const durations = list(data['durations'], 'dispatch.durations').map((value, index) => integer(value, `dispatch.durations[${String(index)}]`, 1));
-  if (durations.length === 0) fail('dispatch.durations', 'must not be empty');
-  const rewards = record(data['rewards'], 'dispatch.rewards');
-  number(rewards['goldPerHourBase'], 'dispatch.rewards.goldPerHourBase', 0);
-  number(rewards['expPerHourBase'], 'dispatch.rewards.expPerHourBase', 0);
-  number(rewards['techPointPerHour'], 'dispatch.rewards.techPointPerHour', 0);
-  number(rewards['materialPerHour'], 'dispatch.rewards.materialPerHour', 0);
-  number(rewards['universalFragmentChancePerHour'], 'dispatch.rewards.universalFragmentChancePerHour', 0);
-  const ticketChance = record(rewards['ticketChanceByDuration'], 'dispatch.rewards.ticketChanceByDuration');
-  for (const duration of durations) {
-    const chance = number(ticketChance[String(duration)], `dispatch.rewards.ticketChanceByDuration.${String(duration)}`, 0);
-    if (chance > 1) fail(`dispatch.rewards.ticketChanceByDuration.${String(duration)}`, 'must be ≤ 1');
-  }
-
-  return { ...(data as unknown as DispatchConfig), slotsByChapter, durations };
-}
 
 function validateBalance(raw: unknown): BalanceConfig {
   const data = record(raw, 'balance');
@@ -637,10 +619,9 @@ export function validateIdleConfig(raw: RawIdleFiles): IdleConfig {
   const bosses = validateBosses(raw.bosses, stages);
   const endlessBosses = validateEndlessBosses(raw.endlessBosses);
   const achievements = validateAchievements(raw.achievements);
-  const dispatch = validateDispatch(raw.dispatch);
   const balance = validateBalance(raw.balance);
 
-  return { attributes, skills, characters, equipment, sets, tech, gacha, stages, bosses, endlessBosses, achievements, dispatch, balance };
+  return { attributes, skills, characters, equipment, sets, tech, gacha, stages, bosses, endlessBosses, achievements, balance };
 }
 
 export { ConfigError, EQUIP_SLOTS };

@@ -192,6 +192,8 @@ export interface StageConfig {
   readonly inChapterGrowth: number;
   readonly atkPerChapterMult: number;
   readonly bossFactor: number;
+  /** 各章難度微調（預設 1）：第一章下調讓單人隊伍能通關，第二章上調迫使玩家湊隊伍。 / Per-chapter difficulty tweak (default 1). */
+  readonly chapterAdjust: readonly number[];
   readonly endless: {
     readonly startFloor: number;
     readonly bossEvery: number;
@@ -417,20 +419,6 @@ export interface AchievementDef {
 export interface AchievementsConfig {
   readonly schemaVersion: number;
   readonly achievements: readonly AchievementDef[];
-}
-
-export interface DispatchConfig {
-  readonly schemaVersion: number;
-  readonly slotsByChapter: readonly number[];
-  readonly durations: readonly number[];
-  readonly rewards: {
-    readonly goldPerHourBase: number;
-    readonly expPerHourBase: number;
-    readonly techPointPerHour: number;
-    readonly materialPerHour: number;
-    readonly universalFragmentChancePerHour: number;
-    readonly ticketChanceByDuration: Readonly<Record<string, number>>;
-  };
 }
 
 export interface OwnedCharacter {

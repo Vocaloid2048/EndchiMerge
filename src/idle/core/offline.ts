@@ -34,12 +34,17 @@ export function mobsForStage(stage: number, stages: StageConfig): number {
   return Math.min(stages.mobs.cap, stages.mobs.base + stages.mobs.perTenStages * chapters);
 }
 
-/** 主線敵人倍率：每章 ×10，章內按 1 + growth × (s − 1) 遞增；可再乘二周目倍率。 / Main-line enemy multiplier: ×10 per chapter and in-chapter growth. */
+/** 各章難度微調（未設定的章預設 1）。 / Per-chapter difficulty tweak (chapters without an entry default to 1). */
+export function chapterAdjustOf(chapter: number, stages: StageConfig): number {
+  return stages.chapterAdjust[chapter - 1] ?? 1;
+}
+
+/** 主線敵人倍率：每章 ×2.4（避免數值膨脹），章內按 1 + growth × (s − 1) 遞增；可再乘二周目倍率。 / Main-line enemy multiplier: ×2.4 per chapter (anti-inflation) and in-chapter growth. */
 export function stageEnemyMultiplier(stage: number, stages: StageConfig, extraMult = 1): number {
   const chapter = chapterOfStage(stage, stages);
   const inChapter = 1 + stages.inChapterGrowth * (stageInChapter(stage, stages) - 1);
 
-  return Math.pow(10, chapter - 1) * inChapter * extraMult;
+  return Math.pow(2.4, chapter - 1) * inChapter * chapterAdjustOf(chapter, stages) * extraMult;
 }
 
 /** 敵人攻擊倍率：每章 ×3（生存力校準；HP／防禦仍每章 ×10）。 / Enemy attack multiplier: ×3 per chapter (survivability calibration); HP/def stay ×10. */
@@ -47,7 +52,7 @@ export function stageEnemyAtkMultiplier(stage: number, stages: StageConfig, extr
   const chapter = chapterOfStage(stage, stages);
   const inChapter = 1 + stages.inChapterGrowth * (stageInChapter(stage, stages) - 1);
 
-  return Math.pow(stages.atkPerChapterMult, chapter - 1) * inChapter * extraMult;
+  return Math.pow(stages.atkPerChapterMult, chapter - 1) * inChapter * chapterAdjustOf(chapter, stages) * extraMult;
 }
 
 /** 普通敵人（小怪）數值。 / Normal enemy (mob) numbers. */
@@ -89,6 +94,10 @@ export interface StageSimResult {
   readonly rounds: number;
   readonly seconds: number;
   readonly bossResult: BattleResult | null;
+  /** 每隻小怪各自的戰鬥記錄（供 UI 演出小怪戰）。 / Per-mob fight logs, used by the UI to animate mob battles. */
+  readonly mobResults: readonly BattleResult[];
+  /** 小怪的血量上限（演出用的血條）。 / Mob HP ceiling, used by the HP bar in the animation. */
+  readonly mobHpMax: number;
 }
 
 /**
@@ -112,6 +121,8 @@ export function simulateStage(input: StageSimInput): StageSimResult {
   };
   let rounds = 0;
   let mobsCleared = 0;
+  const mobResults: BattleResult[] = [];
+  let allyHp: readonly number[] = team.map((unit) => unit.stats.hp);
 
   for (let i = 0; i < mobCount; i += 1) {
     const enemies: EnemyInput[] = [
@@ -123,11 +134,14 @@ export function simulateStage(input: StageSimInput): StageSimResult {
       attributes: input.attributes,
       battle,
       attributeDamageBonus: input.attributeDamageBonus,
+      initialHp: allyHp,
       seed: seed + i,
     });
+    mobResults.push(result);
     rounds += result.rounds;
-    if (!result.won) {
-      return { won: false, mobs: mobCount, mobsCleared: i, rounds, seconds: rounds * balance.offline.roundSeconds, bossResult: null };
+    allyHp = result.allyHpLeft;
+    if (!result.won || allyHp.every((hp) => hp <= 0)) {
+      return { won: false, mobs: mobCount, mobsCleared: i, rounds, seconds: rounds * balance.offline.roundSeconds, bossResult: null, mobResults, mobHpMax: mobStats.hp };
     }
     mobsCleared += 1;
   }
@@ -157,15 +171,16 @@ export function simulateStage(input: StageSimInput): StageSimResult {
       attributes: input.attributes,
       battle,
       attributeDamageBonus: input.attributeDamageBonus,
+      initialHp: allyHp,
       seed: seed + 1000,
     });
     rounds += bossResult.rounds;
     if (!bossResult.won) {
-      return { won: false, mobs: mobCount, mobsCleared, rounds, seconds: rounds * balance.offline.roundSeconds, bossResult };
+      return { won: false, mobs: mobCount, mobsCleared, rounds, seconds: rounds * balance.offline.roundSeconds, bossResult, mobResults, mobHpMax: mobStats.hp };
     }
   }
 
-  return { won: true, mobs: mobCount, mobsCleared, rounds, seconds: rounds * balance.offline.roundSeconds, bossResult };
+  return { won: true, mobs: mobCount, mobsCleared, rounds, seconds: rounds * balance.offline.roundSeconds, bossResult, mobResults, mobHpMax: mobStats.hp };
 }
 
 export interface StageReward {

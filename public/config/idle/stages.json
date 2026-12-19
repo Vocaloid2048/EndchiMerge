@@ -7,12 +7,13 @@
     "perTenStages": 5,
     "cap": 100
   },
-  "inChapterGrowth": 0.05,
-  "bossFactor": 6,
+  "inChapterGrowth": 0.35,
+  "bossFactor": 2.2,
+  "chapterAdjust": [0.5, 0.85, 1, 1, 1, 1, 1, 1, 1, 1],
   "endless": {
     "startFloor": 101,
     "bossEvery": 10,
     "floorWidth": 10
   },
-  "atkPerChapterMult": 3
+  "atkPerChapterMult": 1.65
 }

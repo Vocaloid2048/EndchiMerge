@@ -3,7 +3,7 @@
  * Idle local save: localStorage read/write, shape check and fresh-save creation.
  */
 
-import { createInitialSave, isIdleSaveShape, type IdleSave } from '../core/player';
+import { createInitialSave, isIdleSaveShape, normalizeSave, type IdleSave } from '../core/player';
 import type { IdleConfig } from '../data/config';
 
 export const IDLE_SAVE_KEY = 'endchimerge:idle-save';
@@ -29,7 +29,7 @@ export function createIdleSaveStore(config: IdleConfig, storage: Storage = windo
         const raw = storage.getItem(IDLE_SAVE_KEY);
         if (raw !== null) {
           const parsed: unknown = JSON.parse(raw);
-          if (isIdleSaveShape(parsed)) return { save: parsed, fresh: false };
+          if (isIdleSaveShape(parsed)) return { save: normalizeSave(parsed), fresh: false };
         }
       } catch {
         /* 壞 JSON 或 storage 被封鎖：當作新檔。 / Bad JSON or blocked storage: treat as fresh. */

@@ -48,6 +48,8 @@ export interface BattleInput {
   readonly battle: BattleConfig;
   /** 圖鑑給全隊的對屬性增傷（可略）。 / Team-wide compendium damage bonus per enemy attribute (optional). */
   readonly attributeDamageBonus?: Partial<Record<AttributeId, number>>;
+  /** 各我方角色的入場剩餘血量（可略；0 代表已陣亡不再出戰）。 / Optional starting HP per ally (0 = already dead). */
+  readonly initialHp?: readonly number[];
   readonly seed?: number;
 }
 
@@ -82,6 +84,7 @@ export interface BattleResult {
   readonly alliesAlive: number;
   readonly enemiesAlive: number;
   readonly bossHpLeftRatio: number;
+  readonly allyHpLeft: readonly number[];
   readonly events: BattleEvent[];
 }
 
@@ -183,19 +186,24 @@ function defenseFactor(def: number, k: number): number {
   return k / (Math.max(0, def) + k);
 }
 
-function makeAllies(inputs: readonly AllyUnitInput[]): AllyRuntime[] {
-  return inputs.map((unit) => ({
-    input: unit,
-    hp: unit.stats.hp,
-    maxHp: unit.stats.hp,
-    shield: 0,
-    energy: Math.min(100, Math.max(0, unit.stats.startEnergy)),
-    cooldown: 0,
-    statuses: [],
-    stunRounds: 0,
-    tauntRounds: 0,
-    alive: true,
-  }));
+function makeAllies(inputs: readonly AllyUnitInput[], initialHp?: readonly number[]): AllyRuntime[] {
+  return inputs.map((unit, index) => {
+    const startHp = initialHp?.[index];
+    const hp = startHp === undefined ? unit.stats.hp : Math.max(0, Math.min(unit.stats.hp, startHp));
+
+    return {
+      input: unit,
+      hp,
+      maxHp: unit.stats.hp,
+      shield: 0,
+      energy: Math.min(100, Math.max(0, unit.stats.startEnergy)),
+      cooldown: 0,
+      statuses: [],
+      stunRounds: 0,
+      tauntRounds: 0,
+      alive: hp > 0,
+    };
+  });
 }
 
 function makeEnemies(inputs: readonly EnemyInput[]): EnemyRuntime[] {
@@ -639,7 +647,7 @@ export function simulateBattle(input: BattleInput): BattleResult {
     events: [],
     round: 0,
   };
-  const allies = makeAllies(input.allies);
+  const allies = makeAllies(input.allies, input.initialHp);
   const enemies = makeEnemies(input.enemies);
   let won = false;
   let rounds = 0;
@@ -695,6 +703,7 @@ export function simulateBattle(input: BattleInput): BattleResult {
     alliesAlive: aliveAllies(allies).length,
     enemiesAlive: aliveEnemies(enemies).length,
     bossHpLeftRatio,
+    allyHpLeft: allies.map((ally) => (ally.alive ? ally.hp : 0)),
     events: ctx.events,
   };
 }

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "enemyBase": {
-    "hp": 90,
-    "atk": 14,
-    "def": 6
+    "hp": 9,
+    "atk": 18,
+    "def": 0.5
   },
   "battle": {
     "critRate": 0.1,
@@ -11,7 +11,7 @@
     "roundLimit": 30,
     "enrageRound": 15,
     "enragePerRound": 0.15,
-    "defenseK": 500,
+    "defenseK": 50,
     "energyPerAction": 50,
     "energyOnHit": 10,
     "attrCounterMult": 1.5,
@@ -22,22 +22,22 @@
     "healThreshold": 0.7,
     "speedPerHits": 200,
     "maxBasicHits": 3,
-    "enemyDefenseK": 500
+    "enemyDefenseK": 50
   },
   "growth": {
-    "levelGrowthPerLevel": 1.055,
+    "levelGrowthPerLevel": 1.045,
     "levelCapPerBreakthrough": 10,
     "maxBreakthrough": 9,
-    "breakthroughStatMult": 1.5,
+    "breakthroughStatMult": 1.2,
     "rarityStatMult": {
       "1": 1.0,
-      "2": 1.15,
-      "3": 1.3
+      "2": 1.08,
+      "3": 1.15
     },
     "constellationPerLayer": {
-      "1": 0.5,
-      "2": 0.75,
-      "3": 1.0
+      "1": 0.08,
+      "2": 0.1,
+      "3": 0.12
     },
     "constellationStatsByRole": {
       "dps": [
@@ -62,14 +62,14 @@
       ]
     },
     "weapon": {
-      "enhanceGrowth": 1.07,
-      "ascensionMult": 1.2,
+      "enhanceGrowth": 1.03,
+      "ascensionMult": 1.1,
       "levelsPerAscension": 10,
       "maxAscension": 9
     },
     "accessory": {
-      "enhanceGrowth": 1.04,
-      "ascensionMult": 1.25,
+      "enhanceGrowth": 1.02,
+      "ascensionMult": 1.1,
       "levelsPerAscension": 10,
       "maxAscension": 9
     }

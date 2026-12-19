@@ -32,13 +32,19 @@ export async function bootIdle(options: IdleBootOptions): Promise<void> {
   applyDesignTokens(stage);
   stage.style.width = `${String(DESIGN_WIDTH)}px`;
   stage.style.height = `${String(DESIGN_HEIGHT)}px`;
+  const backdrop = el('img', 'idle-loading__bg');
+  backdrop.src = `${import.meta.env.BASE_URL}assets/idle/bg/chapter_6.webp`;
+  backdrop.alt = '';
   const card = el('div', 'idle-loading__card');
+  const hero = el('img', 'idle-loading__hero');
+  hero.src = `${import.meta.env.BASE_URL}assets/menu/idle.webp`;
+  hero.alt = '';
   const title = el('h1', 'idle-loading__title');
   i18nText(title, 'game.idle.name');
   const status = el('p', 'idle-loading__status');
   i18nText(status, 'idle.loading');
-  appendChildren(card, title, status);
-  stage.append(card);
+  appendChildren(card, hero, title, status);
+  appendChildren(stage, backdrop, card);
   host.append(stage);
   attachStageScale({ stage });
 
