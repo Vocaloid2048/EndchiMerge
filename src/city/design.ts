@@ -18,8 +18,8 @@ export const CITY_BOARD_RECTS = {
   back: { x: 44, y: 44, width: 96, height: 96 },
   music: { x: 940, y: 44, width: 96, height: 96 },
   stats: { x: 44, y: 164, width: 992, height: 164 },
-  board: { x: 60, y: 352, width: 960, height: 960 },
-  card: { x: 44, y: 1336, width: 992, height: 488 },
+  board: { x: 90, y: 350, width: 900, height: 900 },
+  card: { x: 44, y: 1272, width: 992, height: 552 },
 } as const;
 
 export interface CityBoardLayout {

@@ -499,15 +499,15 @@ export class TowerSession {
   }
 
   /**
-   * 把最新 `fixFloors` 層校正為 PERFECT 並對齊其下的錨定層（第 4 層，或地面中心），再重算 lean。
-   * Snaps the newest `fixFloors` floors to PERFECT aligned to the anchor below them (4th floor from top, or ground centre), then recomputes lean.
+   * 把最新 `fixFloors` 層校正為 PERFECT 並對齊其下的錨定層（第 4 層，或第一層的實際落點），再重算 lean。
+   * Snaps the newest `fixFloors` floors to PERFECT aligned to the anchor below them (4th floor from top, or the first floor's actual x), then recomputes lean.
    */
   private fixRecentFloors(): void {
     const state = this.state;
     const count = Math.min(this.config.skills.fixFloors, state.floors.length);
     const start = state.floors.length - count;
-    const anchor = start > 0 ? state.floors[start - 1]! : null;
-    const anchorX = anchor === null ? this.config.crane.centerX : anchor.x;
+    const anchor = start > 0 ? state.floors[start - 1]! : state.floors[0]!;
+    const anchorX = anchor.x;
 
     for (let i = start; i < state.floors.length; i += 1) {
       const floor = state.floors[i]!;
@@ -545,8 +545,8 @@ export class TowerSession {
       ? this.config.landing.groundSafeHalfWidth
       : this.config.block.artSize * this.config.block.coreRatio;
     const rawVerdict = classifyLanding(distance, this.config.landing, catchTol);
-    /* 第一層落在這塊地基平台上永遠是 PERFECT（準確率 100%），並吸附到地面中心；超出地基才算落空。 */
-    /* A first floor landing anywhere on the foundation pad is always PERFECT (100% accuracy) and snaps to the ground centre; past the pad is a miss. */
+    /* 第一層落在這塊地基平台上永遠是 PERFECT（準確率 100%），保留實際落點不置中；超出地基才算落空。 */
+    /* A first floor landing anywhere on the foundation pad is always PERFECT (100% accuracy) and keeps its actual landing x; past the pad is a miss. */
     const verdict = groundFloor && rawVerdict !== 'miss' ? 'perfect' : rawVerdict;
     state.release = null;
 
@@ -571,7 +571,7 @@ export class TowerSession {
       ? this.config.accuracy.perfect
       : accuracyFor(verdict, distance, this.config.landing, this.config.accuracy);
     state.floors.push({
-      x: landedX(verdict, xLand, release.topX),
+      x: groundFloor ? xLand : landedX(verdict, xLand, release.topX),
       distance,
       character: release.character,
       verdict,

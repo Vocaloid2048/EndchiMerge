@@ -192,6 +192,7 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
   root.append(back, settingsButton, target, meta, motionButton, motionHint, finish, skills, bottom);
 
   let pipCount = -1;
+  let floorPanelSide: 'left' | 'right' | null = null;
   const last = {
     floors: '',
     accuracy: '',
@@ -272,7 +273,16 @@ export function createBuildScreen(options: BuildScreenOptions): BuildScreen {
           floorsPanel.hidden = true;
         }
         last.floorsKey = '';
+        floorPanelSide = null;
       } else {
+        /* 明細面板放在塔的另一側，避免遮住塔身；塔在中線或右側時放左側，左側時放右側。 */
+        /* The floor panel sits opposite the tower so it never covers it; left of the tower when it is centred or right, right when it is left. */
+        const nextSide: 'left' | 'right' =
+          tower.topX < tower.config.crane.centerX ? 'right' : 'left';
+        if (nextSide !== floorPanelSide) {
+          floorPanelSide = nextSide;
+          floorsPanel.dataset['side'] = nextSide;
+        }
         if (last.floorsHidden) {
           last.floorsHidden = false;
           floorsPanel.hidden = false;

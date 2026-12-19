@@ -2311,3 +2311,314 @@
   border-color: rgba(255, 95, 84, 0.85);
   background: rgba(255, 95, 84, 0.07);
 }
+
+
+/* ── 手機直向：字體放大、觸控選取抑制與下方間距 / Portrait: larger type, tap-highlight suppression and lower spacing ── */
+
+/* 停用行動瀏覽器點擊時的藍色 tap highlight 與文字選取；設定輸入框仍可選字。 */
+/* Disable the mobile blue tap highlight and text selection; settings inputs stay selectable. */
+.city-viewport,
+.city-viewport * {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.city-viewport {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.city-stage ::selection {
+  background: transparent;
+  color: inherit;
+}
+
+.city-stage input,
+.city-stage textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.city-stage input::selection,
+.city-stage textarea::selection {
+  background: rgba(249, 255, 81, 0.35);
+  color: inherit;
+}
+
+/* 棋盤頁面：棋盤略縮，把空間讓給下方資訊卡；卡內文字整體放大一級。 */
+/* Board screen: the grid gives some height to the info card below, whose type is scaled up a step. */
+.city-stage[data-layout='portrait'] .city-board__card {
+  padding: 24px 36px;
+}
+
+.city-stage[data-layout='portrait'] .city-board__hint {
+  font-size: 36px;
+  margin-bottom: 10px;
+}
+
+.city-stage[data-layout='portrait'] .city-board__tip {
+  font-size: 26px;
+  line-height: 1.4;
+  margin-bottom: 14px;
+}
+
+.city-stage[data-layout='portrait'] .city-board__legend {
+  gap: 10px 20px;
+}
+
+.city-stage[data-layout='portrait'] .city-legend__item {
+  font-size: 24px;
+  gap: 10px;
+}
+
+.city-stage[data-layout='portrait'] .city-legend__swatch {
+  width: 24px;
+  height: 24px;
+}
+
+.city-stage[data-layout='portrait'] .city-board__subtitle {
+  font-size: 27px;
+  margin: 16px 0 8px;
+}
+
+.city-stage[data-layout='portrait'] .city-board__rings {
+  gap: 8px 18px;
+}
+
+.city-stage[data-layout='portrait'] .city-ring-chip {
+  font-size: 23px;
+  gap: 8px;
+}
+
+.city-stage[data-layout='portrait'] .city-ring-chip__swatch {
+  width: 24px;
+  height: 24px;
+}
+
+.city-stage[data-layout='portrait'] .city-stats {
+  margin-top: 16px;
+  padding-top: 14px;
+}
+
+.city-stage[data-layout='portrait'] .city-stats__title {
+  font-size: 26px;
+  margin-bottom: 10px;
+}
+
+.city-stage[data-layout='portrait'] .city-stats__list {
+  gap: 8px 20px;
+}
+
+.city-stage[data-layout='portrait'] .city-stat {
+  gap: 10px;
+}
+
+.city-stage[data-layout='portrait'] .city-stat__swatch {
+  flex-basis: 22px;
+  width: 22px;
+  height: 22px;
+}
+
+.city-stage[data-layout='portrait'] .city-stat__name {
+  font-size: 24px;
+}
+
+.city-stage[data-layout='portrait'] .city-stat__value {
+  font-size: 22px;
+}
+
+/* 已選格子的資訊卡文字同步放大，動作鍵保留足夠按壓高度。 */
+/* Selected-cell card text is enlarged too; action buttons keep a comfortable tap height. */
+.city-stage[data-layout='portrait'] .city-board__coord {
+  font-size: 32px;
+}
+
+.city-stage[data-layout='portrait'] .city-board__ring {
+  font-size: 31px;
+}
+
+.city-stage[data-layout='portrait'] .city-board__info {
+  font-size: 28px;
+  line-height: 1.35;
+}
+
+.city-stage[data-layout='portrait'] .city-chip {
+  font-size: 29px;
+}
+
+.city-stage[data-layout='portrait'] .city-board__actions .city-btn--ghost {
+  font-size: 28px;
+}
+
+/* 工地頁面：目標、準確率、吊臂鍵、技能、平衡計、底欄與樓層明細統一放大；吊臂提示置於按鈕下方。 */
+/* Construction screen: target, accuracy, crane toggle, skills, balance meter, bottom bar and floor panel all scale up; the crane hint sits beneath its button. */
+.city-stage[data-layout='portrait'] .city-build__target {
+  top: 152px;
+  gap: 24px;
+  padding: 14px 32px;
+}
+
+.city-stage[data-layout='portrait'] .city-build__type,
+.city-stage[data-layout='portrait'] .city-build__floors {
+  font-size: 36px;
+}
+
+.city-stage[data-layout='portrait'] .city-build__meta {
+  top: 242px;
+  gap: 28px;
+  font-size: 29px;
+}
+
+.city-stage[data-layout='portrait'] .city-motion {
+  top: 152px;
+  padding: 14px 24px;
+  font-size: 27px;
+}
+
+.city-stage[data-layout='portrait'] .city-motion-hint {
+  display: block;
+  position: absolute;
+  left: 44px;
+  top: 220px;
+  width: 286px;
+  margin: 0;
+  text-align: left;
+  font-size: 22px;
+  line-height: 1.3;
+  color: var(--color-fg-muted);
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+  z-index: 26;
+}
+
+.city-stage[data-layout='portrait'] .city-skills {
+  top: 286px;
+  height: 82px;
+  gap: 12px;
+  padding: 8px 14px;
+}
+
+.city-stage[data-layout='portrait'] .city-skills__label {
+  font-size: 19px;
+}
+
+.city-stage[data-layout='portrait'] .city-skills__count {
+  font-size: 32px;
+}
+
+.city-stage[data-layout='portrait'] .city-skill {
+  gap: 8px;
+  font-size: 23px;
+}
+
+.city-stage[data-layout='portrait'] .city-skill__icon .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.city-stage[data-layout='portrait'] .city-skill__meta {
+  font-size: 19px;
+}
+
+.city-stage[data-layout='portrait'] .city-finish {
+  top: 152px;
+  padding: 18px 34px;
+  font-size: 34px;
+}
+
+.city-stage[data-layout='portrait'] .city-balance {
+  top: -1106px;
+  width: 196px;
+  gap: 12px;
+  padding: 18px 16px 16px;
+}
+
+.city-stage[data-layout='portrait'] .city-balance__title {
+  font-size: 30px;
+}
+
+.city-stage[data-layout='portrait'] .city-balance__track {
+  height: 26px;
+}
+
+.city-stage[data-layout='portrait'] .city-balance__marker {
+  width: 34px;
+  height: 34px;
+  border-width: 5px;
+}
+
+.city-stage[data-layout='portrait'] .city-balance__value {
+  font-size: 40px;
+}
+
+/* 底欄上移並維持在混凝土地基之下；與頁腳公告留出清楚間距。 */
+/* The bottom bar moves up while staying below the concrete pad, leaving clear space above the footer notice. */
+.city-stage[data-layout='portrait'] .city-build__bottom {
+  bottom: 88px;
+  height: 128px;
+  gap: 24px;
+  padding: 12px 30px;
+}
+
+.city-stage[data-layout='portrait'] .city-build__chances {
+  gap: 8px;
+}
+
+.city-stage[data-layout='portrait'] .city-build__label {
+  font-size: 27px;
+}
+
+.city-stage[data-layout='portrait'] .city-pip {
+  width: 36px;
+  height: 36px;
+}
+
+.city-stage[data-layout='portrait'] .city-build__hint {
+  font-size: 30px;
+  line-height: 1.25;
+}
+
+.city-stage[data-layout='portrait'] .city-build__popvalue {
+  font-size: 54px;
+}
+
+.city-stage[data-layout='portrait'] .city-floor-panel {
+  bottom: calc(100% + 22px);
+  width: 430px;
+  gap: 8px;
+  padding: 16px 20px 14px;
+}
+
+/* 樓層明細與塔身保持距離：塔在左半時面板靠右，塔在中線或右半時面板靠左。 */
+/* The floor details keep clear of the tower: right-aligned when the tower is on the left half, left-aligned otherwise. */
+.city-stage[data-layout='portrait'] .city-floor-panel[data-side='right'] {
+  left: auto;
+  right: 0;
+}
+
+.city-stage[data-layout='portrait'] .city-floor-panel__title {
+  font-size: 27px;
+}
+
+.city-stage[data-layout='portrait'] .city-floor-list {
+  gap: 6px;
+}
+
+.city-stage[data-layout='portrait'] .city-floor-row {
+  gap: 14px;
+  font-size: 26px;
+  line-height: 1.3;
+}
+
+/* 頁腳公告：略為放大並加高，與上方卡片／底欄保持距離。 */
+/* Footer notice: slightly larger and taller, kept clear of the card / bottom bar above. */
+.city-stage[data-layout='portrait'] .city-notice {
+  left: 16px;
+  right: 16px;
+  bottom: 4px;
+}
+
+.city-stage[data-layout='portrait'] .city-notice .notice__line {
+  font-size: 17px;
+  line-height: 1.3;
+}

@@ -46,7 +46,7 @@ describe('TowerSession basics', () => {
     expect(DEFAULT_CITY_CONFIG.crane.periodMs).toBe(3200);
   });
 
-  it('treats any bottom-floor landing inside the ground safety pad as PERFECT at the ground centre', () => {
+  it('treats any bottom-floor landing inside the ground safety pad as PERFECT while keeping its landed x', () => {
     for (const offset of [-280, -90, 0, 60, 280]) {
       const tower = makeTower();
       expect(dropAt(tower, offset)).toBe(true);
@@ -54,7 +54,11 @@ describe('TowerSession basics', () => {
       expect(tower.phase).toBe('ready');
       expect(tower.floors[0]!.verdict).toBe('perfect');
       expect(tower.floors[0]!.accuracy).toBe(1);
-      expect(tower.floors[0]!.x).toBe(DEFAULT_CITY_CONFIG.crane.centerX);
+      expect(Math.abs(tower.floors[0]!.x - (DEFAULT_CITY_CONFIG.crane.centerX + offset))).toBeLessThan(1.6);
+      if (offset !== 0) {
+        expect(Math.abs(tower.floors[0]!.x - DEFAULT_CITY_CONFIG.crane.centerX)).toBeGreaterThan(0);
+      }
+      expect(tower.topX).toBe(tower.floors[0]!.x);
       expect(tower.perfectCount).toBe(1);
       expect(tower.allPerfect).toBe(true);
       expect(tower.lean).toBe(0);
@@ -70,7 +74,7 @@ describe('TowerSession basics', () => {
     const tower = makeTower({ config });
     dropAt(tower, 88);
     expect(tower.floorCount).toBe(1);
-    expect(tower.floors[0]!.x).toBe(DEFAULT_CITY_CONFIG.crane.centerX);
+    expect(Math.abs(tower.floors[0]!.x - (DEFAULT_CITY_CONFIG.crane.centerX + 88))).toBeLessThan(1.6);
     expect(tower.phase).toBe('ready');
     dropAt(tower, 104);
     expect(tower.floors[1]!.verdict).toBe('crooked');
@@ -269,6 +273,22 @@ describe('TowerSession skills', () => {
     expect(tower.lean).toBe(0);
     expect(tower.skillPoints).toBe(0);
     expect(tower.canUseSkill('fix')).toBe(false);
+  });
+
+  it('anchors the fix skill to an off-centre first floor instead of snapping it to the ground centre', () => {
+    const tower = makeTower({ typeId: 'residential' });
+    dropAt(tower, 240);
+    const groundX = tower.floors[0]!.x;
+    expect(groundX).not.toBeCloseTo(DEFAULT_CITY_CONFIG.crane.centerX, 0);
+    for (let floor = 2; floor <= 5; floor += 1) dropAt(tower, 0);
+    expect(tower.floorCount).toBe(5);
+    expect(tower.useSkill('fix')).toBe(true);
+    expect(tower.floors[0]!.x).toBe(groundX);
+    const anchorX = tower.floors[1]!.x;
+    for (let i = 2; i < 5; i += 1) {
+      expect(tower.floors[i]!.x).toBe(anchorX);
+      expect(tower.floors[i]!.verdict).toBe('perfect');
+    }
   });
 });
 
