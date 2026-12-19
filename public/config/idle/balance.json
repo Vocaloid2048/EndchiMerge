@@ -132,6 +132,13 @@
       "inChapterRewardGrowth": 0.05
     }
   },
+  "drops": {
+    "chapterClearTickets": 10,
+    "chapterClearEssence": 20,
+    "bossShardChance": 0.2,
+    "bossConstellationChance": 0.01,
+    "bossAccessoryChance": 1
+  },
   "offline": {
     "baseCapHours": 8,
     "maxCapHours": 24,

@@ -1,85 +1,1411 @@
 /*
- * 掛機大廳：入口為止的標題、狀態面板與返回鍵，幾何不依 Figma 稿而用置中欄排。
- * Idle lobby: title, status panel and back button up to the entry; laid out as a centred column.
+ * 掛機玩法介面：響應式 DOM 版面（手機直向優先、PC 橫向三欄），非 1920×1080 固定畫布。
+ * Idle mode UI: a responsive DOM layout (portrait phones first, three columns on landscape desktops), no fixed canvas.
  */
 
-.idle-lobby__root {
-  position: absolute;
-  inset: 0;
+/* ── 載入畫面 / Loading screen ─────────────────────────────────────────── */
+
+.idle-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.idle-loading__card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 28px;
-  padding: 96px 64px 120px;
+  gap: 14px;
+  padding: 44px 56px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 28px;
+  background: rgba(22, 23, 29, 0.82);
   text-align: center;
+  backdrop-filter: blur(16px);
 }
 
-.idle-lobby__title {
+.idle-loading__title {
   margin: 0;
-  font-size: 72px;
+  font-size: 56px;
   font-weight: 500;
   letter-spacing: 0.04em;
 }
 
-.idle-lobby__tagline {
+.idle-loading__status {
   margin: 0;
   color: var(--color-fg-muted);
-  font-size: 30px;
-  letter-spacing: 0.06em;
+  font-size: 24px;
 }
 
-.idle-lobby__panel {
-  position: relative;
-  align-items: center;
-  gap: 18px;
-  width: 1040px;
-  max-width: 100%;
-  padding: 44px 56px;
-}
+/* ── 應用外殼 / App shell ──────────────────────────────────────────────── */
 
-.idle-lobby__heading {
-  margin: 0;
-  font-size: 40px;
-  font-weight: 500;
-}
-
-.idle-lobby__note,
-.idle-lobby__preview {
-  margin: 0;
-  color: var(--color-fg-muted);
-  font-size: 26px;
-  line-height: 1.5;
-}
-
-.idle-lobby__preview[data-state='ready'] {
-  color: var(--color-sp-full);
-}
-
-.idle-lobby__preview[data-state='error'] {
-  color: var(--color-badge-3);
-}
-
-.idle-lobby__back {
-  appearance: none;
-  padding: 18px 52px;
-  border: 1px solid var(--glass-stroke);
-  border-radius: 999px;
-  background-color: var(--glass-fill);
+.idle-app {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   color: var(--color-fg);
-  font: inherit;
-  font-size: 30px;
-  font-weight: 500;
+  font-family: var(--font-sans);
+}
+
+.idle-app [hidden] {
+  display: none !important;
+}
+
+.idle-app button,
+.idle-app select {
+  font-family: inherit;
+}
+
+.idle-top {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(14, 15, 20, 0.82);
+  backdrop-filter: blur(14px);
+}
+
+.idle-brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.idle-brand__name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.idle-brand__zh {
+  color: var(--color-fg-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.idle-res {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+  order: 3;
+  min-width: 0;
+}
+
+.idle-res__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.idle-res__label {
+  color: var(--color-fg-dim);
+}
+
+.idle-res__value {
+  font-weight: 600;
+}
+
+.idle-top__back {
+  margin-left: auto;
+}
+
+.idle-body {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.idle-main {
+  height: 100%;
+  overflow-y: auto;
+  padding: 12px 12px 86px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.idle-nav {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(14, 15, 20, 0.92);
+  backdrop-filter: blur(14px);
+}
+
+.idle-nav__list {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.idle-nav__list::-webkit-scrollbar {
+  display: none;
+}
+
+.idle-nav__btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-fg-muted);
+  font-size: 15px;
+  white-space: nowrap;
   cursor: pointer;
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
 }
 
-.idle-lobby__back:hover {
-  border-color: var(--color-fg);
+.idle-nav__btn--active {
+  border-color: #f9ff51;
+  background: rgba(249, 255, 81, 0.12);
+  color: #f9ff51;
 }
 
-.idle-lobby__back:focus-visible {
-  outline: 4px solid #f9ff51;
-  outline-offset: 4px;
+.idle-side {
+  display: none;
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .idle-brand__name {
+    font-size: 18px;
+  }
+
+  .idle-res {
+    flex: 1 1 auto;
+    order: 0;
+    width: auto;
+  }
+
+  .idle-res__item {
+    font-size: 13px;
+  }
+
+  .idle-body {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr) 300px;
+  }
+
+  .idle-nav {
+    position: static;
+    z-index: auto;
+    padding: 16px 10px;
+    border-top: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(14, 15, 20, 0.55);
+  }
+
+  .idle-nav__list {
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .idle-nav__btn {
+    width: 100%;
+    text-align: left;
+  }
+
+  .idle-main {
+    height: auto;
+    min-height: 0;
+    padding: 18px 22px 26px;
+  }
+
+  .idle-side {
+    display: block;
+    overflow-y: auto;
+    padding: 18px 14px;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(14, 15, 20, 0.45);
+  }
+
+  .idle-side .idle-card + .idle-card {
+    margin-top: 12px;
+  }
+}
+
+/* ── 共用元件 / Shared primitives ──────────────────────────────────────── */
+
+.idle-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.idle-screen__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.idle-screen__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.idle-screen__head > .idle-row {
+  margin-left: auto;
+}
+
+.idle-muted {
+  color: var(--color-fg-muted);
+}
+
+p.idle-muted,
+span.idle-muted {
+  margin: 2px 0;
+  font-size: 13px;
+}
+
+.idle-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: rgba(22, 23, 29, 0.82);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.idle-card__title {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.idle-subtitle {
+  margin: 14px 0 6px;
+  color: var(--color-fg-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.idle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.idle-row--wrap {
+  flex-wrap: wrap;
+}
+
+.idle-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.idle-empty {
+  padding: 26px 14px;
+  text-align: center;
+}
+
+.idle-tip {
+  font-size: 12px;
+}
+
+.idle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.idle-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--color-fg-muted);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.idle-chip--good {
+  background: rgba(156, 255, 159, 0.14);
+  color: #9cff9f;
+}
+
+.idle-chip--accent {
+  background: rgba(249, 255, 81, 0.14);
+  color: #f9ff51;
+}
+
+.idle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--color-fg);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.idle-btn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.5);
+  filter: brightness(1.15);
+}
+
+.idle-btn:focus-visible,
+.idle-tab:focus-visible,
+.idle-nav__btn:focus-visible,
+.idle-char__main:focus-visible,
+.idle-team__slot:focus-visible,
+.idle-gacha-card:focus-visible,
+.idle-select:focus-visible {
+  outline: 3px solid #f9ff51;
+  outline-offset: 2px;
+}
+
+.idle-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.idle-btn--sm {
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+
+.idle-btn--primary {
+  border-color: transparent;
+  background: #f9ff51;
+  color: #1b1b1f;
+}
+
+.idle-btn--on {
+  border-color: #f9ff51;
+  background: rgba(249, 255, 81, 0.14);
+  color: #f9ff51;
+}
+
+.idle-btn--danger {
+  border-color: rgba(255, 143, 143, 0.6);
+  background: rgba(255, 143, 143, 0.1);
+  color: #ffb3b3;
+}
+
+.idle-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.idle-tab {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-fg-muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.idle-tab--active {
+  border-color: #f9ff51;
+  background: rgba(249, 255, 81, 0.12);
+  color: #f9ff51;
+}
+
+.idle-field {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 8px;
+}
+
+.idle-select {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  background: rgba(30, 31, 38, 0.92);
+  color: var(--color-fg);
+  font-size: 14px;
+}
+
+.idle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.idle-actions--tight {
+  margin-top: 6px;
+}
+
+.idle-portrait {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  object-fit: contain;
+}
+
+.idle-portrait--sm {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.idle-portrait--lg {
+  width: 108px;
+  height: 108px;
+  border-radius: 18px;
+}
+
+.idle-portrait--xs {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.idle-portrait--dim {
+  opacity: 0.28;
+  filter: grayscale(1);
+}
+
+.idle-r1 {
+  color: #cfd3dc;
+}
+
+.idle-r2 {
+  color: #c9a7ff;
+}
+
+.idle-r3 {
+  color: #ffd76a;
+}
+
+/* ── 戰鬥畫面 / Battle screen ──────────────────────────────────────────── */
+
+.idle-arena {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.idle-arena__enemy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 14px 14px;
+  border: 1px solid rgba(255, 143, 143, 0.25);
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 143, 143, 0.18), rgba(22, 23, 29, 0.85) 62%);
+  text-align: center;
+}
+
+.idle-emblem {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.idle-arena__bossname {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.idle-bar {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.idle-bar--ally,
+.idle-bar--energy {
+  height: 7px;
+  max-width: none;
+}
+
+.idle-bar__fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #9cff9f, #f9ff51);
+  transition: width 180ms ease;
+}
+
+.idle-bar--boss .idle-bar__fill {
+  background: linear-gradient(90deg, #ff8f8f, #ff5b5b);
+}
+
+.idle-bar--shield .idle-bar__fill {
+  background: linear-gradient(90deg, #7fd4ff, #4aa8ff);
+}
+
+.idle-bar--ally .idle-bar__fill {
+  background: linear-gradient(90deg, #9cff9f, #b4f06a);
+}
+
+.idle-bar--energy .idle-bar__fill {
+  background: linear-gradient(90deg, #ffe066, #f9ff51);
+}
+
+.idle-bar__text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.idle-charge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 143, 143, 0.18);
+  color: #ffb3b3;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.idle-round {
+  font-size: 13px;
+}
+
+.idle-popup {
+  position: absolute;
+  top: 38%;
+  right: 16%;
+  color: #f9ff51;
+  font-size: 22px;
+  font-weight: 700;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.idle-popup--show {
+  animation: idle-pop 700ms ease-out;
+}
+
+@keyframes idle-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+
+  25% {
+    opacity: 1;
+    transform: translateY(0) scale(1.05);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) scale(1);
+  }
+}
+
+.idle-arena__skip {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.idle-arena__allies {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.idle-ally {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: rgba(22, 23, 29, 0.8);
+  text-align: center;
+}
+
+.idle-ally .idle-portrait {
+  width: 48px;
+  height: 48px;
+}
+
+.idle-ally__name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idle-ally__meta {
+  color: var(--color-fg-muted);
+  font-size: 11px;
+}
+
+.idle-logcard {
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(14, 15, 20, 0.72);
+}
+
+.idle-arena__logtitle {
+  margin-bottom: 6px;
+  color: var(--color-fg-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.idle-log {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 150px;
+  overflow-y: auto;
+  color: var(--color-fg-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.idle-log--main {
+  max-height: 220px;
+}
+
+.idle-log__line {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.idle-squad {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.idle-squad__unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: center;
+}
+
+.idle-squad__name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.idle-squad__meta {
+  color: var(--color-fg-muted);
+  font-size: 11px;
+}
+
+.idle-stagecard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.idle-stagecard .idle-btn {
+  align-self: stretch;
+}
+
+.idle-stagecard__boss {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.idle-stagecard__bosstext {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.idle-stagecard__bossname {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.idle-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.idle-result--win {
+  border-color: rgba(156, 255, 159, 0.45);
+  background: linear-gradient(180deg, rgba(156, 255, 159, 0.12), rgba(22, 23, 29, 0.85));
+}
+
+.idle-result--lose {
+  border-color: rgba(255, 143, 143, 0.45);
+  background: linear-gradient(180deg, rgba(255, 143, 143, 0.12), rgba(22, 23, 29, 0.85));
+}
+
+.idle-result__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.idle-result__line {
+  margin: 0;
+  color: var(--color-fg);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.idle-result .idle-btn {
+  align-self: stretch;
+  margin-top: 6px;
+}
+
+/* ── 角色畫面 / Roster screen ──────────────────────────────────────────── */
+
+.idle-roster__layout,
+.idle-gear__layout,
+.idle-compendium__grid,
+.idle-tech__grid,
+.idle-more__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.idle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+}
+
+.idle-char {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.idle-char--selected {
+  background: rgba(249, 255, 81, 0.08);
+  outline: 2px solid #f9ff51;
+}
+
+.idle-char__main {
+  display: grid;
+  flex: 1;
+  grid-template-areas:
+    'img name'
+    'img meta';
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  min-width: 0;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.idle-char__main .idle-portrait {
+  grid-area: img;
+  width: 44px;
+  height: 44px;
+}
+
+.idle-char__name {
+  grid-area: name;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idle-char__main .idle-muted {
+  grid-area: meta;
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idle-team {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.idle-team__slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.idle-team__slot--selected {
+  border-color: #f9ff51;
+  background: rgba(249, 255, 81, 0.1);
+}
+
+.idle-team__index {
+  color: var(--color-fg-muted);
+  font-size: 11px;
+}
+
+.idle-team__name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idle-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.idle-detail__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.idle-detail__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.idle-detail__name {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.idle-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+}
+
+.idle-stats__cell {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 13px;
+}
+
+.idle-stats__value {
+  font-weight: 600;
+}
+
+.idle-skills {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.idle-skills__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.idle-skills__name {
+  font-weight: 600;
+}
+
+/* 手機：角色詳情排在清單之前，點選後不必滑過整份名單。 */
+/* Phones: the detail panel precedes the list so a tap does not need scrolling past the whole roster. */
+.idle-roster__layout .idle-detail {
+  order: 1;
+}
+
+.idle-roster__layout .idle-list {
+  order: 2;
+}
+
+@media (min-width: 720px) and (orientation: landscape) {
+  .idle-roster__layout {
+    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  }
+
+  .idle-roster__layout .idle-list {
+    order: 1;
+  }
+
+  .idle-roster__layout .idle-detail {
+    order: 2;
+  }
+
+  .idle-gear__layout,
+  .idle-compendium__grid,
+  .idle-tech__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .idle-more__grid {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1280px) and (orientation: landscape) {
+  .idle-tech__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ── 抽卡畫面 / Gacha screen ───────────────────────────────────────────── */
+
+.idle-gacha-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.idle-gacha-grid--all {
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+}
+
+.idle-gacha-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.idle-gacha-card--selected {
+  border-color: #f9ff51;
+  background: rgba(249, 255, 81, 0.1);
+}
+
+.idle-gacha-card--sm {
+  padding: 6px 2px;
+}
+
+.idle-gacha-card--sm .idle-portrait {
+  width: 40px;
+  height: 40px;
+}
+
+.idle-gacha-card__name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idle-gacha-card--sm .idle-gacha-card__name {
+  font-size: 11px;
+}
+
+.idle-gacha-card .idle-muted {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idle-outcomes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.idle-outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.idle-outcome__name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ── 裝備畫面 / Gear screen ────────────────────────────────────────────── */
+
+.idle-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.idle-item:last-child {
+  border-bottom: 0;
+}
+
+.idle-item--empty {
+  padding: 8px 0;
+}
+
+.idle-item__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.idle-item__name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.idle-item__mods {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* ── 圖鑑畫面 / Compendium screen ──────────────────────────────────────── */
+
+.idle-book {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.idle-book:last-child {
+  border-bottom: 0;
+}
+
+.idle-book__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.idle-book__name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.idle-book__icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.idle-book__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 6px;
+}
+
+.idle-book__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.idle-book__cell--done {
+  border: 1px solid rgba(156, 255, 159, 0.4);
+  opacity: 1;
+}
+
+.idle-book__cellname {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ── 科技、派遣、更多 / Tech, dispatch, more ───────────────────────────── */
+
+.idle-tech__node {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.idle-tech__node:last-child {
+  border-bottom: 0;
+}
+
+.idle-tech__node--owned {
+  opacity: 0.85;
+}
+
+.idle-tech__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.idle-tech__name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.idle-dispatch__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.idle-achievement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.idle-achievement:last-child {
+  border-bottom: 0;
+}
+
+.idle-achievement--claimed {
+  opacity: 0.75;
+}
+
+.idle-achievement__info {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.idle-achievement__name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.idle-achievement .idle-muted {
+  font-size: 12px;
+}
+
+.idle-side__power {
+  margin-bottom: 8px;
+  color: #f9ff51;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.idle-side__team {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.idle-side__member {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+}
+
+.idle-side__name {
+  font-weight: 600;
+}
+
+.idle-side__member .idle-muted {
+  font-size: 11px;
+}
+
+/* ── 模態框與提示 / Modal and toast ────────────────────────────────────── */
+
+.idle-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.idle-modal__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, 100%);
+  max-height: 84vh;
+  overflow-y: auto;
+}
+
+.idle-modal__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.idle-modal__line {
+  margin: 0;
+  color: var(--color-fg);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.idle-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.idle-toast {
+  position: fixed;
+  bottom: 86px;
+  left: 50%;
+  z-index: 70;
+  max-width: min(620px, calc(100vw - 28px));
+  padding: 10px 18px;
+  border: 1px solid rgba(249, 255, 81, 0.4);
+  border-radius: 14px;
+  background: rgba(20, 21, 28, 0.96);
+  color: var(--color-fg);
+  font-size: 14px;
+  line-height: 1.45;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 10px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.idle-toast--show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .idle-toast {
+    bottom: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idle-popup--show {
+    animation: none;
+    opacity: 0;
+  }
+
+  .idle-toast,
+  .idle-bar__fill,
+  .idle-btn {
+    transition: none;
+  }
 }

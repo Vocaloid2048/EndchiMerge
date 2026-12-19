@@ -594,6 +594,10 @@ function validateBalance(raw: unknown): BalanceConfig {
   for (const key of ['mobGoldBase', 'mobExpBase', 'essenceChance', 'essenceBase', 'bossGoldBase', 'bossExpBase', 'bossEssenceBase', 'stageClearGoldBase', 'stageClearExpBase', 'stageClearEssenceBase', 'techPointStageBase', 'techPointBossBase', 'universalFragmentChance', 'ticketChanceBossMin', 'ticketChanceBossMax', 'rewardChapterMult', 'inChapterRewardGrowth'] as const) {
     number(rewards[key], `balance.economy.rewards.${key}`, 0);
   }
+  const drops = record(data['drops'], 'balance.drops');
+  for (const key of ['chapterClearTickets', 'chapterClearEssence', 'bossShardChance', 'bossConstellationChance', 'bossAccessoryChance'] as const) {
+    number(drops[key], `balance.drops.${key}`, 0);
+  }
   const offline = record(data['offline'], 'balance.offline');
   number(offline['baseCapHours'], 'balance.offline.baseCapHours', 1);
   number(offline['maxCapHours'], 'balance.offline.maxCapHours', offline['baseCapHours'] as number);

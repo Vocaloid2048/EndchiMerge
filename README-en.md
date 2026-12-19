@@ -43,7 +43,7 @@ The site opens on a menu: one tile per game (art above, name below). Press a til
 - `?game=merge` opens EndchiMerge directly; no parameter means the menu. Switching always reloads — the level table, the physics world and the leaderboard token are built only at the moment a game is entered.
 - Backing out of a started run (at least one drop) asks first, with the confirm button locked for five seconds; a run with no drop leaves at once. Cancelling stays in the run with its state intact.
 - Endchi City saves after every build step, so its back button returns to the menu at once.
-- Games that are not out yet (Three in a Row) are marked "Coming soon" and disabled on the menu; Endchi City opens directly at `?game=citybloxx` and Endchi: Reunion Expedition at `?game=idle` (the expedition currently shows a lobby screen while its gameplay UI is being built).
+- Games that are not out yet (Three in a Row) are marked "Coming soon" and disabled on the menu; Endchi City opens directly at `?game=citybloxx` and Endchi: Reunion Expedition at `?game=idle` (the expedition is a P3 local-save prototype: auto battles, offline settlement, roster, gacha, gear, compendium, tech tree and dispatch; Firebase sign-in and cloud saves await P2).
 - Adding a game means one row in `src/game/gameCatalog.ts` plus one boot branch in `src/main.ts`; see `docs/menu.md`. Menu art is composed from the character portraits by `npm run menu-art`.
 
 ## <span style="color:#569CD6">🎮 How to play</span>

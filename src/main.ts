@@ -135,7 +135,7 @@ async function bootstrap(): Promise<void> {
   }
 
   if (route.id === 'idle') {
-    await bootIdle({ host });
+    await bootIdle({ host, preferences });
 
     return;
   }

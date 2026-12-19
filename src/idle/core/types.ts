@@ -371,12 +371,21 @@ export interface PrestigeConfig {
   readonly enemyMultPerLoop: number;
 }
 
+export interface DropsConfig {
+  readonly chapterClearTickets: number;
+  readonly chapterClearEssence: number;
+  readonly bossShardChance: number;
+  readonly bossConstellationChance: number;
+  readonly bossAccessoryChance: number;
+}
+
 export interface BalanceConfig {
   readonly schemaVersion: number;
   readonly enemyBase: { readonly hp: number; readonly atk: number; readonly def: number };
   readonly battle: BattleConfig;
   readonly growth: GrowthConfig;
   readonly economy: EconomyConfig;
+  readonly drops: DropsConfig;
   readonly offline: OfflineConfig;
   readonly shards: ShardsConfig;
   readonly compendium: CompendiumConfig;
