@@ -1,59 +1,21 @@
 /**
- * 更多畫面：成就、二周目、設定（速度／跳過／語言）、帳號說明、重置存檔與非官方聲明。
- * More screen: achievements, New Game+, settings (speed/skip/language), account note, save reset and the unofficial notice.
+ * 更多畫面：二周目、設定（速度／跳過／語言）、帳號說明、重置存檔與非官方聲明。
+ * More screen: New Game+, settings (speed/skip/language), account note, save reset and the unofficial notice.
  */
 
 import { LOCALES, LOCALE_LABELS, isLocale, t } from '../../../i18n';
 import { appendChildren, el } from '../../../ui/dom';
 import { createNotice } from '../../../ui/notice';
-import {
-  achievementsState,
-  claimAchievement,
-  prestigeLoop,
-  updateSettings,
-  type IdleSave,
-} from '../../core/player';
+import { prestigeLoop, updateSettings, type IdleSave } from '../../core/player';
 import type { IdleUiContext } from '../context';
-import { num } from '../format';
-
-function buildAchievements(ctx: IdleUiContext, save: IdleSave): HTMLElement {
-  const config = ctx.config;
-  const card = el('div', 'idle-card');
-  card.append(el('h3', 'idle-card__title', t('idle.more.achievements')));
-  for (const entry of achievementsState(save, config)) {
-    const row = el('div', `idle-achievement${entry.claimed ? ' idle-achievement--claimed' : ''}`);
-    const info = el('div', 'idle-achievement__info');
-    const rewards: string[] = [];
-    if (entry.def.reward.universalFragments !== undefined) rewards.push(`${t('idle.res.fragments')} ×${num(entry.def.reward.universalFragments)}`);
-    if (entry.def.reward.tickets !== undefined) rewards.push(`${t('idle.res.tickets')} ×${num(entry.def.reward.tickets)}`);
-    appendChildren(
-      info,
-      el('div', 'idle-achievement__name', entry.def.name),
-      el('div', 'idle-muted', `${entry.def.description} · ${rewards.join('、')}`),
-    );
-    row.append(info);
-    if (entry.claimed) row.append(el('span', 'idle-chip idle-chip--good', t('idle.more.claimed')));
-    else if (entry.unlocked) {
-      const claim = el('button', 'idle-btn idle-btn--sm idle-btn--primary', t('idle.more.claim'));
-      claim.type = 'button';
-      claim.addEventListener('click', (): void => {
-        const next = claimAchievement(ctx.getSave(), entry.def.id, config);
-        if (next !== null) ctx.commit(next);
-      });
-      row.append(claim);
-    } else {
-      row.append(el('span', 'idle-muted', t('idle.more.locked')));
-    }
-    card.append(row);
-  }
-
-  return card;
-}
+import { uiIcon } from '../icons';
 
 function buildPrestigeCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
   const config = ctx.config;
   const card = el('div', 'idle-card');
-  card.append(el('h3', 'idle-card__title', t('idle.more.prestige')));
+  const title = el('h3', 'idle-card__title idle-more__title');
+  title.append(uiIcon('rotate'), el('span', undefined, t('idle.more.prestige')));
+  card.append(title);
   card.append(el('p', 'idle-muted', t('idle.more.prestigeDesc')));
   const ready = save.progress.highestCleared >= config.balance.prestige.requiredClearedStage;
   if (ready) {
@@ -100,12 +62,23 @@ function buildSettingsCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
   }
   card.append(speedLabel, speeds);
 
-  const skipButton = el('button', save.settings.skipBattle ? 'idle-btn idle-btn--on' : 'idle-btn', t('idle.more.skip'));
-  skipButton.type = 'button';
-  skipButton.addEventListener('click', (): void => {
-    ctx.commit(updateSettings(ctx.getSave(), { skipBattle: !ctx.getSave().settings.skipBattle }));
+  const autoRow = el('div', 'idle-actions idle-more__autos');
+  const autoPush = el('button', save.settings.autoPush ? 'idle-btn idle-btn--sm idle-btn--on' : 'idle-btn idle-btn--sm');
+  autoPush.type = 'button';
+  autoPush.prepend(uiIcon('play'));
+  autoPush.append(el('span', undefined, `${t('idle.battle.autoPush')} · ${t(save.settings.autoPush ? 'idle.toggle.on' : 'idle.toggle.off')}`));
+  autoPush.addEventListener('click', (): void => {
+    ctx.commit(updateSettings(ctx.getSave(), { autoPush: !ctx.getSave().settings.autoPush }));
   });
-  card.append(skipButton);
+  const autoBoss = el('button', save.settings.autoBoss ? 'idle-btn idle-btn--sm idle-btn--on' : 'idle-btn idle-btn--sm');
+  autoBoss.type = 'button';
+  autoBoss.prepend(uiIcon('crown'));
+  autoBoss.append(el('span', undefined, `${t('idle.battle.autoBoss')} · ${t(save.settings.autoBoss ? 'idle.toggle.on' : 'idle.toggle.off')}`));
+  autoBoss.addEventListener('click', (): void => {
+    ctx.commit(updateSettings(ctx.getSave(), { autoBoss: !ctx.getSave().settings.autoBoss }));
+  });
+  autoRow.append(autoPush, autoBoss);
+  card.append(autoRow);
 
   const langLabel = el('label', 'idle-field');
   langLabel.append(el('span', 'idle-muted', t('idle.more.language')));
@@ -158,7 +131,7 @@ export function renderMore(ctx: IdleUiContext): HTMLElement {
   screen.append(head);
 
   const grid = el('div', 'idle-more__grid');
-  grid.append(buildAchievements(ctx, save), buildSettingsCard(ctx, save));
+  grid.append(buildSettingsCard(ctx, save));
 
   const side = el('div', 'idle-stack');
   side.append(buildPrestigeCard(ctx, save));

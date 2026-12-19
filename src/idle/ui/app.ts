@@ -6,19 +6,22 @@
 import type { PreferencesStore } from '../../game/preferences';
 import { t, type MessageKey } from '../../i18n';
 import { appendChildren, el } from '../../ui/dom';
-import { nextStageInfo, settleOffline, squadPower, teamViews, touchSave, type IdleSave, type OfflineSummary } from '../core/player';
+import { nextStageInfo, settleOffline, squadPower, teamViews, touchSave, yieldPerMinute, type IdleSave, type OfflineSummary } from '../core/player';
 import type { IdleConfig } from '../data/config';
 import type { IdleSaveStore } from '../save/store';
 import { IDLE_TABS, type IdleTab, type IdleUiContext, type ModalOptions } from './context';
-import { attrName, duration as fmtDuration, num } from './format';
+import { buildAttrIcons } from './attricons';
+import { charName, duration as fmtDuration, num, portraitUrl } from './format';
+import { attrIcon, resourceIcon, tabIcon, uiIcon } from './icons';
+import { chapterBgUrl } from './scene';
 import { closeModal, createToast, hideToast, showModal, showToast } from './modal';
 import { createBattleController, type BattleController } from './screens/battle';
 import { renderCompendium } from './screens/compendium';
-import { renderDispatch } from './screens/dispatch';
 import { renderGacha } from './screens/gacha';
 import { renderGear } from './screens/gear';
 import { renderMore } from './screens/more';
 import { renderRoster } from './screens/roster';
+import { renderTeam } from './screens/team';
 import { renderTech } from './screens/tech';
 
 export interface IdleAppOptions {
@@ -37,6 +40,7 @@ function rewardText(summary: OfflineSummary): string {
   if (reward.essence > 0) parts.push(`${t('idle.res.essence')} +${num(reward.essence)}`);
   if (reward.techPoints > 0) parts.push(`${t('idle.res.techPoints')} +${num(reward.techPoints)}`);
   if (reward.universalFragments > 0) parts.push(`${t('idle.res.fragments')} +${num(reward.universalFragments)}`);
+  if (reward.tickets > 0) parts.push(`${t('idle.res.tickets')} +${num(reward.tickets)}`);
 
   return parts.join('、');
 }
@@ -57,6 +61,17 @@ export function createIdleApp(options: IdleAppOptions): void {
   let tab: IdleTab = 'battle';
   let toastTimer: number | null = null;
   let battle: BattleController;
+  let resetting = false;
+  let navList: HTMLElement | null = null;
+  let navButtons = new Map<IdleTab, HTMLButtonElement>();
+  let moreButton: HTMLButtonElement | null = null;
+  let overflowTabs: IdleTab[] = [];
+  const backdropImg = el('img', 'idle-backdrop__img');
+  backdropImg.alt = '';
+  backdropImg.decoding = 'async';
+  backdropImg.draggable = false;
+  const backdrop = el('div', 'idle-backdrop');
+  backdrop.append(backdropImg);
 
   const app = el('div', 'idle-app');
   const top = el('header', 'idle-top');
@@ -66,7 +81,7 @@ export function createIdleApp(options: IdleAppOptions): void {
   const side = el('aside', 'idle-side');
   const toastNode = createToast();
   appendChildren(body, nav, main, side);
-  appendChildren(app, top, body, toastNode);
+  appendChildren(app, backdrop, top, body, toastNode);
   host.append(app);
 
   const ctx: IdleUiContext = {
@@ -83,6 +98,7 @@ export function createIdleApp(options: IdleAppOptions): void {
     },
     refreshChrome(): void {
       renderTop();
+      if (tab === 'battle') renderSide();
     },
     rerender(): void {
       renderAll();
@@ -111,6 +127,7 @@ export function createIdleApp(options: IdleAppOptions): void {
     },
     getTab: (): IdleTab => tab,
     resetSave(): void {
+      resetting = true;
       store.clear();
       window.location.reload();
     },
@@ -118,29 +135,30 @@ export function createIdleApp(options: IdleAppOptions): void {
 
   battle = createBattleController(ctx);
 
-  function addRes(parent: HTMLElement, labelKey: MessageKey, value: string): void {
-    const item = el('span', 'idle-res__item');
-    item.append(el('span', 'idle-res__label', t(labelKey)), el('span', 'idle-res__value', value));
+  function addRes(parent: HTMLElement, kind: 'gold' | 'exp' | 'essence' | 'materials' | 'tickets' | 'fragments' | 'universal' | 'techPoints', labelKey: MessageKey, value: string): void {
+    const item = el('button', 'idle-res__item');
+    item.type = 'button';
+    item.title = t(labelKey);
+    item.setAttribute('aria-label', `${t(labelKey)} ${value}`);
+    item.append(resourceIcon(kind), el('span', 'idle-res__value', value));
+    item.addEventListener('click', (): void => {
+      const infoKey = `idle.resInfo.${kind}` as MessageKey;
+      ctx.openModal({
+        title: `${t(labelKey)}（${value}）`,
+        lines: t(infoKey).split('\n'),
+        actions: [{ label: t('common.close'), primary: true }],
+      });
+    });
     parent.append(item);
   }
 
   function renderTop(): void {
     top.replaceChildren();
-    const brand = el('div', 'idle-brand');
-    brand.append(el('span', 'idle-brand__name', t('game.idle.name')));
-    if (!preferences.locale.startsWith('zh')) brand.append(el('span', 'idle-brand__zh', '方團團：團圓遠征'));
-    const res = el('div', 'idle-res');
-    addRes(res, 'idle.res.gold', num(save.wallet.gold));
-    addRes(res, 'idle.res.exp', num(save.wallet.exp));
-    addRes(res, 'idle.res.essence', num(save.wallet.essence));
-    addRes(res, 'idle.res.materials', num(save.materials));
-    addRes(res, 'idle.res.tickets', num(save.wallet.tickets));
-    addRes(res, 'idle.res.fragments', num(save.wallet.universalFragments));
-    addRes(res, 'idle.res.universal', num(save.ledger.universalConstellations));
-    addRes(res, 'idle.res.techPoints', num(save.wallet.techPoints));
-
-    const back = el('button', 'idle-btn idle-btn--sm idle-top__back', t('chrome.back'));
+    const back = el('button', 'idle-top__back');
     back.type = 'button';
+    back.title = t('chrome.back');
+    back.setAttribute('aria-label', t('chrome.back'));
+    back.append(uiIcon('back'));
     back.addEventListener('click', (): void => {
       const leave = (): void => {
         window.location.assign(window.location.pathname);
@@ -155,56 +173,136 @@ export function createIdleApp(options: IdleAppOptions): void {
         leave();
       }
     });
-    appendChildren(top, brand, res, back);
+
+    const brand = el('div', 'idle-brand');
+    brand.append(el('span', 'idle-brand__name', t('game.idle.name')));
+    if (!preferences.locale.startsWith('zh')) brand.append(el('span', 'idle-brand__zh', '方團團：團圓遠征'));
+    const res = el('div', 'idle-res');
+    addRes(res, 'gold', 'idle.res.gold', num(save.wallet.gold));
+    addRes(res, 'exp', 'idle.res.exp', num(save.wallet.exp));
+    addRes(res, 'essence', 'idle.res.essence', num(save.wallet.essence));
+    addRes(res, 'materials', 'idle.res.materials', num(save.materials));
+    addRes(res, 'tickets', 'idle.res.tickets', num(save.wallet.tickets));
+    addRes(res, 'fragments', 'idle.res.fragments', num(save.wallet.universalFragments));
+    addRes(res, 'universal', 'idle.res.universal', num(save.ledger.universalConstellations));
+    addRes(res, 'techPoints', 'idle.res.techPoints', num(save.wallet.techPoints));
+
+    appendChildren(top, back, brand, res);
   }
 
   function renderNav(): void {
     nav.replaceChildren();
     const list = el('div', 'idle-nav__list');
+    navButtons = new Map<IdleTab, HTMLButtonElement>();
     for (const entry of IDLE_TABS) {
-      const button = el('button', `idle-nav__btn${entry.id === tab ? ' idle-nav__btn--active' : ''}`, t(entry.key));
+      const button = el('button', `idle-nav__btn${entry.id === tab ? ' idle-nav__btn--active' : ''}`);
       button.type = 'button';
       button.dataset['tab'] = entry.id;
+      button.append(tabIcon(entry.id), el('span', 'idle-nav__label', t(entry.key)));
       button.addEventListener('click', (): void => ctx.navigate(entry.id));
       list.append(button);
+      navButtons.set(entry.id, button);
     }
+    const overflow = el('button', 'idle-nav__btn idle-nav__btn--more');
+    overflow.type = 'button';
+    overflow.append(tabIcon('more'), el('span', 'idle-nav__label', t('idle.nav.more')));
+    overflow.addEventListener('click', showOverflowMenu);
+    list.append(overflow);
     nav.append(list);
+    navList = list;
+    moreButton = overflow;
+    fitNav();
+  }
+
+  /** 導覽列放不下時，把尾端的分頁收進「更多」選單。 / When the bar cannot fit every tab, the trailing ones collapse into a More menu. */
+  function fitNav(): void {
+    const list = navList;
+    if (list === null) return;
+    const vertical = window.matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
+    for (const button of navButtons.values()) button.hidden = false;
+    overflowTabs = [];
+    let guard = 0;
+    while (guard < 12) {
+      guard += 1;
+      if (moreButton !== null) moreButton.hidden = overflowTabs.length === 0;
+      const overflows = vertical
+        ? list.scrollHeight > list.clientHeight + 1
+        : list.scrollWidth > list.clientWidth + 1 ||
+          [...navButtons.values()].some((btn) => !btn.hidden && btn.scrollWidth > btn.clientWidth + 1);
+      const visible = [...navButtons.values()].filter((button) => !button.hidden);
+      const tooManyMobile = !vertical && visible.length > 4 && IDLE_TABS.length > 5;
+      if (!overflows && !tooManyMobile) break;
+      if (visible.length <= 1) break;
+      const last = visible[visible.length - 1] as HTMLButtonElement;
+      last.hidden = true;
+      overflowTabs.unshift(last.dataset['tab'] as IdleTab);
+    }
+    if (moreButton !== null) moreButton.hidden = overflowTabs.length === 0;
+  }
+
+  function showOverflowMenu(): void {
+    const body = el('div', 'idle-overflowmenu');
+    for (const id of overflowTabs) {
+      const entry = IDLE_TABS.find((item) => item.id === id);
+      if (entry === undefined) continue;
+      const button = el('button', `idle-overflowmenu__item${id === tab ? ' idle-overflowmenu__item--active' : ''}`);
+      button.type = 'button';
+      button.append(tabIcon(id), el('span', undefined, t(entry.key)));
+      button.addEventListener('click', (): void => {
+        ctx.closeModal();
+        ctx.navigate(id);
+      });
+      body.append(button);
+    }
+    ctx.openModal({ title: t('idle.nav.more'), body, actions: [{ label: t('common.cancel') }] });
   }
 
   function renderSide(): void {
     side.replaceChildren();
     const saveNow = save;
-    const teamCard = el('div', 'idle-card');
+    const teamCard = el('div', 'idle-card idle-sidecard');
     teamCard.append(el('h3', 'idle-card__title', t('idle.battle.teamTitle')));
     teamCard.append(el('div', 'idle-side__power', `${t('idle.power')} ${num(squadPower(saveNow, config))}`));
     const list = el('div', 'idle-side__team');
     for (const view of teamViews(saveNow, config)) {
       const row = el('div', 'idle-side__member');
-      appendChildren(
-        row,
-        el('span', 'idle-side__name', view.character.name),
-        el('span', 'idle-muted', `Lv.${String(view.owned.level)} · ${attrName(config, view.character.attribute)} · ${t('idle.stat.atk')} ${num(view.stats.atk)}`),
-      );
+      const img = el('img', 'idle-portrait idle-portrait--tiny');
+      img.src = portraitUrl(view.character.portrait);
+      img.alt = view.character.name;
+      img.decoding = 'async';
+      img.draggable = false;
+      const textWrap = el('div', 'idle-side__membertext');
+      const nameRow = el('span', 'idle-side__name');
+      nameRow.append(attrIcon(view.character.attribute), document.createTextNode(view.character.name));
+      textWrap.append(nameRow, el('span', 'idle-muted', `Lv.${String(view.owned.level)} · ${t('idle.stat.atk')} ${num(view.stats.atk)}`));
+      row.append(img, textWrap);
       list.append(row);
     }
     teamCard.append(list);
     side.append(teamCard);
 
     const info = nextStageInfo(saveNow, config);
-    const stageCard = el('div', 'idle-card');
-    stageCard.append(el('h3', 'idle-card__title', t('idle.battle.stageTitle')));
-    if (info.mainCleared) {
-      stageCard.append(el('p', 'idle-muted', t('idle.battle.cleared')));
-    } else {
-      stageCard.append(
-        el('p', 'idle-result__line', info.boss ? t('idle.battle.bossStage', { chapter: info.chapter }) : t('idle.battle.chapter', { chapter: info.chapter, stage: info.stage })),
-        el('p', 'idle-muted', t('idle.battle.mobs', { count: info.mobs })),
-        info.bossDef !== null ? el('p', 'idle-muted', `${info.bossDef.name} · ${attrName(config, info.bossDef.attribute)}`) : el('span'),
-      );
-    }
-    const tipCard = el('div', 'idle-card');
-    tipCard.append(el('p', 'idle-muted idle-tip', t('idle.battle.tip')));
-    side.append(stageCard, tipCard);
+    const plan = yieldPerMinute(saveNow, config);
+    const yieldCard = el('div', 'idle-card idle-sidecard');
+    yieldCard.append(el('h3', 'idle-card__title', t('idle.battle.yieldTitle')));
+    const yieldRows = el('div', 'idle-side__yields');
+    const yieldRow = (icon: HTMLElement, label: string, value: number): void => {
+      const row = el('div', 'idle-side__yieldrow');
+      row.append(icon, el('span', 'idle-side__yieldlabel', label), el('span', 'idle-side__yieldvalue', `${num(value)} / ${t('idle.battle.perMinute')}`));
+      yieldRows.append(row);
+    };
+    yieldRow(resourceIcon('gold'), t('idle.res.gold'), plan.gold);
+    yieldRow(resourceIcon('exp'), t('idle.res.exp'), plan.exp);
+    yieldRow(resourceIcon('essence'), t('idle.res.essence'), plan.essence);
+    yieldRow(resourceIcon('fragments'), t('idle.res.fragments'), plan.universalFragments);
+    yieldCard.append(yieldRows);
+    side.append(yieldCard);
+
+    const teamAttrs = teamViews(saveNow, config).map((view) => view.character.attribute);
+    const attrCard = el('div', 'idle-card idle-sidecard');
+    attrCard.append(el('h3', 'idle-card__title', t('idle.battle.attrRing')));
+    attrCard.append(buildAttrIcons(config, { active: teamAttrs, target: info.bossDef?.attribute ?? null }));
+    side.append(attrCard);
   }
 
   function renderMain(): void {
@@ -213,6 +311,9 @@ export function createIdleApp(options: IdleAppOptions): void {
     switch (tab) {
       case 'battle':
         screen = battle.render();
+        break;
+      case 'team':
+        screen = renderTeam(ctx);
         break;
       case 'roster':
         screen = renderRoster(ctx);
@@ -229,26 +330,31 @@ export function createIdleApp(options: IdleAppOptions): void {
       case 'tech':
         screen = renderTech(ctx);
         break;
-      case 'dispatch':
-        screen = renderDispatch(ctx);
-        break;
       case 'more':
         screen = renderMore(ctx);
         break;
     }
+    main.classList.toggle('idle-main--fit', tab === 'battle' || tab === 'team' || tab === 'roster');
+    main.classList.toggle('idle-main--battle', tab === 'battle');
     main.replaceChildren(screen);
   }
 
   function renderAll(): void {
+    app.dataset['tab'] = tab;
+    app.dataset['side'] = tab === 'battle' ? 'on' : 'off';
+    backdropImg.src = chapterBgUrl(save.progress.chapter);
     renderTop();
     renderNav();
-    renderSide();
+    if (tab === 'battle') renderSide();
+    else side.replaceChildren();
     renderMain();
   }
 
   function offlineLines(summary: OfflineSummary): string[] {
     const lines = [t('idle.offline.time', { time: fmtDuration(summary.elapsedSeconds), cap: summary.capHours })];
     if (summary.stagesPushed > 0) lines.push(t('idle.offline.pushed', { stage: summary.highestCleared }));
+    if (summary.bossesCleared > 0) lines.push(t('idle.offline.bosses', { count: summary.bossesCleared }));
+    if (summary.giftedCharIds.length > 0) lines.push(t('idle.offline.gifts', { names: summary.giftedCharIds.map((id) => charName(config, id)).join('、') }));
     lines.push(t('idle.offline.farm', { stage: summary.farmStage }));
     const reward = rewardText(summary);
     if (reward !== '') lines.push(`${t('idle.offline.reward')}：${reward}`);
@@ -266,10 +372,12 @@ export function createIdleApp(options: IdleAppOptions): void {
   }
   battle.onShow();
 
+  window.addEventListener('resize', fitNav);
   window.addEventListener('keydown', (event): void => {
     if (event.key === 'Escape') closeModal();
   });
   const flush = (): void => {
+    if (resetting) return;
     store.write(touchSave(save, Date.now()));
   };
   window.addEventListener('pagehide', flush);
@@ -277,17 +385,4 @@ export function createIdleApp(options: IdleAppOptions): void {
     if (document.hidden) flush();
   });
 
-  window.setInterval((): void => {
-    const nodes = app.querySelectorAll<HTMLElement>('[data-idle-until]');
-    if (nodes.length === 0) return;
-    let due = false;
-    const now = Date.now();
-    for (const node of nodes) {
-      const until = Number(node.dataset['idleUntil'] ?? '0');
-      const remain = Math.max(0, (until - now) / 1000);
-      if (remain <= 0) due = true;
-      node.textContent = t('idle.dispatch.running', { time: fmtDuration(remain) });
-    }
-    if (due && tab === 'dispatch') ctx.rerender();
-  }, 1000);
 }

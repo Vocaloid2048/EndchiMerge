@@ -1,28 +1,31 @@
 /**
- * 角色畫面：擁有清單、出戰隊伍編排、數值技能與升級／突破／命座操作。
- * Roster screen: owned list, squad slots, stats and skills, plus level-up, breakthrough and constellation actions.
+ * 角色畫面：左側角色網格（排序篩選）、中央大立繪、右側數值技能養成與穿戴裝備。
+ * Roster screen: character grid on the left, large portrait in the centre, stats, skills, growth and worn gear on the right.
  */
 
 import { t } from '../../../i18n';
 import { appendChildren, el } from '../../../ui/dom';
 import {
+  assignTeamSlot,
   breakthroughCharacterOnce,
   levelUpCharacterBy,
   memberView,
-  setTeamSlot,
   TEAM_SIZE,
   useUniversalOn,
   type IdleSave,
 } from '../../core/player';
 import { breakthroughCost, characterLevelCost, levelCap } from '../../core/progression';
+import { EQUIP_SLOT_IDS } from '../../core/player';
 import type { CombatStats } from '../../core/stats';
-import type { CharacterDef, OwnedCharacter, StatMod } from '../../core/types';
-import type { IdleConfig } from '../../data/config';
+import type { CharacterDef, StatMod } from '../../core/types';
 import type { IdleUiContext } from '../context';
-import { attrName, modsText, num, pct, portraitUrl, rarityClass, skillName, stars } from '../format';
+import { renderCharGrid } from '../chargrid';
+import { attrName, itemLevelText, itemMods, itemName, modsText, num, pct, portraitUrl, rarityClass, skillName, slotName, stars } from '../format';
+import { buildGearActions, openSlotGearPicker } from '../gearpanel';
+import { attrIcon, slotIcon, tabIcon, uiIcon } from '../icons';
+import { attrBadge } from '../scene';
 
 let selectedId: string | null = null;
-let selectedSlot = 0;
 
 function statRows(stats: CombatStats): { key: string; value: string }[] {
   return [
@@ -43,79 +46,144 @@ function statRows(stats: CombatStats): { key: string; value: string }[] {
   ];
 }
 
-function portrait(config: IdleConfig, character: CharacterDef, className = 'idle-portrait'): HTMLImageElement {
-  const img = el('img', className);
+function rarityFrame(character: CharacterDef, className: string): HTMLElement {
+  const frame = el('div', `idle-charframe idle-charframe--r${String(character.rarity)} ${className}`);
+  const img = el('img', 'idle-charframe__img');
   img.src = portraitUrl(character.portrait);
   img.alt = character.name;
   img.decoding = 'async';
   img.draggable = false;
-  void config;
+  frame.append(img);
 
-  return img;
+  return frame;
 }
 
-function buildCharacterRow(ctx: IdleUiContext, character: CharacterDef, owned: OwnedCharacter): HTMLElement {
-  const config = ctx.config;
-  const row = el('div', `idle-char${selectedId === character.id ? ' idle-char--selected' : ''}`);
-  const main = el('button', 'idle-char__main');
-  main.type = 'button';
-  appendChildren(
-    main,
-    portrait(config, character),
-    el('span', `idle-char__name ${rarityClass(character.rarity)}`, `${character.name} ${stars(character.rarity)}`),
-    el('span', 'idle-muted', `${attrName(config, character.attribute)} · Lv.${String(owned.level)} · ${t('idle.roster.constellation', { level: owned.constellation, max: config.balance.shards.maxConstellation })}`),
-  );
-  main.addEventListener('click', (): void => {
-    selectedId = character.id;
-    ctx.rerender();
-  });
-  const deploy = el('button', 'idle-btn idle-btn--sm', t('idle.roster.deploy'));
-  deploy.type = 'button';
-  deploy.addEventListener('click', (event): void => {
-    event.stopPropagation();
-    const next = setTeamSlot(ctx.getSave(), selectedSlot, character.id);
-    if (next !== null) ctx.commit(next);
-  });
-  appendChildren(row, main, deploy);
-
-  return row;
-}
-
-function buildTeamStrip(ctx: IdleUiContext, save: IdleSave): HTMLElement {
-  const config = ctx.config;
-  const strip = el('div', 'idle-card');
-  strip.append(el('h3', 'idle-card__title', t('idle.roster.team')));
-  const row = el('div', 'idle-team');
-  for (let slot = 0; slot < TEAM_SIZE; slot += 1) {
-    const charId = save.team[slot];
-    const character = charId === undefined ? undefined : config.characters.characters.find((entry) => entry.id === charId);
-    const button = el('button', `idle-team__slot${selectedSlot === slot ? ' idle-team__slot--selected' : ''}`);
-    button.type = 'button';
-    button.append(el('span', 'idle-team__index', t('idle.roster.slot', { slot: slot + 1 })));
-    if (character !== undefined) {
-      button.append(portrait(config, character, 'idle-portrait idle-portrait--sm'), el('span', 'idle-team__name', character.name));
-    }
-    button.addEventListener('click', (): void => {
-      selectedSlot = slot;
-      if (charId !== undefined) selectedId = charId;
-      ctx.rerender();
-    });
-    row.append(button);
+function constellationPips(level: number, max: number): HTMLElement {
+  const pips = el('div', 'idle-pips');
+  for (let i = 0; i < max; i += 1) {
+    pips.append(el('span', `idle-pip${i < level ? ' idle-pip--on' : ''}`));
   }
-  strip.append(row);
 
-  return strip;
+  return pips;
 }
 
-function buildDetail(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLElement {
+function buildHero(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLElement {
   const config = ctx.config;
   const balance = config.balance;
   const view = memberView(save, config, charId);
-  const card = el('div', 'idle-card idle-detail');
-  if (view === null) {
-    card.append(el('p', 'idle-muted', t('idle.roster.empty')));
+  const stage = el('div', 'idle-roster__stage');
+  if (view === null) return stage;
+  const character = view.character;
+  const owned = view.owned;
+  const deployed = save.team.includes(character.id);
 
-    return card;
+  const art = el('div', `idle-roster__art idle-roster__art--r${String(character.rarity)}`);
+  art.append(rarityFrame(character, 'idle-charframe--hero'));
+  stage.append(art);
+
+  const nameRow = el('div', 'idle-roster__namerow');
+  nameRow.append(
+    el('h3', `idle-roster__name ${rarityClass(character.rarity)}`, character.name),
+    el('span', 'idle-roster__stars', stars(character.rarity)),
+  );
+  const chips = el('div', 'idle-roster__chips');
+  chips.append(
+    attrBadge(character.attribute, attrName(config, character.attribute)),
+    el('span', 'idle-chip idle-roster__role', t(`idle.role.${character.role}` as Parameters<typeof t>[0])),
+    el('span', 'idle-chip', `Lv.${String(owned.level)}`),
+  );
+  stage.append(nameRow, chips);
+
+  const line = el('div', 'idle-roster__line');
+  line.append(
+    el('span', 'idle-muted', t('idle.roster.levelLabel', { level: owned.level, cap: levelCap(owned.breakthrough, balance.growth) })),
+    el('span', 'idle-muted', t('idle.roster.breakthroughLabel', { bt: owned.breakthrough })),
+  );
+  const constellation = el('div', 'idle-roster__constellation');
+  constellation.append(el('span', 'idle-muted', t('idle.roster.constellation', { level: owned.constellation, max: balance.shards.maxConstellation })), constellationPips(owned.constellation, balance.shards.maxConstellation));
+  const shardsLine = el('div', 'idle-muted idle-roster__shards', t('idle.roster.shards', { count: save.ledger.shards[charId] ?? 0, need: balance.shards.shardsPerConstellation }));
+  stage.append(line, constellation, shardsLine);
+
+  if (deployed) {
+    const chip = el('span', 'idle-roster__deployed');
+    chip.append(uiIcon('check'), el('span', undefined, t('idle.roster.deployed')));
+    stage.append(chip);
+  } else if (save.team.length < TEAM_SIZE) {
+    const deploy = el('button', 'idle-btn idle-btn--primary idle-roster__deploy');
+    deploy.type = 'button';
+    deploy.append(uiIcon('star'), el('span', undefined, t('idle.roster.deploy')));
+    deploy.addEventListener('click', (): void => {
+      const next = assignTeamSlot(ctx.getSave(), ctx.getSave().team.length, charId);
+      if (next !== null) ctx.commit(next);
+    });
+    stage.append(deploy);
+  } else {
+    const full = el('button', 'idle-btn idle-roster__deploy', t('idle.roster.teamFull'));
+    full.type = 'button';
+    full.addEventListener('click', (): void => {
+      ctx.navigate('team');
+    });
+    stage.append(full);
+  }
+
+  return stage;
+}
+
+function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLElement {
+  const config = ctx.config;
+  const wrap = el('div', 'idle-roster__gear');
+  for (const slot of EQUIP_SLOT_IDS) {
+    const item = save.loadouts[charId]?.[slot] ?? null;
+    const cell = el('div', `idle-roster__gslot${item === null ? ' idle-roster__gslot--empty' : ''}`);
+    const head = el('div', 'idle-roster__gslothead');
+    head.append(slotIcon(slot), el('span', 'idle-muted', slotName(slot)));
+    cell.append(head);
+    if (item === null) {
+      const addBtn = el('button', 'idle-roster__gadd');
+      addBtn.type = 'button';
+      addBtn.title = t('idle.roster.pickGear', { slot: slotName(slot) });
+      addBtn.setAttribute('aria-label', t('idle.roster.pickGear', { slot: slotName(slot) }));
+      addBtn.append(el('span', 'idle-roster__gaddplus', '+'));
+      addBtn.addEventListener('click', (): void => {
+        openSlotGearPicker(ctx, charId, slot);
+      });
+      cell.append(addBtn, el('div', 'idle-roster__gempty', t('idle.roster.gearEmpty')));
+    } else {
+      const title = el('div', 'idle-roster__gname');
+      title.append(el('span', undefined, itemLevelText(item)), el('span', 'idle-muted', modsText(itemMods(config, item))));
+      const compactBtn = el('button', 'idle-roster__gcompact');
+      compactBtn.type = 'button';
+      compactBtn.title = `${slotName(slot)} · ${itemName(config, item)}`;
+      compactBtn.append(el('span', 'idle-roster__gcompactlv', itemLevelText(item)));
+      compactBtn.addEventListener('click', (): void => {
+        const modalBody = el('div', 'idle-stack');
+        modalBody.append(
+          el('div', 'idle-muted', modsText(itemMods(config, item))),
+          buildGearActions(ctx, save, item, charId),
+        );
+        ctx.openModal({
+          title: `${slotName(slot)} · ${itemName(config, item)}`,
+          body: modalBody,
+          actions: [{ label: t('common.close') }],
+        });
+      });
+      cell.append(title, compactBtn, buildGearActions(ctx, save, item, charId));
+    }
+    wrap.append(cell);
+  }
+
+  return wrap;
+}
+
+function buildPanel(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLElement {
+  const config = ctx.config;
+  const balance = config.balance;
+  const view = memberView(save, config, charId);
+  const panel = el('div', 'idle-card idle-roster__panel');
+  if (view === null) {
+    panel.append(el('p', 'idle-muted', t('idle.roster.empty')));
+
+    return panel;
   }
   const character = view.character;
   const owned = view.owned;
@@ -123,57 +191,32 @@ function buildDetail(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLEl
   const atCap = owned.level >= cap;
   const canBreak = owned.breakthrough < balance.growth.maxBreakthrough;
 
-  const head = el('div', 'idle-detail__head');
-  appendChildren(
-    head,
-    portrait(config, character, 'idle-portrait idle-portrait--lg'),
-    el('div', 'idle-detail__titles'),
-  );
-  const titles = head.lastElementChild as HTMLElement;
-  appendChildren(
-    titles,
-    el('div', `idle-detail__name ${rarityClass(character.rarity)}`, `${character.name} ${stars(character.rarity)}`),
-    el('div', 'idle-muted', attrName(config, character.attribute)),
-    el('div', 'idle-muted', t('idle.roster.levelLabel', { level: owned.level, cap })),
-    el('div', 'idle-muted', t('idle.roster.breakthroughLabel', { bt: owned.breakthrough })),
-    el('div', 'idle-muted', t('idle.roster.constellation', { level: owned.constellation, max: balance.shards.maxConstellation })),
-    el('div', 'idle-muted', t('idle.roster.shards', { count: save.ledger.shards[charId] ?? 0, need: balance.shards.shardsPerConstellation })),
-  );
-  card.append(head);
-
-  const deploy = el('button', 'idle-btn idle-btn--primary', t('idle.roster.deploy'));
-  deploy.type = 'button';
-  deploy.addEventListener('click', (): void => {
-    const next = setTeamSlot(ctx.getSave(), selectedSlot, charId);
-    if (next !== null) ctx.commit(next);
-  });
-  card.append(deploy);
-
-  const statsTitle = el('h4', 'idle-subtitle', t('idle.roster.stats'));
-  const statsGrid = el('div', 'idle-stats');
+  const statsTitle = el('h4', 'idle-subtitle idle-roster__subtitle', t('idle.roster.stats'));
+  const statsGrid = el('div', 'idle-stats idle-stats--compact');
   for (const row of statRows(view.stats)) {
     const cell = el('div', 'idle-stats__cell');
     appendChildren(cell, el('span', 'idle-muted', t(`idle.stat.${row.key}` as Parameters<typeof t>[0])), el('span', 'idle-stats__value', row.value));
     statsGrid.append(cell);
   }
-  card.append(statsTitle, statsGrid);
+  panel.append(statsTitle, statsGrid);
 
-  const skillsTitle = el('h4', 'idle-subtitle', t('idle.roster.skills'));
-  const skills = el('div', 'idle-skills');
+  const skillsTitle = el('h4', 'idle-subtitle idle-roster__subtitle', t('idle.roster.skills'));
+  const skills = el('div', 'idle-skills idle-skills--compact');
   const passiveMods: readonly StatMod[] = character.passive.mods;
   const addSkill = (label: string, name: string, note: string): void => {
     const row = el('div', 'idle-skills__row');
-    appendChildren(row, el('span', 'idle-chip', label), el('span', 'idle-skills__name', name), el('span', 'idle-muted', note));
+    row.append(el('span', 'idle-chip idle-skills__tag', label), el('span', 'idle-skills__name', name));
+    if (note !== '') row.append(el('span', 'idle-muted idle-skills__note', note));
     skills.append(row);
   };
   addSkill(t('idle.roster.activeSkill'), skillName(config, character.activeSkillId), '');
   addSkill(t('idle.roster.ultimateSkill'), skillName(config, character.ultimateSkillId), '');
   addSkill(t('idle.roster.passive'), character.passive.name, modsText(passiveMods));
-  card.append(skillsTitle, skills);
+  panel.append(skillsTitle, skills);
 
-  const actions = el('div', 'idle-actions');
+  const actions = el('div', 'idle-actions idle-roster__actions');
   const levelCost = characterLevelCost(owned.level, balance);
-  const levelUp = el('button', 'idle-btn', `${t('idle.roster.levelUp')}（${t('idle.roster.cost', { gold: num(levelCost.gold), exp: num(levelCost.exp) })}）`);
+  const levelUp = el('button', 'idle-btn idle-btn--sm idle-btn--primary', `${t('idle.roster.levelUp')}（${t('idle.roster.cost', { gold: num(levelCost.gold), exp: num(levelCost.exp) })}）`);
   levelUp.type = 'button';
   levelUp.disabled = atCap || save.wallet.gold < levelCost.gold || save.wallet.exp < levelCost.exp;
   levelUp.addEventListener('click', (): void => {
@@ -182,7 +225,7 @@ function buildDetail(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLEl
   });
   actions.append(levelUp);
 
-  const levelMax = el('button', 'idle-btn', t('idle.roster.levelUpMax'));
+  const levelMax = el('button', 'idle-btn idle-btn--sm', t('idle.roster.levelUpMax'));
   levelMax.type = 'button';
   levelMax.disabled = levelUp.disabled;
   levelMax.addEventListener('click', (): void => {
@@ -192,7 +235,7 @@ function buildDetail(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLEl
   actions.append(levelMax);
 
   const breakCost = breakthroughCost(owned.breakthrough, balance);
-  const breakthrough = el('button', 'idle-btn', `${t('idle.roster.breakthrough')}（${t('idle.roster.breakCost', { gold: num(breakCost.gold), essence: num(breakCost.essence) })}）`);
+  const breakthrough = el('button', 'idle-btn idle-btn--sm', `${t('idle.roster.breakthrough')}（${t('idle.roster.breakCost', { gold: num(breakCost.gold), essence: num(breakCost.essence) })}）`);
   breakthrough.type = 'button';
   breakthrough.disabled = !canBreak || !atCap || save.wallet.gold < breakCost.gold || save.wallet.essence < breakCost.essence;
   breakthrough.title = atCap ? '' : t('idle.roster.needBreakthrough');
@@ -202,7 +245,7 @@ function buildDetail(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLEl
   });
   actions.append(breakthrough);
 
-  const universal = el('button', 'idle-btn', `${t('idle.roster.useUniversal')}（${save.ledger.universalConstellations}）`);
+  const universal = el('button', 'idle-btn idle-btn--sm', `${t('idle.roster.useUniversal')}（${save.ledger.universalConstellations}）`);
   universal.type = 'button';
   universal.disabled = save.ledger.universalConstellations < 1 || owned.constellation >= balance.shards.maxConstellation;
   universal.addEventListener('click', (): void => {
@@ -210,36 +253,109 @@ function buildDetail(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLEl
     if (next !== null) ctx.commit(next);
   });
   actions.append(universal);
-  card.append(actions);
+  panel.append(actions);
+
+  return panel;
+}
+
+function buildGearCard(ctx: IdleUiContext, save: IdleSave, charId: string | null): HTMLElement {
+  const card = el('div', 'idle-card idle-roster__gearcard');
+  card.append(el('h3', 'idle-card__title', t('idle.roster.gear')));
+  if (charId !== null) card.append(buildGearSlots(ctx, save, charId));
 
   return card;
+}
+
+function buildCharStrip(ctx: IdleUiContext, save: IdleSave, currentId: string | null): HTMLElement {
+  const strip = el('div', 'idle-roster__strip');
+  const owned = ctx.config.characters.characters.filter((entry) => save.ledger.owned[entry.id] !== undefined);
+  for (const character of owned) {
+    const ownedEntry = save.ledger.owned[character.id];
+    if (ownedEntry === undefined) continue;
+    const btn = el('button', `idle-roster__stripitem${character.id === currentId ? ' idle-roster__stripitem--active' : ''}`);
+    btn.type = 'button';
+    btn.title = `${character.name} Lv.${String(ownedEntry.level)}`;
+    const img = el('img', 'idle-roster__stripimg');
+    img.src = portraitUrl(character.portrait);
+    img.alt = character.name;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.draggable = false;
+    const attr = el('span', 'idle-roster__stripattr');
+    attr.append(attrIcon(character.attribute));
+    const lv = el('span', 'idle-roster__striplv', String(ownedEntry.level));
+    btn.append(img, attr, lv);
+    btn.addEventListener('click', (): void => {
+      selectedId = character.id;
+      ctx.rerender();
+    });
+    strip.append(btn);
+  }
+
+  return strip;
 }
 
 /** 渲染角色畫面。 / Renders the roster screen. */
 export function renderRoster(ctx: IdleUiContext): HTMLElement {
   const config = ctx.config;
   const save = ctx.getSave();
-  const ownedIds = Object.keys(save.ledger.owned);
+  const owned = config.characters.characters.filter((entry) => save.ledger.owned[entry.id] !== undefined);
+  const ownedIds = owned.map((entry) => entry.id);
   if (selectedId === null || !ownedIds.includes(selectedId)) selectedId = save.team[0] ?? ownedIds[0] ?? null;
   const screen = el('div', 'idle-screen idle-roster');
-  const head = el('div', 'idle-screen__head');
+
+  const head = el('div', 'idle-screen__head idle-roster__head');
   appendChildren(
     head,
     el('h2', 'idle-screen__title', t('idle.roster.title')),
     el('span', 'idle-muted', t('idle.roster.owned', { owned: ownedIds.length, total: config.characters.characters.length })),
   );
-  screen.append(head, buildTeamStrip(ctx, save));
+  screen.append(head);
 
   const layout = el('div', 'idle-roster__layout');
-  const list = el('div', 'idle-card idle-list');
-  for (const character of config.characters.characters) {
-    const owned = save.ledger.owned[character.id];
-    if (owned === undefined) continue;
-    list.append(buildCharacterRow(ctx, character, owned));
-  }
-  const detail = selectedId === null ? el('div', 'idle-card idle-empty', t('idle.roster.empty')) : buildDetail(ctx, save, selectedId);
-  appendChildren(layout, list, detail);
+  const strip = buildCharStrip(ctx, save, selectedId);
+  const list = el('div', 'idle-card idle-roster__list');
+  list.append(renderCharGrid(ctx, {
+    ctx,
+    save,
+    selectedId,
+    onPick: (charId): void => {
+      selectedId = charId;
+      ctx.rerender();
+    },
+  }));
+  const hero = selectedId === null ? el('div', 'idle-roster__stage') : buildHero(ctx, save, selectedId);
+  const panel = selectedId === null ? el('div', 'idle-card idle-roster__panel') : buildPanel(ctx, save, selectedId);
+  const center = el('div', 'idle-roster__center');
+  appendChildren(center, hero, panel);
+  const gearCard = buildGearCard(ctx, save, selectedId);
+  appendChildren(layout, strip, list, center, gearCard);
   screen.append(layout);
+
+  const fab = el('button', 'idle-roster__fab');
+  fab.type = 'button';
+  fab.title = t('idle.roster.title');
+  fab.setAttribute('aria-label', t('idle.roster.title'));
+  fab.append(tabIcon('roster'));
+  fab.addEventListener('click', (): void => {
+    const body = el('div', 'idle-roster__modalgrid');
+    body.append(renderCharGrid(ctx, {
+      ctx,
+      save: ctx.getSave(),
+      selectedId,
+      onPick: (charId): void => {
+        selectedId = charId;
+        ctx.closeModal();
+        ctx.rerender();
+      },
+    }));
+    ctx.openModal({
+      title: t('idle.roster.title'),
+      body,
+      actions: [{ label: t('common.close') }],
+    });
+  });
+  screen.append(fab);
 
   return screen;
 }

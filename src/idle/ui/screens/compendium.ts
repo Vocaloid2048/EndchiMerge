@@ -1,14 +1,21 @@
 /**
- * 圖鑑畫面：角色屬性分組、首領登錄、飾物套裝收集與獎勵領取。
- * Compendium screen: character element groups, boss registry, accessory set collection and reward claiming.
+ * 圖鑑畫面：分頁切換「圖鑑」（角色屬性分組、首領登錄、飾物套裝）與「成就」（解鎖與領取）。
+ * Compendium screen: tabs for the book (character groups, boss registry, accessory sets) and achievements (unlocks and claims).
  */
 
 import { t } from '../../../i18n';
-import { appendChildren, el } from '../../../ui/dom';
+import { el } from '../../../ui/dom';
 import { claimCompendium, compendiumCtxOf, compendiumStateOf, compendiumSummary, type IdleSave } from '../../core/player';
 import { compendiumCompleted } from '../../core/compendium';
 import type { IdleUiContext } from '../context';
+import { buildAchievementList } from '../achievements';
 import { attrName, modsText, pct, portraitUrl } from '../format';
+import { attrIcon, resourceIcon, slotIcon } from '../icons';
+import { attrBadge, bossArtUrl } from '../scene';
+
+type CompendiumTab = 'book' | 'achievements';
+
+let tab: CompendiumTab = 'book';
 
 function buildCharactersCard(ctx: IdleUiContext, save: IdleSave, completedGroups: readonly string[]): HTMLElement {
   const config = ctx.config;
@@ -19,19 +26,22 @@ function buildCharactersCard(ctx: IdleUiContext, save: IdleSave, completedGroups
     const owned = group.filter((entry) => save.ledger.owned[entry.id] !== undefined);
     const row = el('div', 'idle-book');
     const line = el('div', 'idle-book__head');
-    line.append(el('span', 'idle-book__name', attrName(config, attribute)), el('span', 'idle-muted', t('idle.compendium.progress', { done: owned.length, total: group.length })));
+    line.append(attrBadge(attribute, attrName(config, attribute)), el('span', 'idle-muted', t('idle.compendium.progress', { done: owned.length, total: group.length })));
     if (completedGroups.includes(attribute)) {
       line.append(el('span', 'idle-chip idle-chip--good', t('idle.compendium.bonus', { text: pct(config.balance.compendium.characterGroupDamageBonus) })));
     }
     const icons = el('div', 'idle-book__icons');
     for (const character of group) {
-      const img = el('img', `idle-portrait idle-portrait--xs${save.ledger.owned[character.id] === undefined ? ' idle-portrait--dim' : ''}`);
+      const locked = save.ledger.owned[character.id] === undefined;
+      const frame = el('div', `idle-charframe idle-charframe--r${String(character.rarity)} idle-charframe--book${locked ? ' idle-charframe--locked' : ''}`);
+      const img = el('img', 'idle-charframe__img');
       img.src = portraitUrl(character.portrait);
       img.alt = character.name;
-      img.title = character.name;
       img.decoding = 'async';
       img.draggable = false;
-      icons.append(img);
+      frame.title = character.name;
+      frame.append(img);
+      icons.append(frame);
     }
     row.append(line, icons);
     card.append(row);
@@ -47,12 +57,24 @@ function buildBossCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
   const grid = el('div', 'idle-book__grid');
   for (const boss of config.bosses.bosses) {
     const registered = save.compendium.bosses.includes(boss.id);
-    const cell = el('div', `idle-book__cell${registered ? ' idle-book__cell--done' : ''}`);
-    appendChildren(
-      cell,
-      el('span', 'idle-book__cellname', boss.name),
-      el('span', 'idle-muted', `${attrName(config, boss.attribute)} · ${registered ? '✓' : '—'}`),
-    );
+    const cell = el('div', `idle-bosscard${registered ? ' idle-bosscard--done' : ' idle-bosscard--locked'}`);
+    const art = el('div', 'idle-bosscard__art');
+    const fallback = el('div', 'idle-bosscard__fallback');
+    fallback.hidden = true;
+    fallback.append(attrIcon(boss.attribute));
+    const img = el('img', 'idle-bosscard__img');
+    img.src = bossArtUrl(boss.id);
+    img.alt = boss.name;
+    img.decoding = 'async';
+    img.draggable = false;
+    img.addEventListener('error', (): void => {
+      img.hidden = true;
+      fallback.hidden = false;
+    });
+    art.append(fallback, img);
+    const nameRow = el('div', 'idle-bosscard__name');
+    nameRow.append(attrIcon(boss.attribute), document.createTextNode(boss.name));
+    cell.append(art, nameRow, el('span', 'idle-muted', `${attrName(config, boss.attribute)} · ${registered ? '✓' : '—'}`));
     grid.append(cell);
   }
   card.append(grid);
@@ -74,10 +96,14 @@ function buildAccessoryCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
       el('span', 'idle-muted', t('idle.compendium.setPieces', { done: collected.length, total: pieces.length })),
     );
     row.append(head);
-    const pieceRow = el('div', 'idle-chips');
+    const pieceRow = el('div', 'idle-setpieces');
     for (const piece of pieces) {
       const has = save.compendium.accessories.includes(piece.id);
-      pieceRow.append(el('span', `idle-chip${has ? ' idle-chip--good' : ''}`, `${has ? '✓ ' : ''}${piece.name}`));
+      const cell = el('div', `idle-setpiece${has ? ' idle-setpiece--has' : ''}`);
+      const icon = el('span', 'idle-setpiece__icon');
+      icon.append(slotIcon(piece.slot));
+      cell.append(icon, el('span', 'idle-setpiece__name', `${has ? '✓ ' : ''}${piece.name}`));
+      pieceRow.append(cell);
     }
     row.append(pieceRow);
     row.append(el('div', 'idle-muted', `2 — ${modsText(set.twoPiece)}`));
@@ -97,12 +123,31 @@ export function renderCompendium(ctx: IdleUiContext): HTMLElement {
   head.append(el('h2', 'idle-screen__title', t('idle.compendium.title')));
   screen.append(head);
 
+  const tabs = el('div', 'idle-tabs idle-compendium__tabs');
+  for (const entry of [{ id: 'book' as const, label: t('idle.compendium.tabBook') }, { id: 'achievements' as const, label: t('idle.compendium.tabAchievements') }]) {
+    const button = el('button', `idle-tab${tab === entry.id ? ' idle-tab--active' : ''}`, entry.label);
+    button.type = 'button';
+    button.addEventListener('click', (): void => {
+      tab = entry.id;
+      ctx.rerender();
+    });
+    tabs.append(button);
+  }
+  screen.append(tabs);
+
+  if (tab === 'achievements') {
+    screen.append(buildAchievementList(ctx, save));
+
+    return screen;
+  }
+
   const summary = compendiumSummary(save, config);
   const pending = summary.owedFragments - save.compendium.claimedFragments;
   const claimCard = el('div', 'idle-card idle-row idle-row--wrap');
   claimCard.append(el('span', 'idle-muted', `${t('idle.compendium.progress', { done: summary.characterGroups + summary.accessorySets, total: config.attributes.order.length + config.sets.sets.length })} · ${t('idle.compendium.bosses')} ${summary.bossCount}/${config.bosses.bosses.length}`));
-  const claim = el('button', 'idle-btn idle-btn--primary', t('idle.compendium.claim', { count: pending }));
+  const claim = el('button', 'idle-btn idle-btn--primary');
   claim.type = 'button';
+  claim.append(resourceIcon('fragments'), el('span', undefined, t('idle.compendium.claim', { count: pending })));
   claim.disabled = pending <= 0;
   claim.addEventListener('click', (): void => {
     const result = claimCompendium(ctx.getSave(), config);

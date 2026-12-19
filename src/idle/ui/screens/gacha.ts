@@ -11,6 +11,7 @@ import type { CharacterDef } from '../../core/types';
 import type { IdleConfig } from '../../data/config';
 import type { IdleUiContext } from '../context';
 import { attrName, charName, portraitUrl, rarityClass, stars } from '../format';
+import { attrIcon, resourceIcon } from '../icons';
 
 let mode: 'designated' | 'range' = 'designated';
 let rangeDraft: string[] = [];
@@ -23,40 +24,42 @@ function characterButton(
   onClick: () => void,
   small = false,
 ): HTMLButtonElement {
-  const button = el('button', `idle-gacha-card${selected ? ' idle-gacha-card--selected' : ''}${small ? ' idle-gacha-card--sm' : ''}`);
+  const button = el('button', `idle-gacha-card idle-gacha-card--r${String(character.rarity)}${selected ? ' idle-gacha-card--selected' : ''}${small ? ' idle-gacha-card--sm' : ''}`);
   button.type = 'button';
-  const img = el('img', 'idle-portrait');
+  const frame = el('div', `idle-charframe idle-charframe--r${String(character.rarity)} idle-charframe--gacha`);
+  const img = el('img', 'idle-charframe__img');
   img.src = portraitUrl(character.portrait);
   img.alt = character.name;
   img.decoding = 'async';
   img.draggable = false;
-  appendChildren(
-    button,
-    img,
-    el('span', `idle-gacha-card__name ${rarityClass(character.rarity)}`, character.name),
-    el('span', 'idle-muted', `${stars(character.rarity)} · ${attrName(config, character.attribute)}`),
-  );
+  frame.append(img);
+  const meta = el('span', 'idle-gacha-card__meta');
+  meta.append(attrIcon(character.attribute), document.createTextNode(` ${stars(character.rarity)} · ${attrName(config, character.attribute)}`));
+  appendChildren(button, frame, el('span', `idle-gacha-card__name ${rarityClass(character.rarity)}`, character.name), meta);
   button.addEventListener('click', onClick);
 
   return button;
 }
 
-function outcomeCard(ctx: IdleUiContext, outcome: GachaPullOutcome): HTMLElement {
+function outcomeCard(ctx: IdleUiContext, outcome: GachaPullOutcome, index: number): HTMLElement {
   const config = ctx.config;
   const character = config.characters.characters.find((entry) => entry.id === outcome.characterId);
-  const card = el('div', 'idle-outcome');
+  const card = el('div', `idle-outcome idle-outcome--r${String(outcome.rarity)}`);
+  card.style.animationDelay = `${String(index * 55)}ms`;
   if (character !== undefined) {
-    const img = el('img', 'idle-portrait idle-portrait--sm');
+    const frame = el('div', `idle-charframe idle-charframe--r${String(outcome.rarity)} idle-charframe--outcome`);
+    const img = el('img', 'idle-charframe__img idle-charframe__img--outcome');
     img.src = portraitUrl(character.portrait);
     img.alt = character.name;
     img.decoding = 'async';
     img.draggable = false;
-    card.append(img);
+    frame.append(img);
+    card.append(frame);
   }
   card.append(el('div', `idle-outcome__name ${rarityClass(outcome.rarity)}`, `${charName(config, outcome.characterId)} ${stars(outcome.rarity)}`));
-  if (outcome.isNew) card.append(el('span', 'idle-chip idle-chip--good', t('idle.gacha.newChar')));
-  else if (outcome.universal) card.append(el('span', 'idle-chip idle-chip--accent', t('idle.gacha.maxDup')));
-  else card.append(el('span', 'idle-chip', t('idle.gacha.duplicate')));
+  if (outcome.isNew) card.append(el('span', 'idle-chip idle-chip--good idle-outcome__tag', t('idle.gacha.newChar')));
+  else if (outcome.universal) card.append(el('span', 'idle-chip idle-chip--accent idle-outcome__tag', t('idle.gacha.maxDup')));
+  else card.append(el('span', 'idle-chip idle-outcome__tag', t('idle.gacha.duplicate')));
 
   return card;
 }
@@ -69,8 +72,54 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
   const screen = el('div', 'idle-screen idle-gacha');
 
   const head = el('div', 'idle-screen__head');
-  appendChildren(head, el('h2', 'idle-screen__title', t('idle.gacha.title')), el('span', 'idle-muted', t('idle.gacha.tickets', { count: save.wallet.tickets })));
+  const ticketInfo = el('span', 'idle-gacha__tickets');
+  ticketInfo.append(resourceIcon('tickets'), document.createTextNode(t('idle.gacha.tickets', { count: save.wallet.tickets })));
+  appendChildren(head, el('h2', 'idle-screen__title', t('idle.gacha.title')), ticketInfo);
   screen.append(head);
+
+  const banner = el('div', `idle-banner${mode === 'range' ? ' idle-banner--range' : ''}`);
+  const bannerHead = el('div', 'idle-banner__head');
+  bannerHead.append(
+    el('h3', 'idle-banner__title', mode === 'designated' ? t('idle.gacha.designated') : t('idle.gacha.range')),
+    el('span', 'idle-banner__rates', t('idle.gacha.rarity')),
+  );
+  const bannerRow = el('div', 'idle-banner__row');
+  if (mode === 'designated') {
+    /* 橫幅只放「目前指定的那隻」；候選名單由下面的選擇卡負責，避免同一組角色出現兩次。
+       The banner shows only the current pick; the picker card below owns the candidate list. */
+    const featured = config.characters.characters.find((entry) => entry.id === gacha.designatedCharId);
+    if (featured === undefined) {
+      bannerRow.append(el('p', 'idle-muted idle-banner__empty', t('idle.gacha.needDesignated')));
+    } else {
+      const slot = el('div', 'idle-banner__char idle-banner__char--picked idle-banner__char--featured');
+      const frame = el('div', `idle-charframe idle-charframe--r${String(featured.rarity)} idle-charframe--banner`);
+      const img = el('img', 'idle-charframe__img');
+      img.src = portraitUrl(featured.portrait);
+      img.alt = featured.name;
+      img.decoding = 'async';
+      img.draggable = false;
+      frame.append(img);
+      slot.append(frame, el('span', 'idle-banner__name', featured.name));
+      bannerRow.append(slot);
+    }
+  } else {
+    for (const id of gacha.rangeIds) {
+      const featured = config.characters.characters.find((entry) => entry.id === id);
+      if (featured === undefined) continue;
+      const slot = el('div', 'idle-banner__char idle-banner__char--picked');
+      const frame = el('div', `idle-charframe idle-charframe--r${String(featured.rarity)} idle-charframe--banner`);
+      const img = el('img', 'idle-charframe__img');
+      img.src = portraitUrl(featured.portrait);
+      img.alt = featured.name;
+      img.decoding = 'async';
+      img.draggable = false;
+      frame.append(img);
+      slot.append(frame, el('span', 'idle-banner__name', featured.name));
+      bannerRow.append(slot);
+    }
+  }
+  banner.append(bannerHead, bannerRow);
+  screen.append(banner);
 
   const counters = el('div', 'idle-chips');
   appendChildren(
@@ -157,7 +206,7 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
   for (const count of [1, 10] as const) {
     const button = el('button', count === 10 ? 'idle-btn idle-btn--primary' : 'idle-btn', count === 1 ? t('idle.gacha.pull1') : t('idle.gacha.pull10'));
     button.type = 'button';
-    button.disabled = save.wallet.tickets < count;
+    button.disabled = !ready || save.wallet.tickets < count;
     button.addEventListener('click', (): void => {
       const current = ctx.getSave();
       if (!ready) {
@@ -183,7 +232,7 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
     const resultCard = el('div', 'idle-card');
     resultCard.append(el('h3', 'idle-card__title', t('idle.gacha.result')));
     const grid = el('div', 'idle-outcomes');
-    for (const outcome of lastOutcomes) grid.append(outcomeCard(ctx, outcome));
+    lastOutcomes.forEach((outcome, index) => grid.append(outcomeCard(ctx, outcome, index)));
     resultCard.append(grid);
     screen.append(resultCard);
   }

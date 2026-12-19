@@ -22,13 +22,21 @@ const PERCENT_STATS: ReadonlySet<ModStat> = new Set<ModStat>([
   'dropBonus',
 ]);
 
-/** 大數字縮寫。 / Compact number text. */
+/** 大數字縮寫：中文慣用的萬／億，不用科學記號。 / Compact number text in the Chinese myriad scale, never scientific notation. */
 export function num(value: number): string {
   if (!Number.isFinite(value)) return '—';
-  if (Math.abs(value) >= 1e9) return value.toExponential(2);
-  if (Math.abs(value) >= 1e6) return `${(value / 1e6).toFixed(2)}M`;
+  const abs = Math.abs(value);
+  if (abs >= 1e8) return `${myriad(value / 1e8)}億`;
+  if (abs >= 1e4) return `${myriad(value / 1e4)}萬`;
 
   return Math.round(value).toLocaleString('en-US');
+}
+
+/** 縮寫後的小數位：位數越多保留越少。 / Decimal places shrink as the scaled value grows. */
+function myriad(scaled: number): string {
+  const digits = Math.abs(scaled) >= 100 ? 0 : Math.abs(scaled) >= 10 ? 1 : 2;
+
+  return scaled.toFixed(digits);
 }
 
 /** 百分比文字。 / Percentage text. */
