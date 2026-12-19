@@ -1,0 +1,85 @@
+/*
+ * 掛機大廳：入口為止的標題、狀態面板與返回鍵，幾何不依 Figma 稿而用置中欄排。
+ * Idle lobby: title, status panel and back button up to the entry; laid out as a centred column.
+ */
+
+.idle-lobby__root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 96px 64px 120px;
+  text-align: center;
+}
+
+.idle-lobby__title {
+  margin: 0;
+  font-size: 72px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.idle-lobby__tagline {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 30px;
+  letter-spacing: 0.06em;
+}
+
+.idle-lobby__panel {
+  position: relative;
+  align-items: center;
+  gap: 18px;
+  width: 1040px;
+  max-width: 100%;
+  padding: 44px 56px;
+}
+
+.idle-lobby__heading {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 500;
+}
+
+.idle-lobby__note,
+.idle-lobby__preview {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 26px;
+  line-height: 1.5;
+}
+
+.idle-lobby__preview[data-state='ready'] {
+  color: var(--color-sp-full);
+}
+
+.idle-lobby__preview[data-state='error'] {
+  color: var(--color-badge-3);
+}
+
+.idle-lobby__back {
+  appearance: none;
+  padding: 18px 52px;
+  border: 1px solid var(--glass-stroke);
+  border-radius: 999px;
+  background-color: var(--glass-fill);
+  color: var(--color-fg);
+  font: inherit;
+  font-size: 30px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+
+.idle-lobby__back:hover {
+  border-color: var(--color-fg);
+}
+
+.idle-lobby__back:focus-visible {
+  outline: 4px solid #f9ff51;
+  outline-offset: 4px;
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "nodes": [
+    { "id": "offline_cap_1", "branch": "offline", "tier": 1, "cost": 1, "effect": { "stat": "offlineCapHours", "value": 4 } },
+    { "id": "offline_cap_2", "branch": "offline", "tier": 2, "cost": 2, "effect": { "stat": "offlineCapHours", "value": 4 } },
+    { "id": "offline_cap_3", "branch": "offline", "tier": 3, "cost": 4, "effect": { "stat": "offlineCapHours", "value": 4 } },
+    { "id": "offline_cap_4", "branch": "offline", "tier": 4, "cost": 8, "effect": { "stat": "offlineCapHours", "value": 4 } },
+    { "id": "offline_bonus_1", "branch": "offline", "tier": 5, "cost": 12, "effect": { "stat": "offlineBonus", "value": 0.08 } },
+
+    { "id": "attack_1", "branch": "attack", "tier": 1, "cost": 1, "effect": { "stat": "atkPct", "value": 0.06 } },
+    { "id": "attack_2", "branch": "attack", "tier": 2, "cost": 2, "effect": { "stat": "atkPct", "value": 0.06 } },
+    { "id": "attack_3", "branch": "attack", "tier": 3, "cost": 4, "effect": { "stat": "atkPct", "value": 0.06 } },
+    { "id": "attack_4", "branch": "attack", "tier": 4, "cost": 8, "effect": { "stat": "atkPct", "value": 0.06 } },
+    { "id": "attack_5", "branch": "attack", "tier": 5, "cost": 16, "effect": { "stat": "atkPct", "value": 0.06 } },
+
+    { "id": "hp_1", "branch": "hp", "tier": 1, "cost": 1, "effect": { "stat": "hpPct", "value": 0.06 } },
+    { "id": "hp_2", "branch": "hp", "tier": 2, "cost": 2, "effect": { "stat": "hpPct", "value": 0.06 } },
+    { "id": "hp_3", "branch": "hp", "tier": 3, "cost": 4, "effect": { "stat": "hpPct", "value": 0.06 } },
+    { "id": "hp_4", "branch": "hp", "tier": 4, "cost": 8, "effect": { "stat": "hpPct", "value": 0.06 } },
+    { "id": "hp_5", "branch": "hp", "tier": 5, "cost": 16, "effect": { "stat": "hpPct", "value": 0.06 } },
+
+    { "id": "drop_1", "branch": "drop", "tier": 1, "cost": 1, "effect": { "stat": "dropBonus", "value": 0.06 } },
+    { "id": "drop_2", "branch": "drop", "tier": 2, "cost": 2, "effect": { "stat": "dropBonus", "value": 0.06 } },
+    { "id": "drop_3", "branch": "drop", "tier": 3, "cost": 4, "effect": { "stat": "dropBonus", "value": 0.06 } },
+    { "id": "drop_4", "branch": "drop", "tier": 4, "cost": 8, "effect": { "stat": "dropBonus", "value": 0.06 } },
+    { "id": "drop_5", "branch": "drop", "tier": 5, "cost": 16, "effect": { "stat": "dropBonus", "value": 0.06 } }
+  ]
+}

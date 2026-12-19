@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "stagesPerChapter": 10,
+  "chapters": 10,
+  "mobs": {
+    "base": 5,
+    "perTenStages": 5,
+    "cap": 100
+  },
+  "inChapterGrowth": 0.05,
+  "bossFactor": 6,
+  "endless": {
+    "startFloor": 101,
+    "bossEvery": 10,
+    "floorWidth": 10
+  },
+  "atkPerChapterMult": 3
+}

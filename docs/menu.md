@@ -46,7 +46,7 @@ The menu only decides which page is shown.
 ## 3. 選單畫面
 
 `src/ui/menu.ts` ＋ `src/styles/menu.css`，幾何全部來自 `src/core/design.ts` 的 `MENU_RECTS`
-（三格各 320×380、間距 72、置中於 1920×1080 畫布）。
+（每格 320×380、間距 72；整列置中於 1920×1080 畫布，現為四格）。
 
 - 一格＝圖示（`public/assets/menu/<id>.webp`）＋ 遊戲名；整個格子是一顆 `<button>`，手機縮到三成後仍有 ~110px。
   圖示不是手畫的 SVG，而是由 `npm run menu-art`（`scripts/build-menu-art.py`）把角色圖合成出來的
@@ -83,7 +83,7 @@ z-order 壓住、從不渲染。現在照原座標畫在面板**之上**（DOM �
    `public/assets/menu/<id>.webp`（需要 Pillow）。
 2. `src/game/gameCatalog.ts`：`GameId` 加 id、`GAME_CATALOG` 加一筆，`status` 由 `'planned'` 改 `'playable'`。
 3. 五個語系字典各加 `game.<id>.name`（漏一個 `tsc` 就紅）。
-4. `src/main.ts` 加該遊戲的啟動函式，並在 `bootGame()` 的分流處按 `route.id` 分派（現時只有 `'merge'`）。
+4. `src/main.ts` 加該遊戲的啟動函式，並在 `bootstrap()` 的分流處按 `route.id` 分派（現時：`'citybloxx'` → `bootCity`、`'idle'` → `bootIdle`，其餘走 `bootGame()` 的合成遊戲）。
 5. 該遊戲自行定義 `hasStarted()` 並傳給 `attachBackToMenu()`。
 6. `tests/route.test.ts` 與 `tests/gameCatalog.test.ts` 會自動覆蓋新的目錄；把新 id 補進 route 的案例即可。
 

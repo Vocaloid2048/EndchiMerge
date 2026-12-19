@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "order": ["flame", "frost", "thunder", "storm", "tide", "stone", "dawn", "shade"],
+  "names": {
+    "flame": "焰",
+    "frost": "霜",
+    "thunder": "霆",
+    "storm": "嵐",
+    "tide": "潮",
+    "stone": "巖",
+    "dawn": "曦",
+    "shade": "黯"
+  }
+}

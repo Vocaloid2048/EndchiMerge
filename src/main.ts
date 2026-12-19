@@ -15,6 +15,7 @@ import { createProgressStore, type ProgressStore } from './game/progress';
 import { createRemoteLeaderboard } from './game/remoteLeaderboard';
 import { GameSession } from './game/session';
 import { i18n } from './i18n';
+import { bootIdle } from './idle/boot';
 import { SpriteLoader } from './render/spriteLoader';
 import { buildSilhouetteCache } from './render/silhouetteLoader';
 import { Viewport } from './render/viewport';
@@ -99,13 +100,6 @@ async function bootstrap(): Promise<void> {
   i18n.setLocale(preferences.locale);
   i18n.setDocumentLang();
 
-  /*
-   * 手機把關要掛在**畫布外**：它得用真實像素蓋滿整個視窗，而不是跟著 1920×1080 一起縮到三成。
-   * 選單與遊戲共用同一個 —— 兩邊都會被手機的直向擋下來。
-   * The mobile gate mounts **outside the canvas**: it has to fill the viewport in real pixels rather
-   * than shrink to a third along with the 1920×1080 stage. The menu and the game share one: both
-   * get stopped by a portrait phone.
-   */
   const route = parseRoute(window.location.search);
 
   /*
@@ -120,10 +114,10 @@ async function bootstrap(): Promise<void> {
 
   /*
    * 手機把關要掛在**畫布外**：它得用真實像素蓋滿整個視窗，而不是跟著 1920×1080 一起縮到三成。
-   * 選單與合成遊戲共用同一個 —— 兩邊都會被手機的直向擋下來。
+   * 選單、掛機大廳與合成遊戲共用同一個 —— 三者都會被手機的直向擋下來。
    * The mobile gate mounts **outside the canvas**: it has to fill the viewport in real pixels rather
-   * than shrink to a third along with the 1920×1080 stage. The menu and the merge game share one:
-   * both get stopped by a portrait phone.
+   * than shrink to a third along with the 1920×1080 stage. The menu, the idle lobby and the merge
+   * game share one: all three get stopped by a portrait phone.
    */
   const mobileGate = createMobileGate({ host });
 
@@ -136,6 +130,12 @@ async function bootstrap(): Promise<void> {
    */
   if (route.kind === 'menu') {
     await bootMenu({ host });
+
+    return;
+  }
+
+  if (route.id === 'idle') {
+    await bootIdle({ host });
 
     return;
   }

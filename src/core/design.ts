@@ -69,8 +69,8 @@ export const LAYOUT_RECTS = {
 export const MENU_RECTS = {
   /** 標題：安全框內整行，字級與對齊由 `styles/menu.css` 決定。 */
   title: { x: SAFE_INSET, y: 112, width: DESIGN_WIDTH - SAFE_INSET * 2, height: 72 } satisfies Rect,
-  /** 三格並排：3 × 320 ＋ 2 × 72 ＝ 1104，置中 ⇒ x ＝ (1920 − 1104) / 2 ＝ 408。 */
-  grid: { x: 408, y: 300, width: 1104, height: 380 } satisfies Rect,
+  /** 四格並排：4 × 320 ＋ 3 × 72 ＝ 1496，置中 ⇒ x ＝ (1920 − 1496) / 2 ＝ 212。 */
+  grid: { x: 212, y: 300, width: 1496, height: 380 } satisfies Rect,
   tile: { width: 320, height: 380 },
   gap: 72,
 } as const;

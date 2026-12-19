@@ -9,7 +9,7 @@ import type { MessageKey } from '../i18n';
  * 選單認得的遊戲；`?game=` 只接受這個聯集，其他值一律回選單。
  * The games the menu knows; `?game=` accepts only this union, anything else falls back to the menu.
  */
-export type GameId = 'merge' | 'citybloxx' | 'match3';
+export type GameId = 'merge' | 'citybloxx' | 'match3' | 'idle';
 
 /**
  * `playable` ＝ 有頁面可進；`planned` ＝ 只佔一格，卡片停用。
@@ -38,6 +38,7 @@ export const GAME_CATALOG: readonly GameEntry[] = [
   { id: 'merge', nameKey: 'game.merge.name', art: 'assets/menu/merge.webp', status: 'playable' },
   { id: 'citybloxx', nameKey: 'game.citybloxx.name', art: 'assets/menu/citybloxx.webp', status: 'playable' },
   { id: 'match3', nameKey: 'game.match3.name', art: 'assets/menu/match3.webp', status: 'planned' },
+  { id: 'idle', nameKey: 'game.idle.name', art: 'assets/menu/idle.webp', status: 'playable' },
 ];
 
 /** 型別警衛：字串是不是目錄內的 id。 */

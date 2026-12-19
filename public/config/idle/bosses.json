@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "bosses": [
+    {
+      "id": "boss_1", "name": "凍原守衛", "chapter": 1, "attribute": "frost",
+      "shield": { "hpFactor": 0.3, "attributes": ["frost"] }, "controlImmune": false, "enrageRound": 15,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.0 },
+        { "type": "attack", "target": "all", "multiplier": 0.6 },
+        { "type": "charge", "rounds": 2, "effects": [{ "kind": "damage", "multiplier": 2.0, "target": "allEnemies" }] },
+        { "type": "attack", "target": "single", "multiplier": 1.1 }
+      ]
+    },
+    {
+      "id": "boss_2", "name": "鳴雷巨像", "chapter": 2, "attribute": "thunder",
+      "shield": { "hpFactor": 0.32, "attributes": ["thunder"] }, "controlImmune": false, "enrageRound": 15,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.0 },
+        { "type": "buff", "stat": "atk", "amount": 0.15, "rounds": 3 },
+        { "type": "attack", "target": "all", "multiplier": 0.65 },
+        { "type": "charge", "rounds": 2, "effects": [{ "kind": "damage", "multiplier": 2.1, "target": "allEnemies" }] },
+        { "type": "attack", "target": "single", "multiplier": 1.1 }
+      ]
+    },
+    {
+      "id": "boss_3", "name": "裂風魔像", "chapter": 3, "attribute": "storm",
+      "shield": { "hpFactor": 0.34, "attributes": ["storm"] }, "controlImmune": false, "enrageRound": 15,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.0 },
+        { "type": "summon", "count": 1, "mob": { "hpFactor": 0.06, "atkFactor": 0.3, "defFactor": 0.5, "attribute": "storm" } },
+        { "type": "attack", "target": "all", "multiplier": 0.6 },
+        { "type": "charge", "rounds": 2, "effects": [{ "kind": "damage", "multiplier": 2.1, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "boss_4", "name": "潮汐巨獸", "chapter": 4, "attribute": "tide",
+      "shield": { "hpFactor": 0.34, "attributes": ["tide"] }, "controlImmune": false, "enrageRound": 15,
+      "pattern": [
+        { "type": "attack", "target": "all", "multiplier": 0.7 },
+        { "type": "attack", "target": "single", "multiplier": 1.1 },
+        { "type": "debuff", "stat": "atk", "amount": -0.15, "rounds": 2 },
+        { "type": "charge", "rounds": 2, "effects": [{ "kind": "damage", "multiplier": 2.2, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "boss_5", "name": "磐巖戰像", "chapter": 5, "attribute": "stone",
+      "shield": { "hpFactor": 0.36, "attributes": ["stone"] }, "controlImmune": false, "enrageRound": 15,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.15 },
+        { "type": "buff", "stat": "def", "amount": 0.25, "rounds": 2 },
+        { "type": "attack", "target": "all", "multiplier": 0.65 },
+        { "type": "charge", "rounds": 3, "effects": [{ "kind": "damage", "multiplier": 2.6, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "boss_6", "name": "晨曦裁判官", "chapter": 6, "attribute": "dawn",
+      "shield": { "hpFactor": 0.36, "attributes": ["dawn"] }, "controlImmune": true, "enrageRound": 15,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.1 },
+        { "type": "summon", "count": 1, "mob": { "hpFactor": 0.07, "atkFactor": 0.32, "defFactor": 0.5, "attribute": "dawn" } },
+        { "type": "debuff", "stat": "def", "amount": -0.15, "rounds": 2 },
+        { "type": "charge", "rounds": 2, "effects": [{ "kind": "damage", "multiplier": 2.3, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "boss_7", "name": "黯淵行者", "chapter": 7, "attribute": "shade",
+      "shield": { "hpFactor": 0.38, "attributes": ["shade"] }, "controlImmune": true, "enrageRound": 15,
+      "pattern": [
+        { "type": "attack", "target": "all", "multiplier": 0.75 },
+        { "type": "attack", "target": "single", "multiplier": 1.15 },
+        { "type": "debuff", "stat": "dmgTaken", "amount": 0.1, "rounds": 2 },
+        { "type": "charge", "rounds": 2, "effects": [{ "kind": "damage", "multiplier": 2.4, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "boss_8", "name": "煉獄領主", "chapter": 8, "attribute": "flame",
+      "shield": { "hpFactor": 0.4, "attributes": ["flame"] }, "controlImmune": true, "enrageRound": 14,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.2 },
+        { "type": "buff", "stat": "atk", "amount": 0.2, "rounds": 2 },
+        { "type": "attack", "target": "all", "multiplier": 0.7 },
+        { "type": "charge", "rounds": 3, "effects": [{ "kind": "damage", "multiplier": 2.8, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "boss_9", "name": "雷獄天罰", "chapter": 9, "attribute": "thunder",
+      "shield": { "hpFactor": 0.4, "attributes": ["thunder"] }, "controlImmune": true, "enrageRound": 14,
+      "pattern": [
+        { "type": "attack", "target": "all", "multiplier": 0.8 },
+        { "type": "summon", "count": 2, "mob": { "hpFactor": 0.05, "atkFactor": 0.3, "defFactor": 0.5, "attribute": "thunder" } },
+        { "type": "attack", "target": "single", "multiplier": 1.2 },
+        { "type": "charge", "rounds": 2, "effects": [{ "kind": "damage", "multiplier": 2.6, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "boss_10", "name": "團圓終焉", "chapter": 10, "attribute": "shade",
+      "shield": { "hpFactor": 0.45, "attributes": ["dawn", "shade"] }, "controlImmune": true, "enrageRound": 14,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.2 },
+        { "type": "attack", "target": "all", "multiplier": 0.8 },
+        { "type": "debuff", "stat": "atk", "amount": -0.2, "rounds": 2 },
+        { "type": "buff", "stat": "atk", "amount": 0.2, "rounds": 2 },
+        { "type": "charge", "rounds": 3, "effects": [{ "kind": "damage", "multiplier": 3.0, "target": "allEnemies" }] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "enemyBase": {
+    "hp": 90,
+    "atk": 14,
+    "def": 6
+  },
+  "battle": {
+    "critRate": 0.1,
+    "critDamage": 1.5,
+    "roundLimit": 30,
+    "enrageRound": 15,
+    "enragePerRound": 0.15,
+    "defenseK": 500,
+    "energyPerAction": 50,
+    "energyOnHit": 10,
+    "attrCounterMult": 1.5,
+    "attrCounteredMult": 0.75,
+    "shieldCounterMult": 2.0,
+    "shieldSameMult": 0.5,
+    "staggerRounds": 1,
+    "healThreshold": 0.7,
+    "speedPerHits": 200,
+    "maxBasicHits": 3,
+    "enemyDefenseK": 500
+  },
+  "growth": {
+    "levelGrowthPerLevel": 1.055,
+    "levelCapPerBreakthrough": 10,
+    "maxBreakthrough": 9,
+    "breakthroughStatMult": 1.5,
+    "rarityStatMult": {
+      "1": 1.0,
+      "2": 1.15,
+      "3": 1.3
+    },
+    "constellationPerLayer": {
+      "1": 0.5,
+      "2": 0.75,
+      "3": 1.0
+    },
+    "constellationStatsByRole": {
+      "dps": [
+        "atk",
+        "skillDmg"
+      ],
+      "tank": [
+        "hp",
+        "def"
+      ],
+      "healer": [
+        "hp",
+        "heal"
+      ],
+      "support": [
+        "hp",
+        "ultCharge"
+      ],
+      "control": [
+        "atk",
+        "skillDmg"
+      ]
+    },
+    "weapon": {
+      "enhanceGrowth": 1.07,
+      "ascensionMult": 1.2,
+      "levelsPerAscension": 10,
+      "maxAscension": 9
+    },
+    "accessory": {
+      "enhanceGrowth": 1.04,
+      "ascensionMult": 1.25,
+      "levelsPerAscension": 10,
+      "maxAscension": 9
+    }
+  },
+  "economy": {
+    "chapterCostScale": [
+      1,
+      20,
+      600,
+      7000,
+      250000,
+      3000000,
+      40000000,
+      300000000,
+      2000000000,
+      12000000000
+    ],
+    "characterLevel": {
+      "goldBase": 20,
+      "expBase": 12,
+      "perLevelRamp": 0.1
+    },
+    "breakthrough": {
+      "goldBase": 150,
+      "essenceBase": 15
+    },
+    "weaponEnhance": {
+      "goldBase": 18,
+      "perLevelRamp": 0.1
+    },
+    "weaponAscend": {
+      "goldBase": 120,
+      "essenceBase": 12
+    },
+    "accessoryEnhance": {
+      "goldBase": 12,
+      "perLevelRamp": 0.1
+    },
+    "accessoryAscend": {
+      "goldBase": 80,
+      "essenceBase": 8
+    },
+    "rewards": {
+      "mobGoldBase": 4,
+      "mobExpBase": 3,
+      "essenceChance": 0.05,
+      "essenceBase": 1,
+      "bossGoldBase": 60,
+      "bossExpBase": 40,
+      "bossEssenceBase": 8,
+      "stageClearGoldBase": 30,
+      "stageClearExpBase": 20,
+      "stageClearEssenceBase": 2,
+      "techPointStageBase": 1,
+      "techPointBossBase": 2,
+      "universalFragmentChance": 0.02,
+      "ticketChanceBossMin": 0.001,
+      "ticketChanceBossMax": 0.005,
+      "rewardChapterMult": 10,
+      "inChapterRewardGrowth": 0.05
+    }
+  },
+  "offline": {
+    "baseCapHours": 8,
+    "maxCapHours": 24,
+    "efficiency": 0.7,
+    "roundSeconds": 1.2
+  },
+  "shards": {
+    "shardsPerConstellation": 10,
+    "maxConstellation": 10,
+    "rerollCostFragments": 10
+  },
+  "compendium": {
+    "characterGroupDamageBonus": 0.05,
+    "characterGroupFragments": 30,
+    "chapterBossAtkPct": 0.02,
+    "chapterBossHpPct": 0.02,
+    "chapterBossFragments": 15,
+    "accessorySetFragments": 20,
+    "accessorySetFlatBonus": 0.02
+  },
+  "prestige": {
+    "requiredClearedStage": 100,
+    "damageMultPerLoop": 2.5,
+    "hpMultPerLoop": 2.5,
+    "dropMultPerLoop": 1.5,
+    "offlineMultPerLoop": 1.5,
+    "enemyMultPerLoop": 10
+  }
+}

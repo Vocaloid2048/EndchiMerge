@@ -37,6 +37,7 @@ describe('game catalogue', () => {
   it('finds an entry by id and rejects anything else', () => {
     expect(findGame('merge')?.status).toBe('playable');
     expect(findGame('nope')).toBeUndefined();
+    expect(findGame('idle')?.status).toBe('playable');
     expect(isGameId('merge')).toBe(true);
     expect(isGameId('nope')).toBe(false);
     expect(isGameId(null)).toBe(false);
