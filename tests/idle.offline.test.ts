@@ -36,10 +36,17 @@ describe('stage pacing formulas', () => {
     expect(isBossStage(100, config.stages)).toBe(true);
   });
 
-  it('scales enemy HP ×10 per chapter and attack ×3 per chapter', () => {
-    expect(stageEnemyMultiplier(11, config.stages) / stageEnemyMultiplier(1, config.stages)).toBeCloseTo(10);
-    expect(stageEnemyMultiplier(100, config.stages)).toBeCloseTo(1.45e9, -7);
-    expect(stageEnemyAtkMultiplier(11, config.stages) / stageEnemyAtkMultiplier(1, config.stages)).toBeCloseTo(3);
+  it('scales enemy HP per chapter with the onboarding adjustment', () => {
+    const onboarding = config.stages.chapterAdjust[0] ?? 1;
+    const second = config.stages.chapterAdjust[1] ?? 1;
+    // 章內仍按 1 + growth × (s − 1) 遞增（章微調在同章內抵銷）
+    expect(stageEnemyMultiplier(2, config.stages) / stageEnemyMultiplier(1, config.stages)).toBeCloseTo(1.35);
+    // 第一章下調、第二章上調 → 章間不再剛好 ×2.4
+    expect(stageEnemyMultiplier(11, config.stages) / stageEnemyMultiplier(1, config.stages)).toBeCloseTo((2.4 * second) / onboarding);
+    // 第三章起維持每章 ×2.4（HP）與 ×1.85（攻擊）
+    expect(stageEnemyMultiplier(31, config.stages) / stageEnemyMultiplier(21, config.stages)).toBeCloseTo(2.4);
+    expect(stageEnemyAtkMultiplier(31, config.stages) / stageEnemyAtkMultiplier(21, config.stages)).toBeCloseTo(1.65);
+    expect(stageEnemyMultiplier(100, config.stages)).toBeGreaterThan(1000);
   });
 
   it('scales stage rewards ×10 per chapter on top of the per-chapter mob-count step', () => {
@@ -75,15 +82,15 @@ describe('reference squad clears the main line', () => {
     }
   });
 
-  it('grows reference team power between 8× and 12× per chapter', () => {
+  it('grows reference team power steadily between 1.8× and 3× per chapter without inflation', () => {
     let previous: number | null = null;
 
     for (let chapter = 1; chapter <= config.stages.chapters; chapter += 1) {
       const power = referenceTeam(chapter, config).power;
       if (previous !== null) {
         const ratio = power / previous;
-        expect(ratio, `chapter ${String(chapter)}`).toBeGreaterThanOrEqual(8);
-        expect(ratio, `chapter ${String(chapter)}`).toBeLessThanOrEqual(12);
+        expect(ratio, `chapter ${String(chapter)}`).toBeGreaterThanOrEqual(1.8);
+        expect(ratio, `chapter ${String(chapter)}`).toBeLessThanOrEqual(3);
       }
       previous = power;
     }

@@ -1,11 +1,10 @@
 /**
  * 系統測試：養成、科技樹、圖鑑、派遣、無盡、二周目。
- * Systems tests: progression, tech tree, compendium, dispatch, endless floors and New Game+.
+ * Systems tests: progression, tech tree, compendium, endless floors and New Game+.
  */
 
 import { describe, expect, it } from 'vitest';
 import { compendiumBonuses, compendiumCompleted, compendiumFragmentReward, type CompendiumContext } from '../src/idle/core/compendium';
-import { claimDispatch, emptyDispatchSlots, isDispatchDue, startDispatch, unlockedSlots } from '../src/idle/core/dispatch';
 import { endlessBossForFloor, endlessFloorMultiplier, isEndlessBossFloor, rollEndlessDrops } from '../src/idle/core/endless';
 import { applyPrestige, canPrestige, prestigeTotals } from '../src/idle/core/prestige';
 import {
@@ -133,34 +132,6 @@ describe('compendium', () => {
 
     expect(bonuses.mods).toEqual([]);
     expect(bonuses.attributeDamageBonus).toEqual({});
-  });
-});
-
-describe('dispatch', () => {
-  it('unlocks slots by chapter and validates duration, slot and state', () => {
-    expect(unlockedSlots(1, config.dispatch)).toBe(1);
-    expect(unlockedSlots(5, config.dispatch)).toBe(2);
-    expect(unlockedSlots(10, config.dispatch)).toBe(3);
-
-    const slots = emptyDispatchSlots(config.dispatch);
-    expect(slots).toHaveLength(3);
-    expect(startDispatch(slots, 1, 4, 0, 1, config.dispatch)).toBeNull();
-    expect(startDispatch(slots, 0, 3, 0, 1, config.dispatch)).toBeNull();
-    expect(startDispatch(slots, 0, 4, 0, 1, config.dispatch)?.[0]?.startedAt).toBe(0);
-  });
-
-  it('claims a due slot with chapter-scaled gold, exp and materials', () => {
-    const started = startDispatch(emptyDispatchSlots(config.dispatch), 0, 4, 1000, 1, config.dispatch)!;
-    expect(isDispatchDue(started[0]!, 1000 + 4 * 3600 * 1000 - 1)).toBe(false);
-    const due = 1000 + 4 * 3600 * 1000;
-    expect(claimDispatch(started, 0, due - 1, 1, config.dispatch, createRng(1))).toBeNull();
-
-    const claim = claimDispatch(started, 0, due, 3, config.dispatch, createRng(1));
-    expect(claim).not.toBeNull();
-    expect(claim?.slots[0]?.startedAt).toBeNull();
-    expect(claim?.reward.gold).toBe(Math.round(config.dispatch.rewards.goldPerHourBase * 4 * 100));
-    expect(claim?.reward.materials).toBe(Math.floor(config.dispatch.rewards.materialPerHour * 4));
-    expect(claim?.reward.tickets).toBeLessThanOrEqual(1);
   });
 });
 

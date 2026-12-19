@@ -1,6 +1,6 @@
 /**
- * 玩家存檔與操作測試：初始檔、推關、首領戰、離線結算、抽卡、養成、裝備、科技、圖鑑、派遣、成就、二周目與本機存檔。
- * Player save and operations tests: initial save, stage push, boss battle, offline settlement, gacha, progression, gear, tech, compendium, dispatch, achievements, loops and the local store.
+ * 玩家存檔與操作測試：初始檔、隊伍、推關、首領戰與第二章贈角、離線自動結算、抽卡、養成、裝備、科技、圖鑑、派遣、成就、二周目與本機存檔。
+ * Player save and operations tests: initial save, team, stage push, boss battles and chapter-2 gifts, offline auto settlement, gacha, progression, gear, tech, compendium, achievements, loops and the local store.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -8,12 +8,12 @@ import { createRng } from '../src/idle/core/rng';
 import {
   achievementsState,
   ascendEquipment,
+  assignTeamSlot,
   breakthroughCharacterOnce,
   buyTechNode,
   challengeBossStage,
   claimAchievement,
   claimCompendium,
-  claimDispatchAction,
   compendiumSummary,
   craftEquipment,
   createInitialSave,
@@ -25,16 +25,20 @@ import {
   prestigeLoop,
   pullGacha,
   pushNormalStage,
+  quickTeam,
+  removeTeamSlot,
   rerollEquipmentAffix,
   setDesignatedChar,
   setRangeChars,
   setTeamSlot,
   settleOffline,
+  simulateStageAt,
   squadPower,
-  startDispatchAction,
+  swapTeamSlots,
   unequipItem,
   updateSettings,
   useUniversalOn,
+  withHighestCleared,
   type IdleSave,
 } from '../src/idle/core/player';
 import { createIdleSaveStore, IDLE_SAVE_KEY } from '../src/idle/save/store';
@@ -52,22 +56,51 @@ function withMaterials(save: IdleSave, materials: number, gold = save.wallet.gol
   return { ...save, materials, wallet: { ...save.wallet, gold } };
 }
 
+function withOwned(save: IdleSave, ids: readonly string[]): IdleSave {
+  const owned = { ...save.ledger.owned };
+  for (const id of ids) {
+    if (config.characters.characters.some((entry) => entry.id === id) && owned[id] === undefined) {
+      owned[id] = { level: 1, breakthrough: 0, constellation: 0 };
+    }
+  }
+
+  return { ...save, ledger: { ...save.ledger, owned } };
+}
+
+function refTeamSave(): IdleSave {
+  const owned = withOwned(freshSave(), ['si', 'chenqianyu', 'peilika']);
+
+  return { ...owned, team: ['admin', 'si', 'chenqianyu', 'peilika'] };
+}
+
 describe('initial save and stage flow', () => {
-  it('starts with the reference squad, starter gear and a playable budget', () => {
+  it('starts with only 管理員 deployed, starter gear and 10 tickets', () => {
     const save = freshSave();
 
     expect(save.version).toBe(1);
-    expect(save.team).toEqual(['admin', 'si', 'chenqianyu', 'peilika']);
-    expect(Object.keys(save.ledger.owned)).toHaveLength(4);
-    expect(save.wallet.tickets).toBe(30);
-    expect(save.loadouts['si']?.weapon?.templateId).toBe('w_ember');
-    expect(save.loadouts['si']?.head?.templateId).toBe('acc_ember_head');
+    expect(save.team).toEqual(['admin']);
+    expect(Object.keys(save.ledger.owned)).toEqual(['admin']);
+    expect(save.gifts).toEqual([]);
+    expect(save.wallet.tickets).toBe(10);
+    expect(save.wallet.gold).toBe(500);
+    expect(save.loadouts['admin']?.weapon?.templateId).toBe('w_dawn');
+    expect(save.inventory.map((item) => item.templateId)).toEqual(['w_ember', 'w_thunder', 'w_tide', 'acc_ember_head', 'acc_ember_legs']);
+    expect(save.settings).toEqual({ speed: 1, autoPush: true, autoBoss: true });
     expect(squadPower(save, config)).toBeGreaterThan(0);
     expect(nextStageInfo(save, config)).toMatchObject({ stage: 1, chapter: 1, boss: false, mainCleared: false });
   });
 
+  function leveledSave(level = 30, breakthrough = 2): IdleSave {
+    const base = freshSave();
+
+    return {
+      ...base,
+      ledger: { ...base.ledger, owned: { ...base.ledger.owned, admin: { level, breakthrough, constellation: 0 } } },
+    };
+  }
+
   it('pushes normal stages until the boss stage, then stops', () => {
-    let save = freshSave();
+    let save = leveledSave();
     const cleared: number[] = [];
 
     for (let i = 0; i < 12; i += 1) {
@@ -89,7 +122,7 @@ describe('initial save and stage flow', () => {
   });
 
   it('beats the chapter 1 boss and pays chapter-clear rewards, weapon and drops', () => {
-    let save = freshSave();
+    let save = leveledSave();
     for (let i = 0; i < 9; i += 1) save = (pushNormalStage(save, config, NOW) as NonNullable<ReturnType<typeof pushNormalStage>>).save;
     const before = save;
     const outcome = challengeBossStage(save, config, NOW + 10);
@@ -110,12 +143,22 @@ describe('initial save and stage flow', () => {
     expect(challengeBossStage(outcome.save, config, NOW + 11)).toBeNull();
   });
 
+  it('lets the starter solo team clear stages 1–3 and stops at stage 4', () => {
+    const save = freshSave();
+    for (let stage = 1; stage <= 3; stage += 1) {
+      expect(simulateStageAt(save, config, stage)?.result.won, `stage ${String(stage)}`).toBe(true);
+    }
+    expect(simulateStageAt(save, config, 4)?.result.won, 'stage 4').toBe(false);
+  });
+
   it('reports a loss without advancing when the boss is too strong', () => {
-    let save = freshSave();
-    for (let i = 0; i < 9; i += 1) save = (pushNormalStage(save, config, NOW) as NonNullable<ReturnType<typeof pushNormalStage>>).save;
+    const base: IdleSave = {
+      ...freshSave(),
+      progress: withHighestCleared(freshSave().progress, 19, config),
+    };
     const weak: IdleSave = {
-      ...save,
-      ledger: { ...save.ledger, owned: { ...save.ledger.owned, admin: { level: 1, breakthrough: 0, constellation: 0 } } },
+      ...base,
+      ledger: { ...base.ledger, owned: { ...base.ledger.owned, admin: { level: 1, breakthrough: 0, constellation: 0 } } },
       team: ['admin'],
       loadouts: { admin: { weapon: null, head: null, body: null, legs: null, boots: null } },
     };
@@ -123,14 +166,48 @@ describe('initial save and stage flow', () => {
 
     expect(outcome).not.toBeNull();
     expect(outcome?.won).toBe(false);
-    expect(outcome?.save.progress.highestCleared).toBe(9);
+    expect(outcome?.save.progress.highestCleared).toBe(19);
     expect(outcome?.reward).toBeNull();
+    expect(outcome?.giftedCharIds).toEqual([]);
+  });
+
+  it('gifts 佩麗卡 and 陳千語 once on the first chapter 2 clear', () => {
+    const base: IdleSave = {
+      ...freshSave(),
+      progress: withHighestCleared(freshSave().progress, 19, config),
+      ledger: { ...freshSave().ledger, owned: { admin: { level: 50, breakthrough: 4, constellation: 5 } } },
+    };
+    const outcome = challengeBossStage(base, config, NOW);
+
+    expect(outcome?.won).toBe(true);
+    expect(outcome?.giftedCharIds).toEqual(['peilika', 'chenqianyu']);
+    expect(outcome?.save.gifts).toEqual(['peilika', 'chenqianyu']);
+    expect(outcome?.save.ledger.owned['peilika']).toBeDefined();
+    expect(outcome?.save.ledger.owned['chenqianyu']).toBeDefined();
+    expect(outcome?.save.progress.highestCleared).toBe(20);
+
+    const replay: IdleSave = {
+      ...(outcome as NonNullable<typeof outcome>).save,
+      progress: withHighestCleared((outcome as NonNullable<typeof outcome>).save.progress, 19, config),
+      ledger: {
+        ...(outcome as NonNullable<typeof outcome>).save.ledger,
+        owned: { ...(outcome as NonNullable<typeof outcome>).save.ledger.owned, admin: { level: 50, breakthrough: 4, constellation: 5 } },
+      },
+    };
+    const again = challengeBossStage(replay, config, NOW);
+    expect(again?.won).toBe(true);
+    expect(again?.giftedCharIds).toEqual([]);
+    expect(again?.save.ledger.owned['peilika']?.constellation).toBe(0);
   });
 });
 
 describe('offline settlement', () => {
-  it('rewards elapsed time once, advances normal stages and stops before the boss', () => {
-    const save = freshSave();
+  it('auto-pushes and auto-challenges the boss by default, then settles once', () => {
+    const base = freshSave();
+    const save: IdleSave = {
+      ...base,
+      ledger: { ...base.ledger, owned: { ...base.ledger.owned, admin: { level: 30, breakthrough: 2, constellation: 0 } } },
+    };
     const result = settleOffline(save, config, NOW + 2 * HOUR);
 
     expect(result.summary).not.toBeNull();
@@ -138,14 +215,73 @@ describe('offline settlement', () => {
     if (summary === null) return;
     expect(summary.elapsedSeconds).toBe(2 * 3600);
     expect(summary.capHours).toBe(config.balance.offline.baseCapHours);
-    expect(summary.stagesPushed).toBeGreaterThan(0);
+    expect(summary.stagesPushed).toBeGreaterThan(9);
+    expect(summary.bossesCleared).toBeGreaterThanOrEqual(1);
+    expect(summary.highestCleared).toBeGreaterThan(9);
     expect(result.save.progress.highestCleared).toBe(summary.highestCleared);
-    expect(result.save.progress.highestCleared).toBeLessThanOrEqual(9);
     expect(result.save.wallet.gold).toBeGreaterThan(save.wallet.gold);
+    expect(summary.reward.tickets).toBeGreaterThan(0);
     expect(result.save.lastSeenAt).toBe(NOW + 2 * HOUR);
 
     const again = settleOffline(result.save, config, NOW + 2 * HOUR);
     expect(again.summary).toBeNull();
+  });
+
+  it('stops before the boss when autoBoss is off', () => {
+    const base = freshSave();
+    const save = updateSettings(
+      { ...base, ledger: { ...base.ledger, owned: { ...base.ledger.owned, admin: { level: 30, breakthrough: 2, constellation: 0 } } } },
+      { autoBoss: false },
+    );
+    const result = settleOffline(save, config, NOW + 2 * HOUR);
+
+    expect(result.summary?.bossesCleared).toBe(0);
+    expect(result.summary?.stagesPushed).toBe(9);
+    expect(result.save.progress.highestCleared).toBe(9);
+    expect(result.summary?.farmStage).toBe(9);
+  });
+
+  it('only farms when both auto toggles are off', () => {
+    const save = updateSettings(freshSave(), { autoPush: false, autoBoss: false });
+    const result = settleOffline(save, config, NOW + 2 * HOUR);
+
+    expect(result.summary?.stagesPushed).toBe(0);
+    expect(result.summary?.bossesCleared).toBe(0);
+    expect(result.save.progress.highestCleared).toBe(0);
+    expect(result.summary?.farmStage).toBe(1);
+    expect(result.save.wallet.gold).toBeGreaterThan(save.wallet.gold);
+  });
+
+  it('still challenges a boss waiting at the boundary when only autoPush is off', () => {
+    const base = freshSave();
+    const save = updateSettings(
+      {
+        ...base,
+        progress: withHighestCleared(base.progress, 9, config),
+        ledger: { ...base.ledger, owned: { ...base.ledger.owned, admin: { level: 30, breakthrough: 2, constellation: 0 } } },
+      },
+      { autoPush: false, autoBoss: true },
+    );
+    const result = settleOffline(save, config, NOW + 2 * HOUR);
+
+    expect(result.summary?.bossesCleared).toBe(1);
+    expect(result.summary?.stagesPushed).toBe(1);
+    expect(result.save.progress.highestCleared).toBe(10);
+  });
+
+  it('stops at the boss and farms the previous stage when the boss cannot be beaten', () => {
+    const weak: IdleSave = {
+      ...updateSettings(freshSave(), { autoBoss: true }),
+      progress: withHighestCleared(freshSave().progress, 19, config),
+      team: ['admin'],
+      loadouts: { admin: { weapon: null, head: null, body: null, legs: null, boots: null } },
+    };
+    const result = settleOffline(weak, config, NOW + 2 * HOUR);
+
+    expect(result.summary?.bossesCleared).toBe(0);
+    expect(result.summary?.stagesPushed).toBe(0);
+    expect(result.save.progress.highestCleared).toBe(19);
+    expect(result.summary?.farmStage).toBe(19);
   });
 
   it('ignores short absences and clock rollback', () => {
@@ -178,16 +314,18 @@ describe('gacha', () => {
     expect(result).not.toBeNull();
     if (result === null) return;
     expect(result.outcomes).toHaveLength(10);
-    expect(result.save.wallet.tickets).toBe(20);
+    expect(result.save.wallet.tickets).toBe(0);
     expect(result.save.gacha.totalPulls).toBe(10);
     expect(result.outcomes.every((outcome) => outcome.characterId !== undefined)).toBe(true);
     expect(result.save.gacha.designatedPulls).toBeLessThanOrEqual(10);
+    expect(pullGacha(result.save, config, 'designated', 1, createRng(4))).toBeNull();
   });
 
   it('grants duplicates as constellations and rejects unaffordable or unconfigured pulls', () => {
     const save = setDesignatedChar(freshSave(), 'si', config);
     if (save === null) throw new Error('designated');
-    const rich: IdleSave = { ...save, wallet: { ...save.wallet, tickets: 100 } };
+    const owned = withOwned(save, ['si']);
+    const rich: IdleSave = { ...owned, wallet: { ...owned.wallet, tickets: 100 } };
     const result = pullGacha(rich, config, 'designated', 50, createRng(11));
     expect(result).not.toBeNull();
     if (result === null) return;
@@ -213,45 +351,79 @@ describe('gacha', () => {
 
     expect(result?.outcomes).toHaveLength(10);
     expect(result?.save.gacha.rangeIds).toEqual(ids);
-    expect(result?.save.wallet.tickets).toBe(20);
+    expect(result?.save.wallet.tickets).toBe(0);
   });
 });
 
 describe('roster, team and gear', () => {
   it('levels up and breaks through characters with resources', () => {
-    const save = freshSave();
+    const save = withOwned(freshSave(), ['si']);
     const leveled = levelUpCharacterBy(save, 'si', config, 50);
     expect(leveled?.levels).toBeGreaterThan(0);
     expect(leveled?.save.ledger.owned['si']?.level).toBe((save.ledger.owned['si']?.level ?? 0) + (leveled?.levels ?? 0));
     expect(leveled?.save.wallet.gold).toBeLessThan(save.wallet.gold);
 
     const capped: IdleSave = {
-      ...freshSave(),
-      wallet: { ...freshSave().wallet, gold: 1e9, exp: 1e9, essence: 1e9 },
-      ledger: { ...freshSave().ledger, owned: { ...freshSave().ledger.owned, si: { level: 10, breakthrough: 0, constellation: 0 } } },
+      ...save,
+      wallet: { ...save.wallet, gold: 1e9, exp: 1e9, essence: 1e9 },
+      ledger: { ...save.ledger, owned: { ...save.ledger.owned, si: { level: 10, breakthrough: 0, constellation: 0 } } },
     };
     expect(levelUpCharacterBy(capped, 'si', config, 1)).toBeNull();
     const broken = breakthroughCharacterOnce(capped, 'si', config);
     expect(broken?.ledger.owned['si']?.breakthrough).toBe(1);
 
-    const withUniversal: IdleSave = { ...save, ledger: { ...save.ledger, universalConstellations: 2 } };
+    const withUniversal: IdleSave = { ...leveled?.save as IdleSave, ledger: { ...(leveled?.save as IdleSave).ledger, universalConstellations: 2 } };
     const upgraded = useUniversalOn(withUniversal, 'si', config);
     expect(upgraded?.ledger.owned['si']?.constellation).toBe(1);
     expect(upgraded?.ledger.universalConstellations).toBe(1);
   });
 
   it('swaps team slots and rejects unowned characters', () => {
-    const save = freshSave();
+    const save = refTeamSave();
     const swapped = setTeamSlot(save, 0, 'peilika');
     expect(swapped?.team).toContain('peilika');
     expect(swapped?.team).toHaveLength(4);
     expect(swapped?.team).not.toContain('');
+    expect(swapped?.team[0]).toBe('peilika');
+    expect(swapped?.team[3]).toBe('admin');
     expect(setTeamSlot(save, 0, 'yezhimiao')).toBeNull();
     expect(setTeamSlot(save, 9, 'si')).toBeNull();
   });
 
+  it('keeps the team between one and four, swaps positions and quick-picks the strongest', () => {
+    const base = withOwned(freshSave(), ['si', 'chenqianyu', 'peilika', 'yezhimiao']);
+    expect(base.team).toEqual(['admin']);
+    expect(removeTeamSlot(base, 0)).toBeNull();
+    expect(swapTeamSlots(base, 0, 0)).toBeNull();
+
+    let save = base;
+    save = assignTeamSlot(save, save.team.length, 'si') as IdleSave;
+    save = assignTeamSlot(save, save.team.length, 'chenqianyu') as IdleSave;
+    save = assignTeamSlot(save, save.team.length, 'peilika') as IdleSave;
+    expect(save.team).toEqual(['admin', 'si', 'chenqianyu', 'peilika']);
+    expect(assignTeamSlot(save, 4, 'yezhimiao')).toBeNull();
+
+    const swapped = assignTeamSlot(save, 0, 'peilika');
+    expect(swapped?.team).toEqual(['peilika', 'si', 'chenqianyu', 'admin']);
+    expect(swapTeamSlots(save, 0, 3)?.team).toEqual(['peilika', 'si', 'chenqianyu', 'admin']);
+    const replaced = assignTeamSlot(save, 1, 'yezhimiao');
+    expect(replaced?.team).toEqual(['admin', 'yezhimiao', 'chenqianyu', 'peilika']);
+
+    let shrinking = removeTeamSlot(save, 1) as IdleSave;
+    expect(shrinking.team).toEqual(['admin', 'chenqianyu', 'peilika']);
+    shrinking = removeTeamSlot(shrinking, 2) as IdleSave;
+    shrinking = removeTeamSlot(shrinking, 1) as IdleSave;
+    expect(shrinking.team).toEqual(['admin']);
+    expect(removeTeamSlot(shrinking, 0)).toBeNull();
+
+    const quick = quickTeam(base, config);
+    expect(quick.team).toHaveLength(4);
+    expect(new Set(quick.team).size).toBe(4);
+    expect(quick.team.every((id) => base.ledger.owned[id] !== undefined)).toBe(true);
+  });
+
   it('crafts, equips, unequips, enhances, ascends, rerolls and dismantles gear', () => {
-    const rich = withMaterials(freshSave(), 100, 100_000);
+    const rich = withOwned(withMaterials(freshSave(), 100, 100_000), ['peilika']);
     const crafted = craftEquipment(rich, 'acc_tide_body', config);
     expect(crafted).not.toBeNull();
     if (crafted === null) return;
@@ -260,10 +432,10 @@ describe('roster, team and gear', () => {
     expect(crafted.save.compendium.accessories).toContain('acc_tide_body');
     const uid = crafted.item.uid;
 
+    const beforeEquip = crafted.save.inventory.length;
     const equipped = equipItem(crafted.save, 'peilika', uid);
     expect(equipped?.loadouts['peilika']?.body?.uid).toBe(uid);
-    const oldBody = equipped?.inventory.length ?? 0;
-    expect(oldBody).toBe(0);
+    expect(equipped?.inventory.length).toBe(beforeEquip - 1);
 
     const enhanced = enhanceEquipment(equipped as IdleSave, uid, config);
     expect(enhanced?.item.level).toBe(1);
@@ -293,8 +465,13 @@ describe('roster, team and gear', () => {
   });
 
   it('replaces a worn item back into the inventory when equipping another', () => {
-    const rich = withMaterials(freshSave(), config.equipment.craft.materialBase, 100_000);
-    const crafted = craftEquipment(rich, 'w_frost', config);
+    const rich = withOwned(withMaterials(freshSave(), config.equipment.craft.materialBase, 100_000), ['peilika']);
+    const starterWeapon = rich.inventory.find((item) => item.templateId === 'w_tide');
+    expect(starterWeapon).toBeDefined();
+    if (starterWeapon === undefined) return;
+    const wearing = equipItem(rich, 'peilika', starterWeapon.uid);
+    expect(wearing?.loadouts['peilika']?.weapon?.uid).toBe(starterWeapon.uid);
+    const crafted = craftEquipment(wearing as IdleSave, 'w_frost', config);
     expect(crafted).not.toBeNull();
     if (crafted === null) return;
     const uid = crafted.item.uid;
@@ -306,7 +483,7 @@ describe('roster, team and gear', () => {
   });
 });
 
-describe('tech, compendium, dispatch, achievements and loops', () => {
+describe('tech, compendium, achievements and loops', () => {
   it('buys tech nodes in tier order and rejects locked or unaffordable nodes', () => {
     const save = freshSave();
     expect(buyTechNode(save, 'attack_2', config)).toBeNull();
@@ -338,20 +515,6 @@ describe('tech, compendium, dispatch, achievements and loops', () => {
     expect(claimCompendium(claimed?.save as IdleSave, config)).toBeNull();
   });
 
-  it('starts and claims dispatch slots once due, respecting chapter unlocks', () => {
-    const save = freshSave();
-    expect(startDispatchAction(save, 1, 4, config, NOW)).toBeNull();
-    expect(startDispatchAction(save, 0, 3, config, NOW)).toBeNull();
-    const started = startDispatchAction(save, 0, 4, config, NOW);
-    expect(started?.dispatch[0]?.startedAt).toBe(NOW);
-    expect(claimDispatchAction(started as IdleSave, 0, config, NOW + HOUR, createRng(1))).toBeNull();
-    const claimed = claimDispatchAction(started as IdleSave, 0, config, NOW + 4 * HOUR, createRng(1));
-    expect(claimed).not.toBeNull();
-    expect(claimed?.reward.gold).toBeGreaterThan(0);
-    expect(claimed?.save.dispatch[0]?.startedAt).toBeNull();
-    expect(claimed?.save.wallet.gold).toBe((started as IdleSave).wallet.gold + (claimed?.reward.gold ?? 0));
-  });
-
   it('unlocks achievements, claims their rewards once, and rejects locked ones', () => {
     const fresh = freshSave();
     const locked = achievementsState(fresh, config).find((entry) => entry.def.id === 'tech_full');
@@ -379,14 +542,15 @@ describe('tech, compendium, dispatch, achievements and loops', () => {
     const looped = prestigeLoop(cleared, config);
     expect(looped?.progress).toEqual({ chapter: 1, stage: 1, highestCleared: 0, endlessFloor: 130, loopCount: 1 });
     expect(looped?.wallet.gold).toBe(99999);
-    expect(Object.keys(looped?.ledger.owned ?? {})).toHaveLength(4);
+    expect(Object.keys(looped?.ledger.owned ?? {})).toEqual(['admin']);
+    expect(looped?.gifts).toEqual([]);
   });
 
   it('updates settings immutably', () => {
     const save = freshSave();
-    const next = updateSettings(save, { speed: 3, skipBattle: true });
-    expect(next.settings).toEqual({ speed: 3, skipBattle: true });
-    expect(save.settings).toEqual({ speed: 1, skipBattle: false });
+    const next = updateSettings(save, { speed: 3, autoPush: false });
+    expect(next.settings).toEqual({ speed: 3, autoPush: false, autoBoss: true });
+    expect(save.settings).toEqual({ speed: 1, autoPush: true, autoBoss: true });
   });
 });
 
@@ -427,5 +591,22 @@ describe('local save store', () => {
     store.write(first.save);
     store.clear();
     expect(storage.getItem(IDLE_SAVE_KEY)).toBeNull();
+  });
+
+  it('normalizes older saves: default auto toggles, empty gift log and a non-empty owned team', () => {
+    const storage = memoryStorage();
+    const store = createIdleSaveStore(config, storage, () => NOW);
+    const raw = JSON.parse(JSON.stringify(freshSave())) as Record<string, unknown>;
+    raw['settings'] = { speed: 2 };
+    delete raw['gifts'];
+    raw['team'] = [];
+    raw['ledger'] = { owned: { si: { level: 3, breakthrough: 0, constellation: 0 } }, shards: {}, universalConstellations: 0 };
+    storage.setItem(IDLE_SAVE_KEY, JSON.stringify(raw));
+
+    const loaded = store.load();
+    expect(loaded.fresh).toBe(false);
+    expect(loaded.save.settings).toEqual({ speed: 2, autoPush: true, autoBoss: true });
+    expect(loaded.save.gifts).toEqual([]);
+    expect(loaded.save.team).toEqual(['si']);
   });
 });
