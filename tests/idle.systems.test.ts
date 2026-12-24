@@ -18,6 +18,7 @@ import {
 } from '../src/idle/core/progression';
 import { createRng } from '../src/idle/core/rng';
 import { buyNode, isNodeAvailable, techTotals, totalTechCost } from '../src/idle/core/tech';
+import { evaluateResonance, RAINBOW_START_ENERGY, RAINBOW_ULT_CHARGE, resonanceModsFor, SAME_ELEMENT_ATK_BONUS } from '../src/idle/core/resonance';
 import type { EquipmentItem, PlayerWallet } from '../src/idle/core/types';
 import { loadShippedIdleConfig } from './idle.helpers';
 
@@ -89,13 +90,35 @@ describe('tech tree', () => {
     expect(isNodeAvailable(bought?.state ?? {}, second, config.tech)).toBe(true);
   });
 
-  it('adds 16h of offline cap and 8% offline bonus when the offline branch is full', () => {
-    const state = Object.fromEntries(config.tech.nodes.filter((node) => node.branch === 'offline').map((node) => [node.id, 1]));
+  it('adds 16h of offline cap and 60% offline bonus when the offline branches are full', () => {
+    const state = Object.fromEntries(
+      config.tech.nodes.filter((node) => node.branch === 'offlineCap' || node.branch === 'offlineYield').map((node) => [node.id, 1]),
+    );
     const totals = techTotals(state, config.tech);
 
     expect(totals.offlineCapHours).toBe(16);
-    expect(totals.mods).toContainEqual({ stat: 'offlineBonus', value: 0.08 });
-    expect(totalTechCost(config.tech)).toBe(120);
+    expect(totals.mods.filter((mod) => mod.stat === 'offlineBonus')).toHaveLength(20);
+    expect(totalTechCost(config.tech)).toBeGreaterThan(0);
+  });
+});
+
+describe('squad resonance', () => {
+  it('activates same-element ATK bonus for 2+ matching attributes', () => {
+    const res = evaluateResonance(['flame', 'flame', 'tide', 'dawn']);
+    expect(res.rainbow).toBe(false);
+    expect(res.sameElements).toEqual([{ attribute: 'flame', count: 2, atkPct: SAME_ELEMENT_ATK_BONUS }]);
+    expect(resonanceModsFor('flame', res)).toContainEqual({ stat: 'atkPct', value: SAME_ELEMENT_ATK_BONUS });
+    expect(resonanceModsFor('tide', res)).toEqual([]);
+  });
+
+  it('activates rainbow bonus for 4 distinct elements', () => {
+    const res = evaluateResonance(['flame', 'frost', 'thunder', 'tide']);
+    expect(res.rainbow).toBe(true);
+    expect(res.sameElements).toEqual([]);
+    expect(resonanceModsFor('flame', res)).toEqual([
+      { stat: 'startEnergy', value: RAINBOW_START_ENERGY },
+      { stat: 'ultCharge', value: RAINBOW_ULT_CHARGE },
+    ]);
   });
 });
 

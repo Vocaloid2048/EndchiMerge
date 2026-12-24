@@ -29,7 +29,7 @@ describe('idle shipped config', () => {
     expect(config.equipment.weapons).toHaveLength(10);
     expect(config.equipment.accessories).toHaveLength(16);
     expect(config.sets.sets).toHaveLength(4);
-    expect(config.tech.nodes).toHaveLength(20);
+    expect(config.tech.nodes).toHaveLength(314);
     expect(config.achievements.achievements).toHaveLength(12);
   });
 

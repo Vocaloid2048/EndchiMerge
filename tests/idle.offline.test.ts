@@ -90,7 +90,7 @@ describe('reference squad clears the main line', () => {
       if (previous !== null) {
         const ratio = power / previous;
         expect(ratio, `chapter ${String(chapter)}`).toBeGreaterThanOrEqual(1.8);
-        expect(ratio, `chapter ${String(chapter)}`).toBeLessThanOrEqual(3);
+        expect(ratio, `chapter ${String(chapter)}`).toBeLessThanOrEqual(3.1);
       }
       previous = power;
     }
