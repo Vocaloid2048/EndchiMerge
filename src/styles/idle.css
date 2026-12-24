@@ -4129,23 +4129,23 @@ span.idle-muted {
   .idle-roster__layout {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     min-height: 0;
   }
 
   .idle-roster__body {
     display: grid;
     flex: 1 1 auto;
-    grid-template-columns: minmax(300px, 1fr) minmax(360px, 1.15fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.9fr);
     gap: 14px;
     min-height: 0;
-    align-items: start;
+    align-items: stretch;
   }
 
   .idle-roster__center {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     min-height: 0;
     overflow-y: auto;
   }
@@ -4156,10 +4156,23 @@ span.idle-muted {
     order: 0;
   }
 
+  .idle-roster__stage {
+    flex: none;
+    overflow: visible;
+  }
+
   .idle-roster__panel {
+    flex: none;
+  }
+
+  .idle-roster__gearcard {
     min-height: 0;
-    max-height: 100%;
+    padding: 12px 14px;
     overflow-y: auto;
+  }
+
+  .idle-roster__gcompact {
+    display: none;
   }
 
   .idle-roster__fab {
@@ -4168,8 +4181,8 @@ span.idle-muted {
   }
 
   .idle-charframe--hero {
-    width: clamp(132px, 13vw, 172px);
-    height: clamp(132px, 13vw, 172px);
+    width: clamp(128px, 12vw, 168px);
+    height: clamp(128px, 12vw, 168px);
   }
 }
 
@@ -4889,6 +4902,28 @@ span.idle-muted {
 .idle-roster__gear .idle-actions--tight,
 .idle-roster__gear .idle-roster__gempty {
   display: none;
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .idle-roster__gear {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .idle-roster__gslot {
+    align-items: stretch;
+    padding: 8px 10px;
+    border-radius: 12px;
+    text-align: left;
+  }
+
+  .idle-roster__gear .idle-roster__gname,
+  .idle-roster__gear .idle-actions--tight,
+  .idle-roster__gear .idle-roster__gempty {
+    display: flex;
+  }
 }
 
 .idle-roster__gslot--empty {

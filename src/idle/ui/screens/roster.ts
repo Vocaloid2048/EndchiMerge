@@ -452,8 +452,8 @@ export function renderRoster(ctx: IdleUiContext): HTMLElement {
   const gearCard = buildGearCard(ctx, save, selectedId);
   const mainGrid = el('div', 'idle-roster__body');
   const center = el('div', 'idle-roster__center');
-  appendChildren(center, hero, gearCard);
-  appendChildren(mainGrid, center, panel);
+  appendChildren(center, hero, panel);
+  appendChildren(mainGrid, center, gearCard);
   appendChildren(layout, strip, mainGrid);
   screen.append(layout);
 
