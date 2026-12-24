@@ -60,6 +60,31 @@ export interface IdleSettings {
   readonly speed: 1 | 2 | 3;
   readonly autoPush: boolean;
   readonly autoBoss: boolean;
+  readonly minWinRate?: number;
+}
+
+export interface ShopState {
+  readonly weekKey: string;
+  readonly bought: Record<string, number>;
+}
+
+export interface GachaHistoryEntry {
+  readonly characterId: string;
+  readonly rarity: 1 | 2 | 3;
+  readonly pool: 'designated' | 'range';
+  readonly at: number;
+}
+
+export interface BattleProgressState {
+  readonly stage: number;
+  readonly mobsLeft: number;
+  readonly allyHp: number[];
+  readonly allyAlive: boolean[];
+}
+
+export interface DungeonState {
+  readonly dayKey: string;
+  readonly used: Record<string, number>;
 }
 
 export interface IdleSave {
@@ -82,6 +107,11 @@ export interface IdleSave {
   readonly stats: { readonly bestCleared: number };
   readonly progress: ProgressState;
   readonly settings: IdleSettings;
+  readonly shop?: ShopState;
+  readonly dungeons?: DungeonState;
+  readonly gachaHistory?: GachaHistoryEntry[];
+  readonly battleProgress?: BattleProgressState;
+  readonly potions?: Partial<Record<'small' | 'medium' | 'large', number>>;
 }
 
 export interface TeamMemberView {

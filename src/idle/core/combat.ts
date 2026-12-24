@@ -436,6 +436,7 @@ function performAllyAction(
   allies: readonly AllyRuntime[],
   enemies: readonly EnemyRuntime[],
 ): void {
+  if (!ally.alive) return;
   const battle = ctx.battle;
   const stats = ally.input.stats;
   const activeReady = ally.cooldown === 0 && activeConditionMet(ally.input.activeSkill.condition, allies, enemies, battle.healThreshold);
