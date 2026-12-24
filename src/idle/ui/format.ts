@@ -24,6 +24,13 @@ const PERCENT_STATS: ReadonlySet<ModStat> = new Set<ModStat>([
   'critDamage',
 ]);
 
+/** 完整數字格式（千分位逗號，不縮寫為萬／億）。 / Full integer text with thousands separators. */
+export function fullNum(value: number): string {
+  if (!Number.isFinite(value)) return '—';
+
+  return Math.round(value).toLocaleString('en-US');
+}
+
 /** 大數字縮寫：中文慣用的萬／億，不用科學記號。 / Compact number text in the Chinese myriad scale, never scientific notation. */
 export function num(value: number): string {
   if (!Number.isFinite(value)) return '—';

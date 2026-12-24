@@ -18,10 +18,10 @@ import {
 import { breakthroughCost, characterLevelCost, levelCap } from '../../core/progression';
 import { EQUIP_SLOT_IDS } from '../../core/player';
 import type { CombatStats } from '../../core/stats';
-import type { CharacterDef, SkillDef, StatMod } from '../../core/types';
+import type { CharacterDef, EquipmentItem, ModStat, Role, SkillDef, StatMod } from '../../core/types';
 import type { IdleUiContext } from '../context';
 import { renderCharGrid } from '../chargrid';
-import { attrName, itemLevelText, itemMods, itemName, modsText, num, pct, portraitUrl, rarityClass, skillName, slotName, stars } from '../format';
+import { attrName, itemLevelText, itemMods, itemName, modText, modsText, num, pct, portraitUrl, rarityClass, skillName, slotName, statValue, stars } from '../format';
 import { buildGearActions, openSlotGearPicker } from '../gearpanel';
 import { ATTRIBUTE_PALETTE, attrIcon, gearIcon, slotIcon, tabIcon, uiIcon } from '../icons';
 import { attrBadge } from '../scene';
@@ -187,14 +187,74 @@ function buildHero(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLElem
   return stage;
 }
 
+const ROLE_WEIGHTS: Readonly<Record<Role, Partial<Record<ModStat, number>>>> = {
+  dps: { atkPct: 1, critRate: 1, critDamage: 1, skillDmg: 0.9, atkSpeedPct: 0.85, flatAtk: 0.7, ultCharge: 0.6, flatAtkSpeed: 0.5, breakBonus: 0.4 },
+  tank: { hpPct: 1, defPct: 1, flatHp: 0.8, flatDef: 0.8, breakBonus: 0.65, healBonus: 0.5, ultCharge: 0.45, cooldownReduce: 0.4 },
+  healer: { healBonus: 1, hpPct: 0.9, ultCharge: 0.9, cooldownReduce: 0.9, flatHp: 0.65, startEnergy: 0.6, defPct: 0.5 },
+  support: { ultCharge: 1, startEnergy: 0.9, cooldownReduce: 0.9, atkPct: 0.75, hpPct: 0.7, atkSpeedPct: 0.7, defPct: 0.5 },
+  control: { atkSpeedPct: 1, ultCharge: 0.9, breakBonus: 0.9, cooldownReduce: 0.85, critRate: 0.7, atkPct: 0.7, startEnergy: 0.6 },
+};
+
+/** 裝備契合度評分（1–120，100 小畢業、120 大畢業）。 / Gear fit score (1–120; 100 solid build, 120 god-roll). */
+function scoreGearForRole(config: IdleUiContext['config'], item: EquipmentItem, role: Role): number {
+  const weights = ROLE_WEIGHTS[role];
+  const mods = itemMods(config, item);
+  let relevanceSum = 0;
+  for (const mod of mods) {
+    relevanceSum += weights[mod.stat] ?? 0.25;
+  }
+  const avgRel = mods.length > 0 ? relevanceSum / mods.length : 0.25;
+  const lvFactor = Math.min(1, item.level / 20);
+  const ascFactor = Math.min(1, item.ascension / 4);
+  let affixQuality = 0;
+  if (item.affix !== null) {
+    const def = config.equipment.affixes.find((a) => a.stat === item.affix?.stat);
+    const ratio = def !== undefined && def.max > 0 ? Math.min(1, item.affix.value / def.max) : 0.5;
+    const rel = weights[item.affix.stat] ?? 0.25;
+    affixQuality = ratio * rel;
+  }
+  const raw = 20 + avgRel * 35 + lvFactor * 30 + ascFactor * 15 + affixQuality * 20;
+
+  return Math.max(1, Math.min(120, Math.round(raw)));
+}
+
+function buildModLines(config: IdleUiContext['config'], item: EquipmentItem, role: Role): HTMLElement {
+  const weights = ROLE_WEIGHTS[role];
+  const list = el('div', 'idle-roster__gmods');
+  const mods = itemMods(config, item);
+  for (const mod of mods) {
+    const matched = (weights[mod.stat] ?? 0) >= 0.7;
+    const line = el('div', `idle-roster__gmodline${matched ? ' idle-roster__gmodline--match' : ''}`);
+    let suffix = '';
+    if (item.affix !== null && mod === mods[mods.length - 1] && mod.stat === item.affix.stat) {
+      const def = config.equipment.affixes.find((a) => a.stat === mod.stat);
+      if (def !== undefined && def.max > 0) {
+        suffix = mod.value >= def.max * 0.999 ? ' ⭐' : `（最高 ${statValue(mod.stat, def.max)}）`;
+      }
+    }
+    line.textContent = `${modText(mod)}${suffix}`;
+    list.append(line);
+  }
+
+  return list;
+}
+
 function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLElement {
   const config = ctx.config;
+  const role: Role = config.characters.characters.find((c) => c.id === charId)?.role ?? 'dps';
   const wrap = el('div', 'idle-roster__gear');
   for (const slot of EQUIP_SLOT_IDS) {
     const item = save.loadouts[charId]?.[slot] ?? null;
     const cell = el('div', `idle-roster__gslot${item === null ? ' idle-roster__gslot--empty' : ''}`);
     const head = el('div', 'idle-roster__gslothead');
     head.append(item === null ? slotIcon(slot) : gearIcon(item.templateId, slot), el('span', 'idle-muted', slotName(slot)));
+    if (item !== null) {
+      const score = scoreGearForRole(config, item, role);
+      const tier = score >= 120 ? ' idle-gscore--max' : score >= 100 ? ' idle-gscore--great' : '';
+      const badge = el('span', `idle-gscore${tier}`, `${String(score)}分`);
+      badge.title = score >= 120 ? '大畢業' : score >= 100 ? '小畢業' : '裝備評分';
+      head.append(badge);
+    }
     cell.append(head);
     if (item === null) {
       const addBtn = el('button', 'idle-roster__gadd');
@@ -208,7 +268,7 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
       cell.append(addBtn, el('div', 'idle-roster__gempty', t('idle.roster.gearEmpty')));
     } else {
       const title = el('div', 'idle-roster__gname');
-      title.append(el('span', undefined, itemLevelText(item)), el('span', 'idle-muted', modsText(itemMods(config, item))));
+      title.append(el('span', undefined, itemLevelText(item)), buildModLines(config, item, role));
       const compactBtn = el('button', 'idle-roster__gcompact');
       compactBtn.type = 'button';
       compactBtn.title = `${slotName(slot)} · ${itemName(config, item)}`;
@@ -221,7 +281,7 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
         const info = el('div', 'idle-gearmodal__info');
         info.append(
           el('div', 'idle-gearmodal__level', itemLevelText(item)),
-          el('div', 'idle-muted', modsText(itemMods(config, item))),
+          buildModLines(config, item, role),
         );
         summary.append(iconBox, info);
 
@@ -277,10 +337,12 @@ function buildPanel(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLEle
   const skills = el('div', 'idle-skills idle-skills--compact');
   const passiveMods: readonly StatMod[] = character.passive.mods;
   const addSkill = (label: string, name: string, note: string): void => {
-    const row = el('div', 'idle-skills__row');
-    row.append(el('span', 'idle-chip idle-skills__tag', label), el('span', 'idle-skills__name', name));
-    if (note !== '') row.append(el('span', 'idle-muted idle-skills__note', note));
-    skills.append(row);
+    const details = el('details', 'idle-skills__item');
+    const summary = el('summary', 'idle-skills__summary idle-fold__summary');
+    summary.append(el('span', 'idle-chip idle-skills__tag', label), el('span', 'idle-skills__name', name));
+    details.append(summary);
+    if (note !== '') details.append(el('div', 'idle-muted idle-skills__note', note));
+    skills.append(details);
   };
   const activeSkill = config.skills.skills.find((s) => s.id === character.activeSkillId);
   const ultSkill = config.skills.skills.find((s) => s.id === character.ultimateSkillId);

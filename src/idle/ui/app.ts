@@ -11,7 +11,7 @@ import type { IdleConfig } from '../data/config';
 import type { IdleSaveStore } from '../save/store';
 import { IDLE_TABS, type IdleTab, type IdleUiContext, type ModalOptions } from './context';
 import { buildAttrIcons } from './attricons';
-import { charName, duration as fmtDuration, num, portraitUrl } from './format';
+import { attrName, charName, duration as fmtDuration, fullNum, num, portraitUrl } from './format';
 import { attrIcon, resourceIcon, tabIcon, uiIcon } from './icons';
 import { chapterBgUrl } from './scene';
 import { closeModal, createToast, hideToast, showModal, showToast } from './modal';
@@ -19,6 +19,8 @@ import { createBattleController, type BattleController } from './screens/battle'
 import { renderCompendium } from './screens/compendium';
 import { renderGacha } from './screens/gacha';
 import { renderGear } from './screens/gear';
+import { renderDungeon } from './screens/dungeon';
+import { renderShop } from './screens/shop';
 import { renderMore } from './screens/more';
 import { renderRoster } from './screens/roster';
 import { renderTeam } from './screens/team';
@@ -178,14 +180,14 @@ export function createIdleApp(options: IdleAppOptions): void {
     brand.append(el('span', 'idle-brand__name', t('game.idle.name')));
     if (!preferences.locale.startsWith('zh')) brand.append(el('span', 'idle-brand__zh', '方團團：團圓遠征'));
     const res = el('div', 'idle-res');
-    addRes(res, 'gold', 'idle.res.gold', num(save.wallet.gold));
-    addRes(res, 'exp', 'idle.res.exp', num(save.wallet.exp));
-    addRes(res, 'essence', 'idle.res.essence', num(save.wallet.essence));
-    addRes(res, 'materials', 'idle.res.materials', num(save.materials));
-    addRes(res, 'tickets', 'idle.res.tickets', num(save.wallet.tickets));
-    addRes(res, 'fragments', 'idle.res.fragments', num(save.wallet.universalFragments));
-    addRes(res, 'universal', 'idle.res.universal', num(save.ledger.universalConstellations));
-    addRes(res, 'techPoints', 'idle.res.techPoints', num(save.wallet.techPoints));
+    addRes(res, 'gold', 'idle.res.gold', fullNum(save.wallet.gold));
+    addRes(res, 'exp', 'idle.res.exp', fullNum(save.wallet.exp));
+    addRes(res, 'essence', 'idle.res.essence', fullNum(save.wallet.essence));
+    addRes(res, 'materials', 'idle.res.materials', fullNum(save.materials));
+    addRes(res, 'tickets', 'idle.res.tickets', fullNum(save.wallet.tickets));
+    addRes(res, 'fragments', 'idle.res.fragments', fullNum(save.wallet.universalFragments));
+    addRes(res, 'universal', 'idle.res.universal', fullNum(save.ledger.universalConstellations));
+    addRes(res, 'techPoints', 'idle.res.techPoints', fullNum(save.wallet.techPoints));
 
     appendChildren(top, back, brand, res);
   }
@@ -303,6 +305,39 @@ export function createIdleApp(options: IdleAppOptions): void {
     attrCard.append(el('h3', 'idle-card__title', t('idle.battle.attrRing')));
     attrCard.append(buildAttrIcons(config, { active: teamAttrs, target: info.bossDef?.attribute ?? null }));
     side.append(attrCard);
+
+    const aiPatterns = [
+      { label: '最前方', tip: '建議前排放置坦克吸收傷害。' },
+      { label: '最高仇恨值', tip: '善用嘲諷技能保護輸出與治療。' },
+      { label: '隨機目標', tip: '建議配置全體治療或護盾維持血線。' },
+      { label: '全員攻擊', tip: '優先拉高全隊生命與防禦，避免減員。' },
+    ] as const;
+    const aiPattern = aiPatterns[(info.stage - 1) % aiPatterns.length] ?? aiPatterns[0];
+    const chapterBoss = config.bosses.bosses.find((b) => b.chapter === info.chapter);
+    const enemyAttr = info.bossDef?.attribute ?? chapterBoss?.attribute ?? 'flame';
+    const extraBuffs: string[] = [];
+    if (info.bossDef !== null) {
+      if (info.bossDef.shield !== null) extraBuffs.push('屬性護盾');
+      if (info.bossDef.pattern.some((p) => p.type === 'charge')) extraBuffs.push('蓄力大招');
+      if (info.bossDef.pattern.some((p) => p.type === 'summon')) extraBuffs.push('召喚增援');
+      if (info.bossDef.controlImmune) extraBuffs.push('免疫控制');
+      if (info.bossDef.enrageRound !== null) extraBuffs.push(`狂暴（第 ${String(info.bossDef.enrageRound)} 回合）`);
+    }
+    if (saveNow.progress.loopCount > 0) extraBuffs.push(`周目強化 ×${String(saveNow.progress.loopCount + 1)}`);
+    const intelCard = el('details', 'idle-card idle-sidecard idle-side__intel');
+    const intelSummary = el('summary', 'idle-card__title idle-side__intelsummary', `關卡情報 · 第 ${String(info.stage)} 關`);
+    const intelBody = el('div', 'idle-side__intelbody');
+    const attrRow = el('div', 'idle-side__intelrow idle-side__intelattr');
+    attrRow.append(el('span', 'idle-muted', info.bossDef !== null ? '首領屬性：' : '小怪屬性：'), attrIcon(enemyAttr), el('span', undefined, attrName(config, enemyAttr)));
+    intelBody.append(
+      attrRow,
+      el('div', 'idle-side__intelrow', `怪物行動：${aiPattern.label}`),
+      el('div', 'idle-muted idle-side__intelrow', info.bossDef !== null ? `首領：${info.bossDef.name}` : `敵方編制：小怪 ×${String(info.mobs)}`),
+      el('div', 'idle-muted idle-side__intelrow', `額外增益：${extraBuffs.length > 0 ? extraBuffs.join('・') : '無'}`),
+      el('div', 'idle-muted idle-side__inteltip', `建議：${aiPattern.tip}`),
+    );
+    intelCard.append(intelSummary, intelBody);
+    side.append(intelCard);
   }
 
   function renderMain(): void {
@@ -323,6 +358,12 @@ export function createIdleApp(options: IdleAppOptions): void {
         break;
       case 'gear':
         screen = renderGear(ctx);
+        break;
+      case 'shop':
+        screen = renderShop(ctx);
+        break;
+      case 'dungeon':
+        screen = renderDungeon(ctx);
         break;
       case 'compendium':
         screen = renderCompendium(ctx);

@@ -3733,6 +3733,7 @@ span.idle-muted {
   display: flex;
   flex: none;
   order: 0;
+  justify-content: safe center;
   gap: 8px;
   width: 100%;
   max-width: 100%;
@@ -5376,4 +5377,642 @@ span.idle-muted {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+/* 鍛造預覽與商店卡片。 / Forge preview and shop cards. */
+.idle-forge__preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(12, 16, 28, 0.62);
+}
+
+.idle-forge__previewicon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 26px;
+}
+
+.idle-forge__previewtext {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.idle-forge__previewname {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.idle-shop__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.idle-shopcard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.idle-shopcard__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.idle-shopcard__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 22px;
+}
+
+.idle-shopcard__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.idle-shopcard__name {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.idle-shopcard__desc {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.idle-shopcard__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.idle-shop__reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.idle-shopcard--sold {
+  opacity: 0.72;
+}
+
+.idle-shopcard__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.idle-shopcard__quota {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #8fe6a8;
+}
+
+.idle-shopcard__quota--empty {
+  color: #ff8a6b;
+}
+
+.idle-dungeon__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+.idle-dungeoncard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.idle-dungeoncard__tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.idle-dungeoncard__tier {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: rgba(12, 16, 28, 0.55);
+}
+
+.idle-dungeoncard__tierinfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.idle-dungeoncard__tiername {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.idle-dungeoncard__tierreward {
+  font-size: 12px;
+}
+
+.idle-shopcard__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.idle-shopcard__btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.idle-shopcard__btnmax {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.idle-dungeoncard__tierbtns {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.idle-side__intel {
+  cursor: default;
+}
+
+.idle-side__intelsummary {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.idle-side__intelsummary::-webkit-details-marker {
+  display: none;
+}
+
+.idle-side__intelbody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.idle-side__inteltip {
+  margin-top: 2px;
+}
+
+/* ── 小怪編組定位修正 / Mob group stacking fix ─────────────────────────── */
+.idle-mobgroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: min(260px, 100%);
+}
+
+.idle-mobgroup__sprites {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* ── 共用收放箭頭（> 收起 / < 展開） / Shared fold chevron ───────────────── */
+.idle-side__intelsummary,
+.idle-fold__summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.idle-side__intelsummary::before,
+.idle-fold__summary::before {
+  display: inline-block;
+  flex: none;
+  color: #f9ff51;
+  font-weight: 800;
+  content: '>';
+}
+
+details[open] > .idle-side__intelsummary::before,
+details[open] > .idle-fold__summary::before {
+  content: '<';
+}
+
+.idle-fold__summary::-webkit-details-marker {
+  display: none;
+}
+
+.idle-side__intelattr {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ── 角色技能收放與裝備評分 / Collapsible skills & gear score ───────────── */
+.idle-skills__item {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(12, 16, 28, 0.48);
+  padding: 6px 8px;
+}
+
+.idle-skills__summary {
+  font-size: 13px;
+}
+
+.idle-skills__item .idle-skills__note {
+  margin-top: 6px;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.idle-roster__gmods {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.idle-roster__gmodline {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--color-fg-muted);
+}
+
+.idle-roster__gmodline--match {
+  color: #ffd76a;
+  font-weight: 700;
+}
+
+.idle-gscore {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #d7e2ff;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.idle-gscore--great {
+  border-color: rgba(255, 215, 106, 0.65);
+  background: rgba(255, 215, 106, 0.16);
+  color: #ffd76a;
+}
+
+.idle-gscore--max {
+  border-color: rgba(255, 180, 70, 0.9);
+  background: linear-gradient(135deg, rgba(255, 215, 106, 0.34), rgba(255, 140, 60, 0.28));
+  color: #fff3b8;
+  box-shadow: 0 0 10px rgba(255, 200, 90, 0.4);
+}
+
+/* ── 原神風抽卡主視覺、光束動畫與記錄 / Wish banner, beam reveal & history ── */
+.idle-wish-tabs {
+  justify-content: center;
+}
+
+.idle-wish-banner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(140px, 0.85fr);
+  grid-template-areas:
+    'info art'
+    'actions actions';
+  align-items: center;
+  gap: 14px;
+  overflow: hidden;
+  padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, var(--wish-attr, #ffd76a) 45%, rgba(255, 255, 255, 0.16));
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 78% 36%, color-mix(in srgb, var(--wish-attr, #ffd76a) 28%, transparent), transparent 56%),
+    linear-gradient(135deg, rgba(16, 22, 42, 0.96), rgba(32, 28, 56, 0.92));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+}
+
+.idle-wish-banner__info {
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 1;
+}
+
+.idle-wish-banner__badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wish-attr, #ffd76a) 26%, rgba(0, 0, 0, 0.35));
+  border: 1px solid color-mix(in srgb, var(--wish-attr, #ffd76a) 65%, transparent);
+  color: #fff8dc;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.idle-wish-banner__title {
+  margin: 0;
+  font-size: clamp(22px, 3.2vw, 32px);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.idle-wish-banner__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.idle-wish-banner__rate {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 12px;
+}
+
+.idle-wish-banner__pity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.idle-wish-banner__art {
+  grid-area: art;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.idle-wish-banner__img {
+  width: clamp(120px, 18vw, 190px);
+  height: clamp(120px, 18vw, 190px);
+  object-fit: contain;
+  filter: drop-shadow(0 12px 24px color-mix(in srgb, var(--wish-attr, #ffd76a) 35%, rgba(0, 0, 0, 0.55)));
+}
+
+.idle-wish-banner__actions {
+  grid-area: actions;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.idle-wish-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 128px;
+  justify-content: center;
+  border-radius: 999px;
+}
+
+.idle-wish-btn--gold {
+  border-color: rgba(255, 215, 106, 0.9);
+  background: linear-gradient(135deg, #f6d365, #fda085);
+  color: #1c1608;
+  font-weight: 900;
+}
+
+.idle-wish-reveal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.idle-wish-beam {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 78px;
+  min-height: 176px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(14, 18, 32, 0.92));
+  animation: idle-beam-in 0.36s ease-out both;
+}
+
+.idle-wish-beam--r3 {
+  border-color: rgba(255, 215, 106, 0.95);
+  background: linear-gradient(180deg, rgba(255, 224, 120, 0.48), rgba(40, 26, 8, 0.92));
+  box-shadow: 0 0 18px rgba(255, 210, 90, 0.55);
+}
+
+.idle-wish-beam--r2 {
+  border-color: rgba(190, 150, 255, 0.88);
+  background: linear-gradient(180deg, rgba(178, 139, 255, 0.42), rgba(24, 16, 44, 0.92));
+  box-shadow: 0 0 14px rgba(178, 139, 255, 0.42);
+}
+
+.idle-wish-beam__img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+}
+
+.idle-wish-beam__label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.idle-wish-beam__stars {
+  font-size: 11px;
+}
+
+.idle-wish-beam__name {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.idle-wish-beam__tag--new {
+  margin-top: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #8fe6a8;
+  color: #0b2416;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+@keyframes idle-beam-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.idle-wish-history__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.idle-wish-history__row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 52px auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(12, 16, 28, 0.5);
+  font-size: 12px;
+}
+
+.idle-battle__blockedrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.idle-battle__winrate {
+  color: #ffd76a;
+  font-weight: 800;
+}
+
+.idle-battle__blockedctrls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.idle-battle__ratelabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.idle-battle__rateselect {
+  width: auto;
+  min-width: 78px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+/* 關卡標籤與自動按鈕同一行、同高、同字體大小（單一 flex 容器，避免重疊） / Unified HUD bar to prevent overlap */
+.idle-stage__hudtop {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  left: 10px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.idle-stage__hudrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.idle-stage__hudtop .idle-stage__banner,
+.idle-stage__hudtop .idle-stage__tools {
+  position: static;
+  top: auto;
+  right: auto;
+  left: auto;
+  max-width: none;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.idle-stage__hudtop .idle-stage__label,
+.idle-stage__hudtop .idle-stage__wave,
+.idle-stage__hudtop .idle-stage__toggle {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.idle-stage__hudtop .idle-battle__yieldfloat {
+  position: static;
+  top: auto;
+  right: auto;
+  left: auto;
+  inset: auto;
+  transform: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  width: 100%;
+  margin: 0;
+  pointer-events: auto;
 }

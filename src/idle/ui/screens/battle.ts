@@ -7,7 +7,8 @@ import { t } from '../../../i18n';
 import { appendChildren, el } from '../../../ui/dom';
 import { callout, floatText, glow, hit, lunge, prefersReducedMotion, throwOrb, wobble } from '../anim';
 import type { BattleEvent } from '../../core/combat';
-import { bossStatsForStage, type StageSimResult } from '../../core/offline';
+import { addPotion, consumePotion, pickAutoPotion, potionCount, rollMobPotionDrop } from '../../core/potions';
+import { bossStatsForStage, mobStatsForStage, type StageSimResult } from '../../core/offline';
 import {
   applyFarmReward,
   challengeBossStage,
@@ -18,6 +19,7 @@ import {
   pushNormalStage,
   simulateCurrentStage,
   simulateStageAt,
+  squadPower,
   teamViews,
   updateSettings,
   yieldPerMinute,
@@ -305,11 +307,15 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     return { node, pop };
   }
 
-  function applyRound(state: Playback, group: RoundGroup): void {
+  function applyRound(state: Playback, group: RoundGroup): number {
     const refs = arenaRefs;
     const step = Math.round((state.kind === 'mob' ? 32 : 85) / state.speed);
+    const enemyAttr = state.info.bossDef?.attribute ?? chapterAttribute(config, state.info.chapter);
+    const enemyColor = attributePalette(enemyAttr).main;
     let delayed = 0;
+    let maxImpactMs = 0;
     let chargeSeen = false;
+    let mobKilledThisRound = false;
 
     for (const event of group.events) {
       const actor = event.actor ?? '';
@@ -328,43 +334,86 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       switch (event.type) {
         case 'action': {
           if (actorAlly >= 0) {
+            if (!(state.allyAlive[actorAlly] ?? true)) break;
             if (event.note === 'ultimate') state.allyEnergy[actorAlly] = 0;
             else state.allyEnergy[actorAlly] = Math.min(100, (state.allyEnergy[actorAlly] ?? 0) + 50);
             if (actorAllyRef !== undefined) lunge(actorAllyRef.sprite, 76, delay, 340 / state.speed);
             const attrColor = attributePalette(state.allyAttrs[actorAlly] ?? 'flame').main;
             if (event.note === 'ultimate') {
-              if (refs !== null && actorAllyRef !== undefined && enemyRef !== null) {
-                throwOrb(refs.stage, actorAllyRef.sprite, enemyRef.node, attrColor, true, delay, Math.round(340 / state.speed));
-              }
               if (actorAllyRef !== undefined) glow(actorAllyRef.sprite, attrColor, delay, 560 / state.speed);
             } else if (event.note === 'active') {
-              if (refs !== null && actorAllyRef !== undefined && enemyRef !== null) {
-                throwOrb(refs.stage, actorAllyRef.sprite, enemyRef.node, attrColor, false, delay, Math.round(280 / state.speed));
-              }
               if (actorAllyRef !== undefined) glow(actorAllyRef.sprite, attrColor, delay, 480 / state.speed);
             }
           }
           break;
         }
         case 'damage': {
+          const flightMs = Math.round((event.note === 'ultimate' ? 320 : 260) / state.speed);
+          const impactDelay = delay + (refs !== null ? flightMs : 0);
+          maxImpactMs = Math.max(maxImpactMs, impactDelay);
           if (targetIsAlly) {
-            state.allyHp[targetAlly] = Math.max(0, (state.allyHp[targetAlly] ?? 0) - amount);
-            if ((state.allyHp[targetAlly] ?? 0) <= 0) state.allyAlive[targetAlly] = false;
-            if (allyRef !== undefined) {
-              hit(allyRef.sprite, delay);
-              floatText(allyRef.pop, `-${num(amount)}`, 'dmg', delay, ((targetAlly % 2) - 0.5) * 14);
+            if (!(state.allyAlive[targetAlly] ?? true)) break;
+            if (!actorIsAlly && enemyRef !== null) {
+              lunge(enemyRef.node, -42, delay, 320 / state.speed);
+              if (refs !== null && allyRef !== undefined) {
+                throwOrb(refs.stage, enemyRef.node, allyRef.sprite, enemyColor, false, delay, flightMs);
+              }
             }
-            if (!actorIsAlly && enemyRef !== null) lunge(enemyRef.node, -42, delay, 340 / state.speed);
+            const applyAllyHit = (): void => {
+              if (playback !== state) return;
+              const liveAllyRef = arenaRefs?.allies[targetAlly];
+              state.allyHp[targetAlly] = Math.max(0, (state.allyHp[targetAlly] ?? 0) - amount);
+              if ((state.allyHp[targetAlly] ?? 0) <= 0) {
+                state.allyAlive[targetAlly] = false;
+              } else {
+                const maxHp = state.allyMaxHp[targetAlly] ?? 1;
+                const hpRatio = (state.allyHp[targetAlly] ?? 0) / Math.max(1, maxHp);
+                const potion = pickAutoPotion(ctx.getSave(), hpRatio);
+                if (potion !== null) {
+                  const used = consumePotion(ctx.getSave(), potion.id);
+                  if (used !== null) {
+                    const healed = Math.round(maxHp * potion.healRatio);
+                    state.allyHp[targetAlly] = Math.min(maxHp, (state.allyHp[targetAlly] ?? 0) + healed);
+                    ctx.commit(used, false);
+                    if (liveAllyRef !== undefined) {
+                      floatText(liveAllyRef.pop, `+${num(healed)}`, 'heal', 120);
+                      glow(liveAllyRef.sprite, '#9cff9f', 120);
+                    }
+                  }
+                }
+              }
+              if (liveAllyRef !== undefined) {
+                hit(liveAllyRef.sprite, 0);
+                floatText(liveAllyRef.pop, `-${num(amount)}`, 'dmg', 0, ((targetAlly % 2) - 0.5) * 14);
+              }
+              if (arenaRefs !== null) applyVisual(arenaRefs, state);
+            };
+            if (impactDelay > 0) window.setTimeout(applyAllyHit, impactDelay);
+            else applyAllyHit();
           } else if (actorIsAlly) {
-            if (state.kind === 'boss' && event.note === 'shield') {
-              state.bossShield = Math.max(0, state.bossShield - amount);
-              if (enemyRef !== null) floatText(enemyRef.pop, `-${num(amount)}`, 'shield', delay);
-            } else {
-              state.bossHp = Math.max(0, state.bossHp - amount);
-              if (state.bossHp <= 0) state.bossAlive = false;
-              if (enemyRef !== null) floatText(enemyRef.pop, `-${num(amount)}`, event.crit === true ? 'crit' : 'dmg', delay);
+            if (!(state.allyAlive[actorAlly] ?? true)) break;
+            const attrColor = attributePalette(state.allyAttrs[actorAlly] ?? 'flame').main;
+            if (refs !== null && actorAllyRef !== undefined && enemyRef !== null) {
+              throwOrb(refs.stage, actorAllyRef.sprite, enemyRef.node, attrColor, event.note === 'ultimate', delay, flightMs);
             }
-            if (enemyRef !== null) hit(enemyRef.node, delay);
+            const applyEnemyHit = (): void => {
+              if (playback !== state) return;
+              if (state.kind === 'boss' && event.note === 'shield') {
+                state.bossShield = Math.max(0, state.bossShield - amount);
+                if (enemyRef !== null) floatText(enemyRef.pop, `-${num(amount)}`, 'shield', 0);
+              } else {
+                state.bossHp = Math.max(0, state.bossHp - amount);
+                if (state.bossHp <= 0) state.bossAlive = false;
+                if (enemyRef !== null) floatText(enemyRef.pop, `-${num(amount)}`, event.crit === true ? 'crit' : 'dmg', 0);
+              }
+              if (enemyRef !== null) hit(enemyRef.node, 0);
+              if (arenaRefs !== null) {
+                applyVisual(arenaRefs, state);
+                if (state.kind === 'mob') applyMobVisual(arenaRefs, state, mobKilledThisRound && state.bossHp <= 0);
+              }
+            };
+            if (impactDelay > 0) window.setTimeout(applyEnemyHit, impactDelay);
+            else applyEnemyHit();
           } else if (enemyRef !== null) {
             state.bossHp = Math.max(0, state.bossHp - amount);
             if (state.bossHp <= 0) state.bossAlive = false;
@@ -375,6 +424,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
         }
         case 'dot': {
           if (targetIsAlly) {
+            if (!(state.allyAlive[targetAlly] ?? true)) break;
             state.allyHp[targetAlly] = Math.max(0, (state.allyHp[targetAlly] ?? 0) - amount);
             if ((state.allyHp[targetAlly] ?? 0) <= 0) state.allyAlive[targetAlly] = false;
             if (allyRef !== undefined) floatText(allyRef.pop, `-${num(amount)}`, 'dot', delay);
@@ -390,8 +440,9 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
         }
         case 'heal': {
           if (targetAlly >= 0) {
+            /* 陣亡角色不能被治療復活或顯示 +xx。 / Dead allies cannot be healed or resurrected. */
+            if (!(state.allyAlive[targetAlly] ?? true)) break;
             state.allyHp[targetAlly] = Math.min(state.allyMaxHp[targetAlly] ?? 0, (state.allyHp[targetAlly] ?? 0) + amount);
-            if ((state.allyHp[targetAlly] ?? 0) > 0) state.allyAlive[targetAlly] = true;
             if (allyRef !== undefined) {
               floatText(allyRef.pop, `+${num(amount)}`, 'heal', delay);
               glow(allyRef.sprite, '#9cff9f', delay);
@@ -401,6 +452,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
         }
         case 'shield': {
           if (targetAlly >= 0 && allyRef !== undefined) {
+            if (!(state.allyAlive[targetAlly] ?? true)) break;
             floatText(allyRef.pop, `+${num(amount)}`, 'shield', delay);
             glow(allyRef.sprite, '#7fd4ff', delay);
           }
@@ -436,16 +488,27 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
         }
         case 'death': {
           if (targetAlly >= 0) {
-            state.allyAlive[targetAlly] = false;
+            const allyDownDelay = maxImpactMs;
+            window.setTimeout((): void => {
+              if (playback !== state) return;
+              state.allyAlive[targetAlly] = false;
+              if (arenaRefs !== null) applyVisual(arenaRefs, state);
+            }, allyDownDelay);
           } else if (state.kind === 'mob') {
-            /* 每隻小怪陣亡後先歸零顯示，下一回合再由 playTick 補滿下一隻血條。 / On mob death, show 0 HP first; playTick refills for the next mob. */
+            /* 每隻小怪陣亡後等光球命中再播退場動畫。 / Wait for orb impact before showing mob death & exit animation. */
+            mobKilledThisRound = true;
             state.mobsLeft = Math.max(0, state.mobsLeft - 1);
-            state.bossHp = 0;
-            state.bossAlive = false;
-            if (enemyRef !== null) {
-              enemyRef.node.classList.add('idle-mob--slain');
-              window.setTimeout((): void => enemyRef.node.classList.remove('idle-mob--slain'), 420);
-            }
+            const deathDelay = maxImpactMs;
+            window.setTimeout((): void => {
+              if (playback !== state) return;
+              state.bossHp = 0;
+              state.bossAlive = false;
+              if (arenaRefs !== null) applyMobVisual(arenaRefs, state, true);
+              if (enemyRef !== null) {
+                enemyRef.node.classList.add('idle-mob--slain');
+                window.setTimeout((): void => enemyRef.node.classList.remove('idle-mob--slain'), 420);
+              }
+            }, deathDelay);
           } else {
             state.bossAlive = false;
           }
@@ -463,6 +526,8 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       state.chargeLeft = Math.max(0, state.chargeLeft - 1);
       if (state.chargeLeft === 0) state.chargeLeft = null;
     }
+
+    return maxImpactMs;
   }
 
   function applyVisual(refs: ArenaRefs, state: VisualState): void {
@@ -529,22 +594,47 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     state.index += 1;
     state.speed = ctx.getSave().settings.speed;
     const mobsBefore = state.mobsLeft;
-    applyRound(state, group);
+    const maxImpactMs = applyRound(state, group);
     const mobDied = state.kind === 'mob' && state.mobsLeft < mobsBefore;
-    if (mobDied) state.bossHp = 0;
-    if (arenaRefs !== null) {
-      applyVisual(arenaRefs, state);
-      if (state.kind === 'mob') applyMobVisual(arenaRefs, state, mobDied);
+    if (arenaRefs !== null) applyVisual(arenaRefs, state);
+
+    if (mobDied && state.mobsLeft <= 0) {
+      /* 最後一隻小怪倒下：等光球命中與退場動畫播完後立刻結束本輪，避免停在 0 隻小怪。 / Last mob slain: finish skirmish cleanly after exit animation instead of staying at 0. */
+      const exitMs = Math.round(maxImpactMs + 520 / state.speed);
+      state.timer = window.setTimeout(() => {
+        if (playback !== state) return;
+        const saveNow = ctx.getSave();
+        ctx.commit({ ...saveNow, battleProgress: undefined }, false);
+        finishPlayback(state);
+      }, exitMs);
+
+      return;
     }
 
     if (mobDied && state.mobsLeft > 0) {
-      /* 先等當前小怪退場動畫播完，再讓下一隻小怪滿血進場，最後才進入下一回合攻擊。 / Wait for slain exit animation before spawning next mob, then wait for next round. */
-      const exitMs = Math.round(520 / state.speed);
+      /* 先等光球命中與小怪退場動畫播完，再讓下一隻小怪滿血進場，最後才進入下一回合攻擊。 / Wait for orb impact and slain exit animation before spawning next mob. */
+      const exitMs = Math.round(maxImpactMs + 520 / state.speed);
       const settleMs = Math.round(480 / state.speed);
       state.timer = window.setTimeout(() => {
         if (playback !== state) return;
         state.bossHp = state.mobHpMax;
         state.bossAlive = true;
+        const saveNow = ctx.getSave();
+        const dropped = rollMobPotionDrop(Math.random());
+        const withDrop = dropped !== null ? addPotion(saveNow, dropped.id, 1) : saveNow;
+        ctx.commit(
+          {
+            ...withDrop,
+            battleProgress: {
+              stage: state.info.stage,
+              mobsLeft: state.mobsLeft,
+              allyHp: [...state.allyHp],
+              allyAlive: [...state.allyAlive],
+            },
+          },
+          false,
+        );
+        if (dropped !== null) ctx.toast(`獲得：${dropped.name} ×1`);
         if (arenaRefs !== null) {
           applyMobVisual(arenaRefs, state, false, true);
         }
@@ -558,7 +648,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
 
     state.timer = window.setTimeout(() => {
       if (playback === state) playTick();
-    }, (state.kind === 'mob' ? MOB_ROUND_MS : ROUND_MS) / state.speed);
+    }, Math.max(maxImpactMs + 160, (state.kind === 'mob' ? MOB_ROUND_MS : ROUND_MS) / state.speed));
   }
 
   function finishPlayback(state: Playback): void {
@@ -608,7 +698,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     resultView = null;
     resultVisual = null;
     const bossResult = outcome.result.bossResult;
-    const animate = outcome.won && bossResult !== null && bossResult.events.length > 0 && !prefersReducedMotion();
+    const animate = bossResult !== null && bossResult.events.length > 0 && !prefersReducedMotion();
     if (!animate) {
       finishFight(outcome);
 
@@ -640,6 +730,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     const outcome = resultView;
     resultView = null;
     resultVisual = null;
+    farmStalled = false;
     if (outcome !== null && !outcome.won) bossBlocked = true;
     ctx.rerender();
     scheduleAutoPush();
@@ -725,6 +816,21 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     if (rounds.length === 0) return myToken === token;
     const save = ctx.getSave();
     const team = teamViews(save, config);
+    const savedProg = save.battleProgress;
+    const resume =
+      savedProg !== undefined &&
+      savedProg.stage === info.stage &&
+      savedProg.mobsLeft > 0 &&
+      savedProg.mobsLeft < result.mobs;
+    const initialMobsLeft = resume ? savedProg.mobsLeft : result.mobs;
+    const initialAllyHp =
+      resume && savedProg.allyHp.length === team.length
+        ? [...savedProg.allyHp]
+        : team.map((view) => view.stats.hp);
+    const initialAllyAlive =
+      resume && savedProg.allyAlive.length === team.length
+        ? [...savedProg.allyAlive]
+        : team.map(() => true);
     const state: Playback = {
       outcome: null,
       info,
@@ -736,9 +842,9 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       allyNames: team.map((view) => view.character.name),
       allyAttrs: team.map((view) => view.character.attribute),
       allyMaxHp: team.map((view) => view.stats.hp),
-      allyHp: team.map((view) => view.stats.hp),
+      allyHp: initialAllyHp,
       allyEnergy: team.map((view) => Math.max(0, Math.min(100, view.stats.startEnergy))),
-      allyAlive: team.map(() => true),
+      allyAlive: initialAllyAlive,
       bossHp: result.mobHpMax,
       bossShield: 0,
       bossAlive: true,
@@ -749,7 +855,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       kind: 'mob',
       mobName: '小怪',
       mobHpMax: result.mobHpMax,
-      mobsLeft: result.mobs,
+      mobsLeft: initialMobsLeft,
     };
     playback = state;
     ctx.rerender();
@@ -773,11 +879,19 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       /* 受阻（戰力不足或首領打不過，或停在首領關待命）→ 改刷已通關的關卡，資源照樣入帳。 / Blocked or waiting at boss: farm the cleared stage instead. */
       if (powerBlocked || bossBlocked || (info.boss && !current.settings.autoBoss)) {
         const plan = farmPlan(current, config);
-        if (plan === null || !plan.won) {
-          farmStalled = true;
-          break;
+        let targetStage = plan?.stage ?? farmStageOf(current, config);
+        let sim = simulateStageAt(current, config, targetStage);
+        if (plan === null || !plan.won || sim === null || !sim.result.won) {
+          /* 若原刷怪關也因數值調整而打不過，往下尋找目前能穩定通關的最高關卡，避免卡死不動。 / Fall back to highest winnable stage so farming never stalls dead. */
+          for (let s = targetStage - 1; s >= 1; s -= 1) {
+            const candidate = simulateStageAt(current, config, s);
+            if (candidate !== null && candidate.result.won) {
+              targetStage = s;
+              sim = candidate;
+              break;
+            }
+          }
         }
-        const sim = simulateStageAt(current, config, plan.stage);
         if (sim === null) {
           farmStalled = true;
           break;
@@ -786,25 +900,29 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
         const startedAt = Date.now();
         const shown = await playMontage(sim.info, sim.result, myToken);
         if (!shown || myToken !== token) return;
+        ctx.commit({ ...ctx.getSave(), battleProgress: undefined }, false);
         const elapsed = Math.max(0, (Date.now() - startedAt) / 1000);
-        const rate = plan.seconds > 0 ? elapsed / plan.seconds : 0;
-        farmRemainder.gold += plan.reward.gold * rate;
-        farmRemainder.exp += plan.reward.exp * rate;
-        farmRemainder.essence += plan.reward.essence * rate;
-        farmRemainder.universalFragments += plan.reward.universalFragments * rate;
-        const gained = {
-          gold: Math.floor(farmRemainder.gold),
-          exp: Math.floor(farmRemainder.exp),
-          essence: Math.floor(farmRemainder.essence),
-          universalFragments: Math.floor(farmRemainder.universalFragments),
-        };
-        farmRemainder.gold -= gained.gold;
-        farmRemainder.exp -= gained.exp;
-        farmRemainder.essence -= gained.essence;
-        farmRemainder.universalFragments -= gained.universalFragments;
-        if (gained.gold + gained.exp + gained.essence + gained.universalFragments > 0) {
-          const next = applyFarmReward(ctx.getSave(), { ...gained, techPoints: 0, tickets: 0, materials: 0 }, Date.now());
-          ctx.commit(next, false);
+        const rewardSource = plan !== null && plan.won ? plan : null;
+        if (rewardSource !== null) {
+          const rate = rewardSource.seconds > 0 ? elapsed / rewardSource.seconds : 0;
+          farmRemainder.gold += rewardSource.reward.gold * rate;
+          farmRemainder.exp += rewardSource.reward.exp * rate;
+          farmRemainder.essence += rewardSource.reward.essence * rate;
+          farmRemainder.universalFragments += rewardSource.reward.universalFragments * rate;
+          const gained = {
+            gold: Math.floor(farmRemainder.gold),
+            exp: Math.floor(farmRemainder.exp),
+            essence: Math.floor(farmRemainder.essence),
+            universalFragments: Math.floor(farmRemainder.universalFragments),
+          };
+          farmRemainder.gold -= gained.gold;
+          farmRemainder.exp -= gained.exp;
+          farmRemainder.essence -= gained.essence;
+          farmRemainder.universalFragments -= gained.universalFragments;
+          if (gained.gold + gained.exp + gained.essence + gained.universalFragments > 0) {
+            const next = applyFarmReward(ctx.getSave(), { ...gained, techPoints: 0, tickets: 0, materials: 0 }, Date.now());
+            ctx.commit(next, false);
+          }
         }
         /* 首領每次重試換一個 seed；打得過就恢復自動挑戰。 / Boss retries roll a new seed; a win restores the auto-boss. */
         if (bossBlocked && nextStageWinnable(ctx.getSave())) {
@@ -817,18 +935,20 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       const outcome = pushNormalStage(current, config, Date.now());
       if (outcome === null) break;
       if (!outcome.won) {
-        /* 戰力不足：提示一次，然後改刷小怪（自動推關不中斷，等隊伍變強自動恢復）。 / Too weak: warn once, then farm until the squad catches up. */
+        /* 戰力不足：提示一次，然後改刷小怪（不呼叫全頁重繪，避免中斷 autoPushLoop）。 / Too weak: warn once, then farm without tearing down the loop. */
         powerBlocked = true;
         if (myToken === token) {
-          ctx.commit(outcome.save);
+          ctx.commit(outcome.save, false);
           ctx.toast(t('idle.battle.blocked'));
+          if (liveTitle !== null) liveTitle.textContent = t('idle.battle.powerBlocked');
+          ctx.refreshChrome();
         }
         continue;
       }
       /* 推進主線：先播小怪戰演出，再更新進度。 / Advancing the main line: play the mob skirmish, then update the progress. */
       const shown = await playMontage(outcome.info, outcome.result, myToken);
       if (!shown || myToken !== token) return;
-      ctx.commit(outcome.save, false);
+      ctx.commit({ ...outcome.save, battleProgress: undefined }, false);
       if (arenaRefs !== null) {
         arenaRefs.stageLabel.textContent = t('idle.battle.stageNum', { stage: outcome.info.stage });
       }
@@ -893,7 +1013,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       bossButton.addEventListener('click', challengeBossManually);
       tools.append(bossButton);
     }
-    if (mode === 'playback' || mode === 'skirmish') {
+    if (mode === 'playback') {
       const skipButton = el('button', 'idle-btn idle-btn--sm idle-stage__skip', t('idle.battle.skip'));
       skipButton.type = 'button';
       skipButton.addEventListener('click', (): void => {
@@ -916,9 +1036,11 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     addYieldChip('exp', plan.exp);
     addYieldChip('essence', plan.essence);
     addYieldChip('fragments', plan.universalFragments);
-    tools.append(mobileYield);
-
-    stage.append(banner, tools);
+    const hudTop = el('div', 'idle-stage__hudtop');
+    const hudRow = el('div', 'idle-stage__hudrow');
+    hudRow.append(banner, tools);
+    hudTop.append(hudRow, mobileYield);
+    stage.append(hudTop);
 
     let bossHud: BossHudRefs | null = null;
     if (bossDef !== null) {
@@ -1040,11 +1162,13 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       mobPops.push(pop);
       mobHpFills.push(hpFill);
     } else {
+      const group = el('div', 'idle-mobgroup');
+      const sprites = el('div', 'idle-mobgroup__sprites');
       const mobCount = info.mobs >= 10 ? 3 : info.mobs >= 5 ? 2 : 1;
       for (let i = 0; i < mobCount; i += 1) {
         const mob = buildMobSprite(stageAttr, i);
         mob.classList.add(`idle-mob--slot${String(i)}`);
-        enemiesHost.append(mob);
+        sprites.append(mob);
         mobs.push(mob);
       }
       const hpBar = el('div', 'idle-mob__hp');
@@ -1057,7 +1181,8 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
         el('span', 'idle-mob__lv', `Lv.${String(info.stage)}`),
       );
       mobCountEl = el('div', 'idle-mobcount', `×${String(info.mobs)}`);
-      enemiesHost.append(hpBar, mobPlate, mobCountEl);
+      group.append(sprites, hpBar, mobPlate);
+      enemiesHost.append(group, mobCountEl);
       mobHpFills.push(hpFill);
     }
     stage.append(enemiesHost);
@@ -1204,15 +1329,20 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     const bar = el('div', 'idle-battle__bar');
     const titleBlock = el('div', 'idle-battle__title');
     const farming = info.boss && bossBlocked;
-    const titleText = info.mainCleared
+    let titleText = info.mainCleared
       ? t('idle.battle.cleared')
-      : powerBlocked || farmStalled
-        ? t('idle.battle.powerBlocked')
-        : farming
-          ? t('idle.battle.farming', { stage: farmStageOf(save, config) })
-          : info.boss
-            ? t('idle.battle.bossStageNum', { stage: info.stage })
-            : t('idle.battle.stageNum', { stage: info.stage });
+      : farming
+        ? t('idle.battle.farming', { stage: farmStageOf(save, config) })
+        : info.boss
+          ? t('idle.battle.bossStageNum', { stage: info.stage })
+          : t('idle.battle.stageNum', { stage: info.stage });
+    if (!info.mainCleared && (powerBlocked || farmStalled)) {
+      const curPower = squadPower(save, config);
+      const mobStat = mobStatsForStage(info.stage, config.stages, config.balance, prestigeTotalsOf(save, config).enemyMult);
+      const reqPower = Math.max(1, Math.round(mobStat.hp * 1.6 + mobStat.atk * 3.2));
+      const winRate = Math.min(100, Math.max(0, Math.round((curPower / reqPower) * 100)));
+      titleText = `${t('idle.battle.powerBlocked')} · 戰力 ${num(curPower)}/${num(reqPower)} · 勝率 ${String(winRate)}%`;
+    }
     const titleEl = el('h2', 'idle-screen__title idle-battle__titletext', titleText);
     titleBlock.append(titleEl);
     liveTitle = titleEl;
@@ -1278,7 +1408,51 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     const shown = arenaInfo(save);
     if (powerBlocked || farmStalled) {
       const hint = el('div', 'idle-card idle-battle__blocked');
-      hint.append(el('p', 'idle-muted', t('idle.battle.powerBlockedHint', { stage: info.stage, farm: farmStageOf(save, config) })));
+      const curPower = squadPower(save, config);
+      const mobStat = mobStatsForStage(info.stage, config.stages, config.balance, prestigeTotalsOf(save, config).enemyMult);
+      const reqPower = Math.max(1, Math.round(mobStat.hp * 1.6 + mobStat.atk * 3.2));
+      const winRate = Math.min(100, Math.max(0, Math.round((curPower / reqPower) * 100)));
+      const minRate = save.settings.minWinRate ?? 50;
+
+      const summaryRow = el('div', 'idle-battle__blockedrow');
+      summaryRow.append(
+        el('span', 'idle-muted', `第 ${String(info.stage)} 關`),
+        el('span', undefined, `目前戰力 ${num(curPower)} / 建議 ${num(reqPower)}`),
+        el('span', 'idle-battle__winrate', `預估勝率 ${String(winRate)}%`),
+        el('span', 'idle-muted', `藥水：小${String(potionCount(save, 'small'))} 中${String(potionCount(save, 'medium'))} 大${String(potionCount(save, 'large'))}`),
+      );
+
+      const ctrlRow = el('div', 'idle-battle__blockedctrls');
+      const rateLabel = el('label', 'idle-battle__ratelabel');
+      rateLabel.append(el('span', 'idle-muted', '自動推進勝率門檻：'));
+      const rateSelect = el('select', 'idle-select idle-battle__rateselect');
+      for (const opt of [0, 30, 50, 80, 100]) {
+        const option = el('option', undefined, opt === 0 ? '任意' : `${String(opt)}%`);
+        option.value = String(opt);
+        option.selected = opt === minRate;
+        rateSelect.append(option);
+      }
+      rateSelect.addEventListener('change', (): void => {
+        ctx.commit(updateSettings(ctx.getSave(), { minWinRate: Number(rateSelect.value) }), false);
+      });
+      rateLabel.append(rateSelect);
+
+      const forceBtn = el('button', 'idle-btn idle-btn--sm idle-btn--primary', '依然挑戰');
+      forceBtn.type = 'button';
+      forceBtn.addEventListener('click', (): void => {
+        powerBlocked = false;
+        farmStalled = false;
+        bossBlocked = false;
+        if (info.boss && info.bossDef !== null) {
+          startBossFight(true);
+        } else {
+          ctx.rerender();
+          scheduleAutoPush();
+        }
+      });
+
+      ctrlRow.append(rateLabel, forceBtn);
+      hint.append(summaryRow, ctrlRow);
       screen.append(hint);
     }
     const built = buildArena({ info: shown, mode: 'stage', visual: fullVisual(shown) });

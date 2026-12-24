@@ -8,7 +8,7 @@ import type { MessageKey } from '../../i18n';
 import type { IdleSave } from '../core/player';
 import type { IdleConfig } from '../data/config';
 
-export type IdleTab = 'battle' | 'team' | 'roster' | 'gacha' | 'gear' | 'compendium' | 'tech' | 'more';
+export type IdleTab = 'battle' | 'team' | 'roster' | 'gacha' | 'gear' | 'shop' | 'dungeon' | 'compendium' | 'tech' | 'more';
 
 export const IDLE_TABS: readonly { readonly id: IdleTab; readonly key: MessageKey }[] = [
   { id: 'battle', key: 'idle.nav.battle' },
@@ -16,6 +16,8 @@ export const IDLE_TABS: readonly { readonly id: IdleTab; readonly key: MessageKe
   { id: 'roster', key: 'idle.nav.roster' },
   { id: 'gacha', key: 'idle.nav.gacha' },
   { id: 'gear', key: 'idle.nav.gear' },
+  { id: 'shop', key: 'idle.nav.shop' },
+  { id: 'dungeon', key: 'idle.nav.dungeon' },
   { id: 'compendium', key: 'idle.nav.compendium' },
   { id: 'tech', key: 'idle.nav.tech' },
   { id: 'more', key: 'idle.nav.settings' },

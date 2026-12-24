@@ -1,21 +1,30 @@
 /**
- * 抽卡畫面：指定 3★ 池與範圍池（五選）、保底計數、抽 1／抽 10 與結果展示。
- * Gacha screen: designated 3★ pool and range pool (pick five), pity counters, single/ten pulls and results.
+ * 抽卡畫面：原神風格祈願主視覺橫幅、指定 3★ 池與範圍池、垂直光束抽卡動畫與可收放抽卡記錄。
+ * Gacha screen: Genshin-inspired wish banner, designated & range pools, vertical glow reveal modal and collapsible pull history.
  */
 
 import { t } from '../../../i18n';
 import { appendChildren, el } from '../../../ui/dom';
-import { advanceSeed, pullGacha, setDesignatedChar, setRangeChars, type GachaPullOutcome } from '../../core/player';
+import {
+  advanceSeed,
+  pullGacha,
+  setDesignatedChar,
+  setRangeChars,
+  type GachaHistoryEntry,
+  type GachaPullOutcome,
+} from '../../core/player';
 import { createRng } from '../../core/rng';
 import type { CharacterDef } from '../../core/types';
 import type { IdleConfig } from '../../data/config';
 import type { IdleUiContext } from '../context';
 import { attrName, charName, portraitUrl, rarityClass, stars } from '../format';
-import { attrIcon, resourceIcon } from '../icons';
+import { ATTRIBUTE_PALETTE, attrIcon, resourceIcon } from '../icons';
 
 let mode: 'designated' | 'range' = 'designated';
 let rangeDraft: string[] = [];
 let lastOutcomes: GachaPullOutcome[] = [];
+
+const MAX_HISTORY = 100;
 
 function characterButton(
   config: IdleConfig,
@@ -24,7 +33,10 @@ function characterButton(
   onClick: () => void,
   small = false,
 ): HTMLButtonElement {
-  const button = el('button', `idle-gacha-card idle-gacha-card--r${String(character.rarity)}${selected ? ' idle-gacha-card--selected' : ''}${small ? ' idle-gacha-card--sm' : ''}`);
+  const button = el(
+    'button',
+    `idle-gacha-card idle-gacha-card--r${String(character.rarity)}${selected ? ' idle-gacha-card--selected' : ''}${small ? ' idle-gacha-card--sm' : ''}`,
+  );
   button.type = 'button';
   const frame = el('div', `idle-charframe idle-charframe--r${String(character.rarity)} idle-charframe--gacha`);
   const img = el('img', 'idle-charframe__img');
@@ -64,6 +76,160 @@ function outcomeCard(ctx: IdleUiContext, outcome: GachaPullOutcome, index: numbe
   return card;
 }
 
+function openRevealModal(ctx: IdleUiContext, outcomes: readonly GachaPullOutcome[]): void {
+  const config = ctx.config;
+  const body = el('div', 'idle-wish-reveal');
+  outcomes.forEach((outcome, index) => {
+    const character = config.characters.characters.find((entry) => entry.id === outcome.characterId);
+    const beam = el('div', `idle-wish-beam idle-wish-beam--r${String(outcome.rarity)}`);
+    beam.style.animationDelay = `${String(index * 90)}ms`;
+    if (character !== undefined) {
+      beam.style.setProperty('--beam-attr', ATTRIBUTE_PALETTE[character.attribute].main);
+      const img = el('img', 'idle-wish-beam__img');
+      img.src = portraitUrl(character.portrait);
+      img.alt = character.name;
+      img.decoding = 'async';
+      img.draggable = false;
+      beam.append(img);
+    }
+    const label = el('div', 'idle-wish-beam__label');
+    label.append(
+      el('div', `idle-wish-beam__stars ${rarityClass(outcome.rarity)}`, stars(outcome.rarity)),
+      el('div', 'idle-wish-beam__name', charName(config, outcome.characterId)),
+    );
+    if (outcome.isNew) label.append(el('span', 'idle-wish-beam__tag idle-wish-beam__tag--new', 'NEW'));
+    beam.append(label);
+    body.append(beam);
+  });
+
+  ctx.openModal({
+    title: outcomes.length > 1 ? `十連祈願結果` : `祈願結果`,
+    body,
+    actions: [{ label: t('common.close'), primary: true }],
+  });
+}
+
+function formatTime(ms: number): string {
+  const d = new Date(ms);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+
+  return `${mm}-${dd} ${hh}:${min}`;
+}
+
+function buildBanner(ctx: IdleUiContext, ready: boolean): HTMLElement {
+  const config = ctx.config;
+  const save = ctx.getSave();
+  const gacha = save.gacha;
+  const featured =
+    mode === 'designated'
+      ? config.characters.characters.find((c) => c.id === gacha.designatedCharId) ??
+        config.characters.characters.find((c) => c.rarity >= config.gacha.designatedRarity)
+      : config.characters.characters.find((c) => c.id === gacha.rangeIds[0]);
+
+  const banner = el('div', 'idle-wish-banner');
+  if (featured !== undefined) {
+    banner.style.setProperty('--wish-attr', ATTRIBUTE_PALETTE[featured.attribute].main);
+  }
+  const info = el('div', 'idle-wish-banner__info');
+  info.append(
+    el('span', 'idle-wish-banner__badge', mode === 'designated' ? 'UP! 指定祈願' : '範圍祈願'),
+    el('h3', 'idle-wish-banner__title', featured !== undefined ? featured.name : mode === 'designated' ? '請選擇指定 3★' : '請選擇 5 位角色'),
+  );
+  if (featured !== undefined) {
+    const meta = el('div', 'idle-wish-banner__meta');
+    meta.append(
+      attrIcon(featured.attribute),
+      el('span', undefined, attrName(config, featured.attribute)),
+      el('span', `idle-wish-banner__stars ${rarityClass(featured.rarity)}`, stars(featured.rarity)),
+    );
+    info.append(meta);
+  }
+  info.append(el('p', 'idle-wish-banner__rate', t('idle.gacha.rarity')));
+  const pityRow = el('div', 'idle-wish-banner__pity');
+  pityRow.append(
+    el('span', 'idle-chip', t('idle.gacha.counterDesignated', { done: gacha.designatedPulls, pity: config.gacha.designatedPity })),
+    el('span', 'idle-chip', t('idle.gacha.counterRange', { done: gacha.rangePulls, pity: config.gacha.rangePity })),
+    el('span', 'idle-chip', t('idle.gacha.counterSr', { done: gacha.srPulls, pity: config.gacha.srPity })),
+  );
+  info.append(pityRow);
+
+  const art = el('div', 'idle-wish-banner__art');
+  if (featured !== undefined) {
+    const img = el('img', 'idle-wish-banner__img');
+    img.src = portraitUrl(featured.portrait);
+    img.alt = featured.name;
+    img.decoding = 'async';
+    img.draggable = false;
+    art.append(img);
+  }
+
+  const actions = el('div', 'idle-wish-banner__actions');
+  for (const count of [1, 10] as const) {
+    const button = el('button', `idle-btn idle-wish-btn${count === 10 ? ' idle-wish-btn--gold' : ''}`);
+    button.type = 'button';
+    button.disabled = !ready || save.wallet.tickets < count;
+    button.append(resourceIcon('tickets'), el('span', undefined, count === 1 ? t('idle.gacha.pull1') : t('idle.gacha.pull10')));
+    button.addEventListener('click', (): void => {
+      const current = ctx.getSave();
+      if (!ready) {
+        ctx.toast(t(mode === 'designated' ? 'idle.gacha.needDesignated' : 'idle.gacha.needRange'));
+        return;
+      }
+      if (current.wallet.tickets < count) {
+        ctx.toast(t('idle.gacha.noTickets'));
+        return;
+      }
+      const result = pullGacha(current, config, mode, count, createRng(current.seed));
+      if (result === null) return;
+      lastOutcomes = result.outcomes;
+      const now = Date.now();
+      const newEntries: GachaHistoryEntry[] = result.outcomes.map((o) => ({
+        characterId: o.characterId,
+        rarity: o.rarity,
+        pool: mode,
+        at: now,
+      }));
+      const prevHistory = current.gachaHistory ?? [];
+      const gachaHistory = [...newEntries, ...prevHistory].slice(0, MAX_HISTORY);
+      ctx.commit(advanceSeed({ ...result.save, gachaHistory }));
+      openRevealModal(ctx, result.outcomes);
+    });
+    actions.append(button);
+  }
+
+  banner.append(info, art, actions);
+
+  return banner;
+}
+
+function buildHistoryCard(config: IdleConfig, history: readonly GachaHistoryEntry[]): HTMLElement {
+  const details = el('details', 'idle-card idle-wish-history');
+  const summary = el('summary', 'idle-card__title idle-fold__summary', `抽卡記錄（最近 ${String(history.length)} 筆）`);
+  details.append(summary);
+
+  const body = el('div', 'idle-wish-history__body');
+  if (history.length === 0) {
+    body.append(el('p', 'idle-muted', '目前尚無抽卡記錄。'));
+  } else {
+    for (const entry of history.slice(0, 30)) {
+      const row = el('div', 'idle-wish-history__row');
+      row.append(
+        el('span', `idle-wish-history__stars ${rarityClass(entry.rarity)}`, stars(entry.rarity)),
+        el('span', `idle-wish-history__name ${rarityClass(entry.rarity)}`, charName(config, entry.characterId)),
+        el('span', 'idle-muted idle-wish-history__pool', entry.pool === 'designated' ? '指定池' : '範圍池'),
+        el('span', 'idle-muted idle-wish-history__time', formatTime(entry.at)),
+      );
+      body.append(row);
+    }
+  }
+  details.append(body);
+
+  return details;
+}
+
 /** 渲染抽卡畫面。 / Renders the gacha screen. */
 export function renderGacha(ctx: IdleUiContext): HTMLElement {
   const config = ctx.config;
@@ -77,16 +243,7 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
   appendChildren(head, el('h2', 'idle-screen__title', t('idle.gacha.title')), ticketInfo);
   screen.append(head);
 
-  const counters = el('div', 'idle-chips');
-  appendChildren(
-    counters,
-    el('span', 'idle-chip', t('idle.gacha.counterDesignated', { done: gacha.designatedPulls, pity: config.gacha.designatedPity })),
-    el('span', 'idle-chip', t('idle.gacha.counterRange', { done: gacha.rangePulls, pity: config.gacha.rangePity })),
-    el('span', 'idle-chip', t('idle.gacha.counterSr', { done: gacha.srPulls, pity: config.gacha.srPity })),
-  );
-  screen.append(counters);
-
-  const tabs = el('div', 'idle-tabs');
+  const tabs = el('div', 'idle-tabs idle-wish-tabs');
   for (const kind of ['designated', 'range'] as const) {
     const button = el('button', `idle-tab${mode === kind ? ' idle-tab--active' : ''}`, kind === 'designated' ? t('idle.gacha.designated') : t('idle.gacha.range'));
     button.type = 'button';
@@ -97,6 +254,9 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
     tabs.append(button);
   }
   screen.append(tabs);
+
+  const ready = mode === 'designated' ? gacha.designatedCharId !== null : gacha.rangeIds.length > 0;
+  screen.append(buildBanner(ctx, ready));
 
   const poolCard = el('div', 'idle-card');
   if (mode === 'designated') {
@@ -155,35 +315,6 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
   }
   screen.append(poolCard);
 
-  const actionCard = el('div', 'idle-card');
-  actionCard.append(el('p', 'idle-muted', t('idle.gacha.rarity')));
-  const actions = el('div', 'idle-actions');
-  const ready = mode === 'designated' ? gacha.designatedCharId !== null : gacha.rangeIds.length > 0;
-  for (const count of [1, 10] as const) {
-    const button = el('button', count === 10 ? 'idle-btn idle-btn--primary' : 'idle-btn', count === 1 ? t('idle.gacha.pull1') : t('idle.gacha.pull10'));
-    button.type = 'button';
-    button.disabled = !ready || save.wallet.tickets < count;
-    button.addEventListener('click', (): void => {
-      const current = ctx.getSave();
-      if (!ready) {
-        ctx.toast(t(mode === 'designated' ? 'idle.gacha.needDesignated' : 'idle.gacha.needRange'));
-        return;
-      }
-      if (current.wallet.tickets < count) {
-        ctx.toast(t('idle.gacha.noTickets'));
-        return;
-      }
-      const result = pullGacha(current, config, mode, count, createRng(current.seed));
-      if (result === null) return;
-      lastOutcomes = result.outcomes;
-      ctx.commit(advanceSeed(result.save));
-    });
-    actions.append(button);
-  }
-  if (!ready) actionCard.append(el('p', 'idle-muted', t(mode === 'designated' ? 'idle.gacha.needDesignated' : 'idle.gacha.needRange')));
-  actionCard.append(actions);
-  screen.append(actionCard);
-
   if (lastOutcomes.length > 0) {
     const resultCard = el('div', 'idle-card');
     resultCard.append(el('h3', 'idle-card__title', t('idle.gacha.result')));
@@ -192,6 +323,8 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
     resultCard.append(grid);
     screen.append(resultCard);
   }
+
+  screen.append(buildHistoryCard(config, save.gachaHistory ?? []));
 
   return screen;
 }
