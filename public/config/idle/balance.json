@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "enemyBase": {
-    "hp": 9,
-    "atk": 18,
-    "def": 0.5
+    "hp": 20,
+    "atk": 13,
+    "def": 0.8
   },
   "battle": {
     "critRate": 0.1,
