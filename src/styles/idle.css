@@ -4121,6 +4121,10 @@ span.idle-muted {
   white-space: normal;
 }
 
+.idle-roster__body {
+  display: contents;
+}
+
 @media (min-width: 900px) and (orientation: landscape) {
   .idle-roster {
     height: 100%;
@@ -4136,10 +4140,10 @@ span.idle-muted {
   .idle-roster__body {
     display: grid;
     flex: 1 1 auto;
-    grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.9fr);
-    gap: 14px;
-    min-height: 0;
+    grid-template-columns: minmax(260px, 1.25fr) minmax(240px, 1fr);
+    gap: 12px;
     align-items: stretch;
+    min-height: 0;
   }
 
   .idle-roster__center {
@@ -4181,8 +4185,8 @@ span.idle-muted {
   }
 
   .idle-charframe--hero {
-    width: clamp(128px, 12vw, 168px);
-    height: clamp(128px, 12vw, 168px);
+    width: clamp(112px, 11vw, 148px);
+    height: clamp(112px, 11vw, 148px);
   }
 }
 
@@ -4760,10 +4764,6 @@ span.idle-muted {
 }
 
 /* ── 角色頁穿戴裝備 / Roster worn gear ──────────────────────────────────── */
-
-.idle-roster__body {
-  display: contents;
-}
 
 .idle-roster__art {
   position: relative;
