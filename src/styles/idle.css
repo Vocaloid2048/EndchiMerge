@@ -4127,15 +4127,17 @@ span.idle-muted {
 
 @media (min-width: 900px) and (orientation: landscape) {
   .idle-roster {
+    width: 100%;
     height: 100%;
-    max-width: 1240px;
-    margin: 0 auto;
+    max-width: none;
+    margin: 0;
   }
 
   .idle-roster__layout {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    width: 100%;
     min-height: 0;
   }
 
@@ -4146,9 +4148,10 @@ span.idle-muted {
   .idle-roster__body {
     display: grid;
     flex: 1 1 auto;
-    grid-template-columns: minmax(270px, 1fr) minmax(240px, 0.9fr) minmax(280px, 1.05fr);
-    gap: 14px;
+    grid-template-columns: minmax(280px, 1fr) minmax(260px, 0.9fr) minmax(280px, 1fr);
+    gap: 20px;
     align-items: center;
+    width: 100%;
     min-height: 0;
   }
 
