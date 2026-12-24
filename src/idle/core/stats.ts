@@ -41,6 +41,8 @@ const MOD_KEYS: readonly ModStat[] = [
   'offlineBonus',
   'dropBonus',
   'cooldownReduce',
+  'critRate',
+  'critDamage',
 ];
 
 /** 空的加成總表。 / An empty modifier total. */
@@ -105,8 +107,8 @@ export function buildCombatStats(
     atkSpeed: Math.max(1, character.base.atkSpeed * (1 + mods.atkSpeedPct) + mods.flatAtkSpeed),
     skillDmg: constellation('skillDmg') + mods.skillDmg,
     ultCharge: Math.max(0.1, character.base.ultCharge * (1 + constellation('ultCharge') + mods.ultCharge)),
-    critRate: balance.battle.critRate,
-    critDamage: balance.battle.critDamage,
+    critRate: Math.min(1, balance.battle.critRate + mods.critRate),
+    critDamage: balance.battle.critDamage + mods.critDamage,
     healBonus: constellation('heal') + mods.healBonus,
     breakBonus: mods.breakBonus,
     startEnergy: mods.startEnergy,

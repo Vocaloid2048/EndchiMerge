@@ -153,11 +153,29 @@ const MOD_STATS: readonly ModStat[] = [
   'offlineBonus',
   'dropBonus',
   'cooldownReduce',
+  'critRate',
+  'critDamage',
 ];
 const BUFF_STATS = ['atk', 'def', 'skillDmg', 'atkSpeed', 'ultCharge', 'dmgTaken'] as const;
 const CONDITIONS = ['always', 'allyBelowThreshold', 'bossShieldOrCharging'] as const;
 const EQUIP_SLOTS: readonly SlotId[] = ['weapon', 'head', 'body', 'legs', 'boots'];
-const TECH_BRANCHES: readonly TechBranch[] = ['offline', 'attack', 'hp', 'drop'];
+const TECH_BRANCHES: readonly TechBranch[] = [
+  'offlineCap',
+  'offlineYield',
+  'attack',
+  'hp',
+  'drop',
+  'breakBonus',
+  'healBonus',
+  'critRate',
+  'critDamage',
+  'skillDmg',
+  'ultCharge',
+  'atkSpeed',
+  'defPct',
+  'startEnergy',
+  'cooldownReduce',
+];
 const ACCESSORY_SLOTS = ['head', 'body', 'legs', 'boots'] as const;
 
 function validateMod(value: unknown, path: string): void {

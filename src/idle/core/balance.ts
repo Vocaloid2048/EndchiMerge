@@ -92,7 +92,7 @@ export function referenceTechState(chapter: number, config: IdleConfig): TechSta
   for (const node of config.tech.nodes) {
     if (node.branch === 'attack' || node.branch === 'hp') {
       if (node.tier <= Math.min(5, chapter)) state[node.id] = 1;
-    } else if (node.branch === 'offline' && node.tier <= offlineCap) {
+    } else if (node.branch === 'offlineCap' && node.tier <= offlineCap) {
       state[node.id] = 1;
     }
   }

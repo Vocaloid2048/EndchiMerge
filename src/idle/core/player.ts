@@ -30,6 +30,7 @@ import {
   type StageSimResult,
 } from './offline';
 import { applyPrestige, prestigeTotals, type PrestigeTotals } from './prestige';
+import { evaluateResonance, resonanceModsFor } from './resonance';
 import { ascendItem, breakthroughCharacter, enhanceItem, levelUpCharacter } from './progression';
 import { createRng, type Rng } from './rng';
 import { grantCharacter, grantCharacterShard, grantConstellation, useUniversalConstellation, type ConstellationWallet } from './shards';
@@ -238,7 +239,7 @@ export function accountTotals(save: IdleSave, config: IdleConfig): { readonly to
 }
 
 /** 單一角色的最終數值與裝備。 / Final stats and loadout for one character. */
-export function memberView(save: IdleSave, config: IdleConfig, charId: string): TeamMemberView | null {
+export function memberView(save: IdleSave, config: IdleConfig, charId: string, extraMods: readonly StatMod[] = []): TeamMemberView | null {
   const character = config.characters.characters.find((entry) => entry.id === charId);
   const owned = save.ledger.owned[charId];
 
@@ -247,14 +248,14 @@ export function memberView(save: IdleSave, config: IdleConfig, charId: string): 
   const tech = techTotals(save.tech, config.tech);
   const compendium = compendiumBonuses(compendiumStateOf(save), compendiumCtxOf(config), config.balance);
   const loadout = save.loadouts[charId] ?? emptyLoadout();
-  const mods = totalMods(equipmentMods(loadout, equipmentCatalogOf(config)), tech.mods, compendium.mods, character.passive.mods);
+  const mods = totalMods(equipmentMods(loadout, equipmentCatalogOf(config)), tech.mods, compendium.mods, character.passive.mods, extraMods);
   const prestige = prestigeTotals(save.progress.loopCount, config.balance.prestige);
   const stats = buildCombatStats(character, owned, mods, config.balance, { damageMult: prestige.damageMult, hpMult: prestige.hpMult });
 
   return { character, owned, stats, loadout };
 }
 
-/** 出戰小隊視圖（依隊伍順序）。 / The active squad in team order. */
+/** 出戰小隊視圖（依隊伍順序，並套用屬性共鳴）。 / The active squad in team order with attribute resonance applied. */
 export function teamViews(save: IdleSave, config: IdleConfig): TeamMemberView[] {
   const views: TeamMemberView[] = [];
 
@@ -262,8 +263,17 @@ export function teamViews(save: IdleSave, config: IdleConfig): TeamMemberView[] 
     const view = memberView(save, config, charId);
     if (view !== null) views.push(view);
   }
+  if (views.length < 2) return views;
 
-  return views;
+  const resonance = evaluateResonance(views.map((view) => view.character.attribute));
+  if (resonance.sameElements.length === 0 && !resonance.rainbow) return views;
+
+  return views.map((view) => {
+    const resMods = resonanceModsFor(view.character.attribute, resonance);
+    if (resMods.length === 0) return view;
+
+    return memberView(save, config, view.character.id, resMods) ?? view;
+  });
 }
 
 /** 小隊戰力。 / Squad power. */
@@ -987,6 +997,41 @@ export function unequipItem(save: IdleSave, charId: string, slot: SlotId): IdleS
     inventory: [...save.inventory, item],
     loadouts: { ...save.loadouts, [charId]: { ...loadout, [slot]: null } },
   };
+}
+
+function itemEquipScore(item: EquipmentItem): number {
+  return item.ascension * 1000 + item.level * 10 + (item.affix !== null ? 1 : 0);
+}
+
+/** 一鍵穿戴：從背包挑選各格最佳裝備給指定角色（無可換時回 `null`）。 / Auto-equips the best inventory items per slot for a character. */
+export function autoEquipCharacter(save: IdleSave, charId: string): IdleSave | null {
+  if (save.ledger.owned[charId] === undefined) return null;
+  let current = save;
+  let changed = false;
+
+  for (const slot of EQUIP_SLOT_IDS) {
+    const equipped = current.loadouts[charId]?.[slot] ?? null;
+    const equippedScore = equipped === null ? -1 : itemEquipScore(equipped);
+    let best: EquipmentItem | null = null;
+    let bestScore = equippedScore;
+    for (const candidate of current.inventory) {
+      if (candidate.slot !== slot) continue;
+      const score = itemEquipScore(candidate);
+      if (score > bestScore) {
+        best = candidate;
+        bestScore = score;
+      }
+    }
+    if (best !== null) {
+      const next = equipItem(current, charId, best.uid);
+      if (next !== null) {
+        current = next;
+        changed = true;
+      }
+    }
+  }
+
+  return changed ? current : null;
 }
 
 /** 強化裝備一級（背包或已裝備皆可）。 / Enhances an item one level (inventory or equipped). */

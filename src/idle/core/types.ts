@@ -32,7 +32,9 @@ export type ModStat =
   | 'startEnergy'
   | 'offlineBonus'
   | 'dropBonus'
-  | 'cooldownReduce';
+  | 'cooldownReduce'
+  | 'critRate'
+  | 'critDamage';
 
 export interface StatMod {
   readonly stat: ModStat;
@@ -394,7 +396,22 @@ export interface BalanceConfig {
   readonly prestige: PrestigeConfig;
 }
 
-export type TechBranch = 'offline' | 'attack' | 'hp' | 'drop';
+export type TechBranch =
+  | 'offlineCap'
+  | 'offlineYield'
+  | 'attack'
+  | 'hp'
+  | 'drop'
+  | 'breakBonus'
+  | 'healBonus'
+  | 'critRate'
+  | 'critDamage'
+  | 'skillDmg'
+  | 'ultCharge'
+  | 'atkSpeed'
+  | 'defPct'
+  | 'startEnergy'
+  | 'cooldownReduce';
 
 export interface TechNodeDef {
   readonly id: string;
