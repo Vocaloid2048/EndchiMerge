@@ -9,8 +9,9 @@ import { memberView, quickTeam, squadPower, TEAM_SIZE, type IdleSave } from '../
 import { combatPower } from '../../core/stats';
 import type { IdleUiContext } from '../context';
 import { renderCharGrid } from '../chargrid';
-import { num, portraitUrl, rarityClass } from '../format';
+import { attrName, num, portraitUrl, rarityClass } from '../format';
 import { attrIcon, uiIcon } from '../icons';
+import { evaluateResonance, RAINBOW_START_ENERGY, RAINBOW_ULT_CHARGE, SAME_ELEMENT_ATK_BONUS } from '../../core/resonance';
 
 let dragFrom: number | null = null;
 let draft: (string | null)[] = [];
@@ -205,6 +206,24 @@ export function renderTeam(ctx: IdleUiContext): HTMLElement {
   stage.append(backdrop, el('div', 'idle-team__shade'), grid);
 
   const picked = draftTeam();
+  const pickedAttrs = picked
+    .map((id) => config.characters.characters.find((c) => c.id === id)?.attribute)
+    .filter((attr): attr is NonNullable<typeof attr> => attr !== undefined);
+  const resonance = evaluateResonance(pickedAttrs);
+  const resRow = el('div', 'idle-team__resonance');
+  for (const entry of resonance.sameElements) {
+    const chip = el('span', 'idle-chip idle-chip--good idle-team__reschip');
+    chip.append(attrIcon(entry.attribute), document.createTextNode(`${attrName(config, entry.attribute)}共鳴(${String(entry.count)})：攻擊 +${String(Math.round(SAME_ELEMENT_ATK_BONUS * 100))}%`));
+    resRow.append(chip);
+  }
+  if (resonance.rainbow) {
+    resRow.append(el('span', 'idle-chip idle-chip--accent idle-team__reschip', `多元共鳴：氣力 +${String(RAINBOW_START_ENERGY)}・充能 +${String(Math.round(RAINBOW_ULT_CHARGE * 100))}%`));
+  }
+  if (resRow.childElementCount === 0) {
+    resRow.append(el('span', 'idle-muted idle-team__reshint', '共鳴提示：同屬性 2 位攻擊 +15%｜4 位不同屬性氣力 +15・充能 +10%'));
+  }
+  stage.append(resRow);
+
   const note = el('p', 'idle-muted idle-team__note', t('idle.team.picked', { count: picked.length, max: TEAM_SIZE }));
   const footer = el('div', 'idle-team__footer');
   const hint = el('span', 'idle-muted idle-team__drahint');

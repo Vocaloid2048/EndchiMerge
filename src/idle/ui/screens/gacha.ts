@@ -77,50 +77,6 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
   appendChildren(head, el('h2', 'idle-screen__title', t('idle.gacha.title')), ticketInfo);
   screen.append(head);
 
-  const banner = el('div', `idle-banner${mode === 'range' ? ' idle-banner--range' : ''}`);
-  const bannerHead = el('div', 'idle-banner__head');
-  bannerHead.append(
-    el('h3', 'idle-banner__title', mode === 'designated' ? t('idle.gacha.designated') : t('idle.gacha.range')),
-    el('span', 'idle-banner__rates', t('idle.gacha.rarity')),
-  );
-  const bannerRow = el('div', 'idle-banner__row');
-  if (mode === 'designated') {
-    /* 橫幅只放「目前指定的那隻」；候選名單由下面的選擇卡負責，避免同一組角色出現兩次。
-       The banner shows only the current pick; the picker card below owns the candidate list. */
-    const featured = config.characters.characters.find((entry) => entry.id === gacha.designatedCharId);
-    if (featured === undefined) {
-      bannerRow.append(el('p', 'idle-muted idle-banner__empty', t('idle.gacha.needDesignated')));
-    } else {
-      const slot = el('div', 'idle-banner__char idle-banner__char--picked idle-banner__char--featured');
-      const frame = el('div', `idle-charframe idle-charframe--r${String(featured.rarity)} idle-charframe--banner`);
-      const img = el('img', 'idle-charframe__img');
-      img.src = portraitUrl(featured.portrait);
-      img.alt = featured.name;
-      img.decoding = 'async';
-      img.draggable = false;
-      frame.append(img);
-      slot.append(frame, el('span', 'idle-banner__name', featured.name));
-      bannerRow.append(slot);
-    }
-  } else {
-    for (const id of gacha.rangeIds) {
-      const featured = config.characters.characters.find((entry) => entry.id === id);
-      if (featured === undefined) continue;
-      const slot = el('div', 'idle-banner__char idle-banner__char--picked');
-      const frame = el('div', `idle-charframe idle-charframe--r${String(featured.rarity)} idle-charframe--banner`);
-      const img = el('img', 'idle-charframe__img');
-      img.src = portraitUrl(featured.portrait);
-      img.alt = featured.name;
-      img.decoding = 'async';
-      img.draggable = false;
-      frame.append(img);
-      slot.append(frame, el('span', 'idle-banner__name', featured.name));
-      bannerRow.append(slot);
-    }
-  }
-  banner.append(bannerHead, bannerRow);
-  screen.append(banner);
-
   const counters = el('div', 'idle-chips');
   appendChildren(
     counters,

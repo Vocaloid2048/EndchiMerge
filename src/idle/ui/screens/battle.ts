@@ -499,11 +499,18 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
   }
 
   /** 小怪血條與剩餘數量（小怪戰用）。 / Mob HP bar and remaining count, used by mob skirmishes. */
-  function applyMobVisual(refs: ArenaRefs, state: Playback, mobDied = false): void {
+  function applyMobVisual(refs: ArenaRefs, state: Playback, mobDied = false, snapFill = false): void {
     const fill = refs.mobHpFills[0];
     if (fill !== undefined) {
       const ratio = mobDied ? 0 : Math.max(0, Math.min(1, state.bossHp / Math.max(1, state.mobHpMax)));
-      fill.style.width = `${String(ratio * 100)}%`;
+      if (snapFill) {
+        fill.style.transition = 'none';
+        fill.style.width = `${String(ratio * 100)}%`;
+        void fill.offsetWidth;
+        fill.style.transition = '';
+      } else {
+        fill.style.width = `${String(ratio * 100)}%`;
+      }
       fill.classList.toggle('idle-mob__hpfill--low', ratio < 0.3);
     }
     if (refs.mobCountEl !== null) refs.mobCountEl.textContent = `×${String(state.mobsLeft)}`;
@@ -521,10 +528,6 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     const group = state.rounds[state.index] as RoundGroup;
     state.index += 1;
     state.speed = ctx.getSave().settings.speed;
-    if (state.kind === 'mob' && state.bossHp <= 0 && state.mobsLeft > 0) {
-      state.bossHp = state.mobHpMax;
-      state.bossAlive = true;
-    }
     const mobsBefore = state.mobsLeft;
     applyRound(state, group);
     const mobDied = state.kind === 'mob' && state.mobsLeft < mobsBefore;
@@ -532,6 +535,25 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     if (arenaRefs !== null) {
       applyVisual(arenaRefs, state);
       if (state.kind === 'mob') applyMobVisual(arenaRefs, state, mobDied);
+    }
+
+    if (mobDied && state.mobsLeft > 0) {
+      /* 先等當前小怪退場動畫播完，再讓下一隻小怪滿血進場，最後才進入下一回合攻擊。 / Wait for slain exit animation before spawning next mob, then wait for next round. */
+      const exitMs = Math.round(520 / state.speed);
+      const settleMs = Math.round(480 / state.speed);
+      state.timer = window.setTimeout(() => {
+        if (playback !== state) return;
+        state.bossHp = state.mobHpMax;
+        state.bossAlive = true;
+        if (arenaRefs !== null) {
+          applyMobVisual(arenaRefs, state, false, true);
+        }
+        state.timer = window.setTimeout(() => {
+          if (playback === state) playTick();
+        }, settleMs);
+      }, exitMs);
+
+      return;
     }
 
     state.timer = window.setTimeout(() => {

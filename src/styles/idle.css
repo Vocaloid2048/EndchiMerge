@@ -4127,51 +4127,49 @@ span.idle-muted {
   }
 
   .idle-roster__layout {
-    display: grid;
-    grid-template-columns: minmax(260px, 1.25fr) minmax(240px, 1fr) minmax(210px, 0.85fr);
-    align-items: stretch;
-  }
-
-  .idle-roster__strip,
-  .idle-roster__fab {
-    display: none;
-  }
-
-  .idle-roster__list {
     display: flex;
-    order: 0;
-    max-height: none;
+    flex-direction: column;
+    gap: 12px;
     min-height: 0;
+  }
+
+  .idle-roster__body {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(300px, 1fr) minmax(360px, 1.15fr);
+    gap: 14px;
+    min-height: 0;
+    align-items: start;
   }
 
   .idle-roster__center {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    order: 0;
+    gap: 12px;
     min-height: 0;
     overflow-y: auto;
   }
 
   .idle-roster__stage,
-  .idle-roster__panel {
+  .idle-roster__panel,
+  .idle-roster__gearcard {
     order: 0;
   }
 
-  .idle-roster__gearcard {
-    order: 0;
+  .idle-roster__panel {
     min-height: 0;
-    padding: 12px 14px;
+    max-height: 100%;
     overflow-y: auto;
   }
 
-  .idle-roster__gcompact {
-    display: none;
+  .idle-roster__fab {
+    left: 214px;
+    bottom: 18px;
   }
 
   .idle-charframe--hero {
-    width: clamp(112px, 11vw, 148px);
-    height: clamp(112px, 11vw, 148px);
+    width: clamp(132px, 13vw, 172px);
+    height: clamp(132px, 13vw, 172px);
   }
 }
 
@@ -4750,6 +4748,125 @@ span.idle-muted {
 
 /* ── 角色頁穿戴裝備 / Roster worn gear ──────────────────────────────────── */
 
+.idle-roster__body {
+  display: contents;
+}
+
+.idle-roster__art {
+  position: relative;
+}
+
+.idle-roster__art::before {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--attr-glow, transparent) 0%, transparent 68%);
+  opacity: 0.24;
+  pointer-events: none;
+}
+
+.idle-roster__shardsrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.idle-roster__constplus {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #f9ff51;
+  border-radius: 999px;
+  background: rgba(249, 255, 81, 0.16);
+  color: #f9ff51;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.idle-roster__stripitem--team {
+  border-color: rgba(156, 255, 159, 0.65);
+}
+
+.idle-gearmodal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.idle-gearmodal__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.idle-gearmodal__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 26px;
+}
+
+.idle-gearmodal__info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.idle-gearmodal__level {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e7ecff;
+}
+
+.idle-actions--grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.idle-actions--grid .idle-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.idle-team__resonance {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.idle-team__reschip {
+  gap: 4px;
+  font-size: 11px;
+}
+
+.idle-team__reshint {
+  font-size: 11px;
+  text-align: center;
+}
+
+.idle-tech__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .idle-roster__gear {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -4772,28 +4889,6 @@ span.idle-muted {
 .idle-roster__gear .idle-actions--tight,
 .idle-roster__gear .idle-roster__gempty {
   display: none;
-}
-
-@media (min-width: 900px) and (orientation: landscape) {
-  .idle-roster__gear {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 4px;
-  }
-
-  .idle-roster__gslot {
-    align-items: stretch;
-    padding: 8px 10px;
-    border-radius: 12px;
-    text-align: left;
-  }
-
-  .idle-roster__gear .idle-roster__gname,
-  .idle-roster__gear .idle-actions--tight,
-  .idle-roster__gear .idle-roster__gempty {
-    display: flex;
-  }
 }
 
 .idle-roster__gslot--empty {
@@ -5047,6 +5142,58 @@ span.idle-muted {
   .idle-battle__yieldfloat {
     display: none;
   }
+}
+
+.idle-tech__cards--flat {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 10px;
+}
+
+.idle-roster__gearhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.idle-roster__gearhead .idle-card__title {
+  margin: 0;
+}
+
+.idle-roster__sets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.idle-roster__setrow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.idle-roster__sethead {
+  font-weight: 700;
+  color: #e7ecff;
+}
+
+.idle-roster__setline {
+  color: var(--color-fg-muted);
+}
+
+.idle-roster__setline--on {
+  color: #8fe6a8;
+  font-weight: 600;
+}
+
+.idle-item__set {
+  font-size: 11px;
+  color: #a7c7ff;
 }
 
 /* ── 屬性相剋循環圖 / Attribute counter ring ───────────────────────────── */

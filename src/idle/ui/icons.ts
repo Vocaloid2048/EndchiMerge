@@ -87,10 +87,50 @@ const SLOT_ART: Record<SlotId, string> = {
 
 /** 科技分支線稿。 / Tech branch line art. */
 const BRANCH_ART: Record<TechBranch, string> = {
-  offline: '<circle cx="12" cy="12" r="8.6"/><path d="M12 6.8V12l3.6 2.2"/>',
+  offlineCap: '<circle cx="12" cy="12" r="8.6"/><path d="M12 6.8V12l3.6 2.2"/>',
+  offlineYield: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.5v9M9.5 10c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2-1.1 1.8-2.5 2-2.5.9-2.5 2 1.1 2 2.5 2 2.5-.9 2.5-2"/>',
   attack: '<path d="M17.2 3.4 20.6 6.8 11 16.4 7.6 13 17.2 3.4Z"/><path d="m6.6 14 -3.2 3.2M5 12.4 8.6 16"/>',
   hp: '<path d="M12 20.2S4.4 15.7 4.4 10.6A4.2 4.2 0 0 1 12 8a4.2 4.2 0 0 1 7.6 2.6c0 5.1-7.6 9.6-7.6 9.6Z"/>',
   drop: '<path d="M12 3.4v10M8.2 9.8 12 13.6l3.8-3.8M4.4 18.6h15.2"/>',
+  breakBonus: '<path d="M12 3.4 19 6.6v5.2c0 4.2-2.8 7.4-7 8.8-4.2-1.4-7-4.6-7-8.8V6.6Z"/><path d="m10 9 4 3-3 3 3 3"/>',
+  healBonus: '<path d="M12 5v14M5 12h14"/>',
+  critRate: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+  critDamage: '<path d="m13 2.5-7 11h5l-1 8 8-11h-5Z"/>',
+  skillDmg: '<path d="m12 3 2.5 5.5 6 .8-4.4 4.2 1 6-5.1-2.8-5.1 2.8 1-6L3.5 9.3l6-.8Z"/>',
+  ultCharge: '<path d="M12 3a9 9 0 1 0 8.5 6"/><path d="M20.5 3.5V9H15"/><path d="M12 8v5l3 2"/>',
+  atkSpeed: '<path d="M4 12h12M12 7l5 5-5 5M19 6v12"/>',
+  defPct: '<path d="M12 3 19.5 6v5.8c0 4.6-3.1 7.9-7.5 9.2-4.4-1.3-7.5-4.6-7.5-9.2V6Z"/>',
+  startEnergy: '<circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  cooldownReduce: '<path d="M6 4h12M6 20h12M8 4v4l4 4-4 4v4M16 4v4l-4 4 4 4v4"/>',
+};
+
+/** 實色填滿的武器與裝備向量圖（依模板／套裝配色）。 / Solid-filled vector art for weapons and accessories. */
+const SOLID_SLOT_ART: Record<SlotId, string> = {
+  weapon: '<path d="M19.8 3.2 20.8 7l-9.6 9.6-3.8-3.8L17 3.2Z"/><path d="M6.4 13.8 10.2 17.6 8.8 19l-1.4-1.4-3.2 3.2-1-1 3.2-3.2L5 15.2Z"/>',
+  head: '<path d="M12 4.2a7.2 7.2 0 0 1 7.2 7.2v3.8H4.8v-3.8A7.2 7.2 0 0 1 12 4.2Z"/><path d="M9.2 15.2h5.6v4.6H9.2Z"/>',
+  body: '<path d="m8.4 3.6 3.6 2.6 3.6-2.6 4.8 2.8-2.2 4.4-2.2-1V20.4H8V9.8l-2.2 1-2.2-4.4Z"/>',
+  legs: '<path d="M6.4 3.6h11.2l-1.2 16.8h-3.8l-.6-7.6-.6 7.6H7.6Z"/>',
+  boots: '<path d="M7.2 3.6h5v9.2l6.4 3c1.2.6 1.8 1.4 1.8 2.5v2.1H7.2Z"/>',
+};
+
+const WEAPON_ART: Record<string, { art: string; color: string }> = {
+  w_ember: { art: '<path d="M20 3.2 19.2 8.4 11 16.6 7.4 13 15.6 4.8Z"/><path d="M6.2 14.2 9.8 17.8 8.4 19.2 7 17.8 4 20.8l-1-1 3-3-1.4-1.4Z"/>', color: '#ff7a59' },
+  w_frost: { art: '<path d="M18.6 2.8 21 5.2 11.4 16.8 7.2 12.6Z"/><path d="M5.8 14 10 18.2 4.2 21l-1.2-1.2Z"/>', color: '#7fd4ff' },
+  w_thunder: { art: '<path d="M13.5 2.4 8 11.2h4l-1.2 4.2 5.4-8.4h-4Z"/><rect x="10.8" y="14.6" width="2.4" height="7" rx="1"/>', color: '#ffd84a' },
+  w_storm: { art: '<path d="M12 14.6 3.6 8.2a10.4 10.4 0 0 1 16.8 0Z"/><rect x="10.9" y="14.2" width="2.2" height="6.8" rx="1"/>', color: '#6fe0c2' },
+  w_tide: { art: '<circle cx="12" cy="9.4" r="5.6"/><path d="M10.4 14.8h3.2l1 6.2h-5.2Z"/>', color: '#5aa9ff' },
+  w_stone: { art: '<path d="M6.2 5.2h11.6v6.4c0 4.2-2.6 7.2-5.8 8.6-3.2-1.4-5.8-4.4-5.8-8.6Z"/>', color: '#f0b45a' },
+  w_dawn: { art: '<rect x="5.2" y="3.8" width="13.6" height="16.4" rx="2.2"/><path d="M9 3.8v16.4" stroke="#181a24" stroke-width="1.6"/>', color: '#ffe7a0' },
+  w_shade: { art: '<path d="M6.2 4.2C12.8 2.4 18.6 5.2 20 10.4c-3.8-1.8-7.4-1.6-10.8.4l-3-6.6Z"/><rect x="8.2" y="9.2" width="2.4" height="12" rx="1" transform="rotate(-12 8.2 9.2)"/>', color: '#b28bff' },
+  w_star: { art: '<path d="m12 2.6 1.8 3.8 4.2.6-3 3 .7 4.2-3.7-2-3.7 2 .7-4.2-3-3 4.2-.6Z"/><rect x="10.8" y="13.6" width="2.4" height="7.8" rx="1"/>', color: '#c9a8ff' },
+  w_moon: { art: '<path d="M16.8 3.4A8.6 8.6 0 1 0 18.8 18a6.8 6.8 0 1 1-2-14.6Z"/><rect x="7.6" y="14.2" width="2.4" height="6.8" rx="1" transform="rotate(35 7.6 14.2)"/>', color: '#9fe8ff' },
+};
+
+const SET_COLORS: Record<string, string> = {
+  set_ember: '#ff7a59',
+  set_tide: '#5aa9ff',
+  set_stone: '#f0b45a',
+  set_star: '#c9a8ff',
 };
 
 const UI_KINDS = ['back', 'expand', 'trophy', 'clock', 'flag', 'rotate', 'play', 'crown', 'lock', 'check', 'swap', 'star', 'bolt', 'gift'] as const;
@@ -153,9 +193,26 @@ export function slotIcon(slot: SlotId): HTMLElement {
   return draw(SLOT_ART[slot] ?? SLOT_ART.weapon, `idle-ico--slot idle-ico--${slot}`);
 }
 
+/** 武器與裝備實色向量圖示（依模板／套裝著色）。 / Solid-filled gear icon coloured by weapon/set template. */
+export function gearIcon(templateId: string, slot: SlotId): HTMLElement {
+  if (slot === 'weapon') {
+    const weapon = WEAPON_ART[templateId];
+    const art = weapon?.art ?? SOLID_SLOT_ART.weapon;
+    const node = draw(art, 'idle-ico--gear idle-ico--weapon', 'currentColor', 0);
+    node.style.color = weapon?.color ?? '#ffd76a';
+
+    return node;
+  }
+  const setMatch = Object.keys(SET_COLORS).find((setId) => templateId.includes(setId.replace('set_', '')));
+  const node = draw(SOLID_SLOT_ART[slot] ?? SOLID_SLOT_ART.body, `idle-ico--gear idle-ico--${slot}`, 'currentColor', 0);
+  node.style.color = setMatch !== undefined ? (SET_COLORS[setMatch] ?? '#9fb0d0') : '#9fb0d0';
+
+  return node;
+}
+
 /** 科技分支圖示。 / Tech branch icon. */
 export function branchIcon(branch: TechBranch): HTMLElement {
-  return draw(BRANCH_ART[branch] ?? BRANCH_ART.offline, `idle-ico--branch idle-ico--${branch}`);
+  return draw(BRANCH_ART[branch] ?? BRANCH_ART.offlineCap, `idle-ico--branch idle-ico--${branch}`);
 }
 
 /** 通用介面圖示。 / Generic UI icon. */

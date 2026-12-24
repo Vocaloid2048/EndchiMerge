@@ -12,7 +12,7 @@ import type { IdleConfig } from '../../data/config';
 import type { IdleUiContext } from '../context';
 import { itemLevelText, itemMods, itemName, modsText, num, slotName } from '../format';
 import { buildGearActions, collectOwned, wearerTag, type OwnedEntry } from '../gearpanel';
-import { resourceIcon, slotIcon } from '../icons';
+import { gearIcon, resourceIcon, slotIcon } from '../icons';
 
 let craftSlot: SlotId = 'head';
 let craftTemplateId: string | null = null;
@@ -24,12 +24,17 @@ function buildItemRow(ctx: IdleUiContext, save: IdleSave, entry: OwnedEntry): HT
   const item = entry.item;
   const row = el('div', `idle-item${entry.wearerId !== null ? ' idle-item--worn' : ''}`);
   const icon = el('div', `idle-item__icon${item.ascension > 0 ? ' idle-item__icon--up' : ''}`);
-  icon.append(slotIcon(item.slot));
+  icon.append(gearIcon(item.templateId, item.slot));
   const body = el('div', 'idle-item__body');
   const info = el('div', 'idle-item__info');
   const titleRow = el('div', 'idle-item__titlerow');
   titleRow.append(el('span', 'idle-item__name', `${slotName(item.slot)} · ${itemName(config, item)}`), el('span', 'idle-muted', itemLevelText(item)));
+  const acc = item.slot === 'weapon' ? undefined : config.equipment.accessories.find((entry) => entry.id === item.templateId);
+  const setDef = acc === undefined ? undefined : config.sets.sets.find((entry) => entry.id === acc.setId);
   appendChildren(info, titleRow, wearerTag(ctx, entry.wearerId), el('div', 'idle-muted idle-item__mods', modsText(itemMods(config, item))));
+  if (setDef !== undefined) {
+    info.append(el('div', 'idle-muted idle-item__set', `${setDef.name}：2件 ${modsText(setDef.twoPiece)}・4件 ${modsText(setDef.fourPiece)}`));
+  }
   body.append(info, buildGearActions(ctx, save, item, entry.wearerId));
   row.append(icon, body);
 

@@ -10,12 +10,12 @@ import { compendiumCompleted } from '../../core/compendium';
 import type { IdleUiContext } from '../context';
 import { buildAchievementList } from '../achievements';
 import { attrName, modsText, pct, portraitUrl } from '../format';
-import { attrIcon, resourceIcon, slotIcon } from '../icons';
+import { attrIcon, gearIcon, resourceIcon, slotIcon } from '../icons';
 import { attrBadge, bossArtUrl } from '../scene';
 
-type CompendiumTab = 'book' | 'achievements';
+type CompendiumTab = 'characters' | 'bosses' | 'accessories' | 'weapons' | 'achievements';
 
-let tab: CompendiumTab = 'book';
+let tab: CompendiumTab = 'characters';
 
 function buildCharactersCard(ctx: IdleUiContext, save: IdleSave, completedGroups: readonly string[]): HTMLElement {
   const config = ctx.config;
@@ -114,6 +114,31 @@ function buildAccessoryCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
   return card;
 }
 
+function buildWeaponsCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
+  const config = ctx.config;
+  const ownedTemplateIds = new Set<string>(save.inventory.map((item) => item.templateId));
+  for (const loadout of Object.values(save.loadouts)) {
+    if (loadout.weapon !== null && loadout.weapon !== undefined) ownedTemplateIds.add(loadout.weapon.templateId);
+  }
+  const card = el('div', 'idle-card');
+  card.append(el('h3', 'idle-card__title', t('idle.compendium.weapons')));
+  const row = el('div', 'idle-setpieces');
+  for (const weapon of config.equipment.weapons) {
+    const has = ownedTemplateIds.has(weapon.id);
+    const cell = el('div', `idle-setpiece${has ? ' idle-setpiece--has' : ''}`);
+    const icon = el('span', 'idle-setpiece__icon');
+    icon.append(gearIcon(weapon.id, 'weapon'));
+    cell.append(
+      icon,
+      el('span', 'idle-setpiece__name', `${has ? '✓ ' : ''}${weapon.name}（${modsText([{ stat: 'atkPct', value: weapon.atkPctBase }])}）`),
+    );
+    row.append(cell);
+  }
+  card.append(row);
+
+  return card;
+}
+
 /** 渲染圖鑑畫面。 / Renders the compendium screen. */
 export function renderCompendium(ctx: IdleUiContext): HTMLElement {
   const config = ctx.config;
@@ -124,7 +149,14 @@ export function renderCompendium(ctx: IdleUiContext): HTMLElement {
   screen.append(head);
 
   const tabs = el('div', 'idle-tabs idle-compendium__tabs');
-  for (const entry of [{ id: 'book' as const, label: t('idle.compendium.tabBook') }, { id: 'achievements' as const, label: t('idle.compendium.tabAchievements') }]) {
+  const tabDefs: { id: CompendiumTab; label: string }[] = [
+    { id: 'characters', label: t('idle.compendium.tabCharacters') },
+    { id: 'bosses', label: t('idle.compendium.tabBosses') },
+    { id: 'accessories', label: t('idle.compendium.tabAccessories') },
+    { id: 'weapons', label: t('idle.compendium.tabWeapons') },
+    { id: 'achievements', label: t('idle.compendium.tabAchievements') },
+  ];
+  for (const entry of tabDefs) {
     const button = el('button', `idle-tab${tab === entry.id ? ' idle-tab--active' : ''}`, entry.label);
     button.type = 'button';
     button.addEventListener('click', (): void => {
@@ -158,9 +190,10 @@ export function renderCompendium(ctx: IdleUiContext): HTMLElement {
   screen.append(claimCard);
 
   const completed = compendiumCompleted(compendiumStateOf(save), compendiumCtxOf(config));
-  const grid = el('div', 'idle-compendium__grid');
-  grid.append(buildCharactersCard(ctx, save, completed.characterGroups), buildBossCard(ctx, save), buildAccessoryCard(ctx, save));
-  screen.append(grid);
+  if (tab === 'characters') screen.append(buildCharactersCard(ctx, save, completed.characterGroups));
+  else if (tab === 'bosses') screen.append(buildBossCard(ctx, save));
+  else if (tab === 'accessories') screen.append(buildAccessoryCard(ctx, save));
+  else screen.append(buildWeaponsCard(ctx, save));
 
   return screen;
 }

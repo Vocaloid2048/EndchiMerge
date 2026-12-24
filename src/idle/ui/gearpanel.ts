@@ -22,7 +22,7 @@ import { createRng } from '../core/rng';
 import type { EquipmentItem, SlotId } from '../core/types';
 import type { IdleUiContext } from './context';
 import { charName, itemLevelText, itemMods, itemName, modsText, num, portraitUrl, slotName } from './format';
-import { slotIcon } from './icons';
+import { gearIcon, slotIcon } from './icons';
 
 export interface OwnedEntry {
   readonly item: EquipmentItem;
@@ -66,7 +66,7 @@ export function openSlotGearPicker(ctx: IdleUiContext, charId: string, slot: Slo
     const row = el('button', 'idle-wearerrow');
     row.type = 'button';
     const iconWrap = el('span', 'idle-wearerrow__slot');
-    iconWrap.append(slotIcon(item.slot));
+    iconWrap.append(gearIcon(item.templateId, item.slot));
     const info = el('div', 'idle-wearerrow__info');
     info.append(
       el('div', 'idle-wearerrow__name', `${itemName(config, item)} · ${itemLevelText(item)}`),
@@ -132,17 +132,26 @@ export function openWearerPicker(ctx: IdleUiContext, item: EquipmentItem): void 
  * 裝備操作按鈕列：強化、突破、洗詞條、脫下。
  * Action row for one item: enhance, ascend, reroll and unequip.
  */
-export function buildGearActions(ctx: IdleUiContext, save: IdleSave, item: EquipmentItem, wearerId: string | null): HTMLElement {
+export function buildGearActions(
+  ctx: IdleUiContext,
+  save: IdleSave,
+  item: EquipmentItem,
+  wearerId: string | null,
+  options: { readonly grid?: boolean; readonly closeOnUnequip?: boolean } = {},
+): HTMLElement {
   const config = ctx.config;
   const balance = config.balance;
-  const row = el('div', 'idle-actions idle-actions--tight');
+  const row = el('div', `idle-actions idle-actions--tight${options.grid === true ? ' idle-actions--grid' : ''}`);
 
   if (wearerId !== null) {
     const unequip = el('button', 'idle-btn idle-btn--sm', t('idle.gear.unequip'));
     unequip.type = 'button';
     unequip.addEventListener('click', (): void => {
       const next = unequipItem(ctx.getSave(), wearerId, item.slot);
-      if (next !== null) ctx.commit(next);
+      if (next !== null) {
+        if (options.closeOnUnequip === true) ctx.closeModal();
+        ctx.commit(next);
+      }
     });
     row.append(unequip);
   } else {
@@ -156,7 +165,7 @@ export function buildGearActions(ctx: IdleUiContext, save: IdleSave, item: Equip
 
   const cap = itemLevelCap(item, balance.growth);
   const enhancePrice = enhanceCost(item, balance);
-  const enhance = el('button', 'idle-btn idle-btn--sm', `${t('idle.gear.enhance')}（${num(enhancePrice)}）`);
+  const enhance = el('button', 'idle-btn idle-btn--sm', `${t('idle.gear.enhance')}（${t('idle.res.gold')} ${num(enhancePrice)}）`);
   enhance.type = 'button';
   enhance.disabled = item.level >= cap || save.wallet.gold < enhancePrice;
   enhance.addEventListener('click', (): void => {

@@ -20,6 +20,8 @@ const PERCENT_STATS: ReadonlySet<ModStat> = new Set<ModStat>([
   'breakBonus',
   'offlineBonus',
   'dropBonus',
+  'critRate',
+  'critDamage',
 ]);
 
 /** 大數字縮寫：中文慣用的萬／億，不用科學記號。 / Compact number text in the Chinese myriad scale, never scientific notation. */

@@ -6,7 +6,7 @@
 import { LOCALES, LOCALE_LABELS, isLocale, t } from '../../../i18n';
 import { appendChildren, el } from '../../../ui/dom';
 import { createNotice } from '../../../ui/notice';
-import { prestigeLoop, updateSettings, type IdleSave } from '../../core/player';
+import { prestigeLoop, type IdleSave } from '../../core/player';
 import type { IdleUiContext } from '../context';
 import { uiIcon } from '../icons';
 
@@ -46,39 +46,9 @@ function buildPrestigeCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
   return card;
 }
 
-function buildSettingsCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
+function buildSettingsCard(ctx: IdleUiContext): HTMLElement {
   const card = el('div', 'idle-card');
   card.append(el('h3', 'idle-card__title', t('idle.more.settings')));
-
-  const speedLabel = el('h4', 'idle-subtitle', t('idle.more.speed'));
-  const speeds = el('div', 'idle-tabs');
-  for (const speed of [1, 2, 3] as const) {
-    const button = el('button', `idle-tab${save.settings.speed === speed ? ' idle-tab--active' : ''}`, `${speed}×`);
-    button.type = 'button';
-    button.addEventListener('click', (): void => {
-      ctx.commit(updateSettings(ctx.getSave(), { speed }));
-    });
-    speeds.append(button);
-  }
-  card.append(speedLabel, speeds);
-
-  const autoRow = el('div', 'idle-actions idle-more__autos');
-  const autoPush = el('button', save.settings.autoPush ? 'idle-btn idle-btn--sm idle-btn--on' : 'idle-btn idle-btn--sm');
-  autoPush.type = 'button';
-  autoPush.prepend(uiIcon('play'));
-  autoPush.append(el('span', undefined, `${t('idle.battle.autoPush')} · ${t(save.settings.autoPush ? 'idle.toggle.on' : 'idle.toggle.off')}`));
-  autoPush.addEventListener('click', (): void => {
-    ctx.commit(updateSettings(ctx.getSave(), { autoPush: !ctx.getSave().settings.autoPush }));
-  });
-  const autoBoss = el('button', save.settings.autoBoss ? 'idle-btn idle-btn--sm idle-btn--on' : 'idle-btn idle-btn--sm');
-  autoBoss.type = 'button';
-  autoBoss.prepend(uiIcon('crown'));
-  autoBoss.append(el('span', undefined, `${t('idle.battle.autoBoss')} · ${t(save.settings.autoBoss ? 'idle.toggle.on' : 'idle.toggle.off')}`));
-  autoBoss.addEventListener('click', (): void => {
-    ctx.commit(updateSettings(ctx.getSave(), { autoBoss: !ctx.getSave().settings.autoBoss }));
-  });
-  autoRow.append(autoPush, autoBoss);
-  card.append(autoRow);
 
   const langLabel = el('label', 'idle-field');
   langLabel.append(el('span', 'idle-muted', t('idle.more.language')));
@@ -131,13 +101,18 @@ export function renderMore(ctx: IdleUiContext): HTMLElement {
   screen.append(head);
 
   const grid = el('div', 'idle-more__grid');
-  grid.append(buildSettingsCard(ctx, save));
+  grid.append(buildSettingsCard(ctx));
 
   const side = el('div', 'idle-stack');
   side.append(buildPrestigeCard(ctx, save));
 
   const endless = el('div', 'idle-card');
-  appendChildren(endless, el('h3', 'idle-card__title', t('idle.more.endless')), el('p', 'idle-muted', t('idle.more.endlessLocked')));
+  const mainTotal = ctx.config.stages.chapters * ctx.config.stages.stagesPerChapter;
+  const endlessUnlocked = save.progress.highestCleared >= mainTotal;
+  const endlessText = endlessUnlocked
+    ? t('idle.more.endlessUnlocked', { floor: Math.max(ctx.config.stages.endless.startFloor, save.progress.endlessFloor) })
+    : t('idle.more.endlessLocked');
+  appendChildren(endless, el('h3', 'idle-card__title', t('idle.more.endless')), el('p', 'idle-muted', endlessText));
   side.append(endless, buildAccountCard(ctx));
 
   const noticeCard = el('div', 'idle-card');
