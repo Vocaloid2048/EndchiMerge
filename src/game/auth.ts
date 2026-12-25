@@ -5,11 +5,13 @@
 
 import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
+  deleteUser as fbDeleteUser,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
+  updateProfile,
   type Auth,
   type User,
 } from 'firebase/auth';
@@ -215,6 +217,76 @@ export async function signOutUser(): Promise<void> {
     user: null,
     error: null,
   });
+}
+
+/** 更改帳戶暱稱（套用至 Firebase 個人檔案、本機與後端該帳戶所有記錄）。 / Updates account nickname across profile & backend. */
+export async function updateUserNickname(rawName: string): Promise<{ ok: boolean; error?: string }> {
+  const user = state.user;
+  if (user === null) return { ok: false, error: '尚未登入 Google 帳號。' };
+  const name = rawName.trim().slice(0, 32);
+  if (name === '') return { ok: false, error: '暱稱不可為空白。' };
+
+  try {
+    if (sdkAuth?.currentUser !== null && sdkAuth?.currentUser !== undefined) {
+      await updateProfile(sdkAuth.currentUser, { displayName: name });
+    }
+  } catch {
+    // Keep updating local/backend even if provider profile update is unavailable.
+  }
+
+  emit({ status: 'signed_in', user: { ...user, displayName: name }, error: null });
+
+  try {
+    const token = await getAuthIdToken();
+    await fetch(`${apiBase()}/api/account`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Player-Id': user.uid,
+        ...(token !== null ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ uid: user.uid, displayName: name }),
+    });
+  } catch {
+    // Backend endpoint optional until deployed.
+  }
+
+  return { ok: true };
+}
+
+/** 刪除帳戶（清除後端資料、本機快取並刪除／登出 Firebase 帳號）。 / Deletes the account & local cached data. */
+export async function deleteUserAccount(): Promise<{ ok: boolean; error?: string }> {
+  const user = state.user;
+  if (user === null) return { ok: false, error: '尚未登入 Google 帳號。' };
+
+  try {
+    const token = await getAuthIdToken();
+    await fetch(`${apiBase()}/api/account?uid=${encodeURIComponent(user.uid)}`, {
+      method: 'DELETE',
+      headers: {
+        'X-Player-Id': user.uid,
+        ...(token !== null ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+  } catch {
+    // Ignore offline/missing backend route.
+  }
+
+  try {
+    if (sdkAuth?.currentUser !== null && sdkAuth?.currentUser !== undefined) {
+      await fbDeleteUser(sdkAuth.currentUser);
+    }
+  } catch {
+    if (sdkAuth !== null) await signOut(sdkAuth);
+  }
+
+  emit({
+    status: firebaseConfig === null ? 'unconfigured' : 'signed_out',
+    user: null,
+    error: null,
+  });
+
+  return { ok: true };
 }
 
 function apiBase(): string {

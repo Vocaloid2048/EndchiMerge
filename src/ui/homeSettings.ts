@@ -1,16 +1,26 @@
 /**
- * 首頁設定彈窗：Google 帳號登入／登出（跨遊戲保存進度與排行榜）、語言切換與音樂靜音。
- * Home settings modal: Google Sign-In/Out (shared across games), language and music mute.
+ * 首頁設定彈窗：對齊「方團團大作戰」兩欄式設計（左欄分類、右欄「副標題 → 控件 → 說明」），
+ * 僅包含三個遊戲共同的設定項目：語言、Google 帳號與背景音樂。
+ * Home settings modal matching merge's two-column layout, containing shared settings only:
+ * language, Google account and background music.
  */
 
-import { getAuthState, signInWithGoogle, signOutUser, subscribeAuth } from '../game/auth';
+import {
+  deleteUserAccount,
+  getAuthState,
+  signInWithGoogle,
+  signOutUser,
+  subscribeAuth,
+  updateUserNickname,
+} from '../game/auth';
 import type { PreferencesStore } from '../game/preferences';
 import { isLocale, LOCALE_LABELS, LOCALES } from '../i18n';
-import { el } from './dom';
+import { appendChildren, el } from './dom';
 
 export interface HomeSettingsOptions {
   host: HTMLElement;
   preferences: PreferencesStore;
+  onMusicChanged?: () => void;
 }
 
 export interface HomeSettingsView {
@@ -18,8 +28,18 @@ export interface HomeSettingsView {
   close(): void;
 }
 
+function buildRow(category: string, subtitle: string, control: HTMLElement, note: string): HTMLElement {
+  const row = el('div', 'home-settings__row');
+  const cat = el('div', 'home-settings__cat', category);
+  const body = el('div', 'home-settings__body');
+  appendChildren(body, el('div', 'home-settings__subtitle', subtitle), control, el('p', 'home-settings__note', note));
+  appendChildren(row, cat, body);
+
+  return row;
+}
+
 export function createHomeSettings(options: HomeSettingsOptions): HomeSettingsView {
-  const { host, preferences } = options;
+  const { host, preferences, onMusicChanged } = options;
   let overlay: HTMLElement | null = null;
   let unsubscribe: (() => void) | null = null;
 
@@ -41,17 +61,36 @@ export function createHomeSettings(options: HomeSettingsOptions): HomeSettingsVi
     head.append(closeBtn);
     card.append(head);
 
-    // 1. Google Account & Cloud Sync
-    const authBox = el('section', 'home-settings__section');
-    authBox.append(el('h3', 'home-settings__subtitle', 'Google 帳號與雲端存檔'));
+    const list = el('div', 'home-settings__list');
+
+    // 1. 語言（沿用方團團大作戰的 radio pill 樣式）
+    const langGroup = el('div', 'home-settings__pills');
+    for (const locale of LOCALES) {
+      const active = locale === preferences.locale;
+      const pill = el('button', `home-settings__pill${active ? ' home-settings__pill--active' : ''}`);
+      pill.type = 'button';
+      pill.setAttribute('aria-pressed', String(active));
+      pill.append(el('span', 'home-settings__dot'), el('span', undefined, LOCALE_LABELS[locale]));
+      pill.addEventListener('click', (): void => {
+        if (isLocale(locale) && locale !== preferences.locale) {
+          preferences.setLocale(locale);
+          window.location.reload();
+        }
+      });
+      langGroup.append(pill);
+    }
+    list.append(buildRow('語言', '介面顯示語言', langGroup, '預設依照你的裝置或瀏覽器語言自動選擇。'));
+
+    // 2. Google 帳號（跨三遊戲共用 UID）
     const auth = getAuthState();
+    const authControl = el('div', 'home-settings__auth');
     if (auth.status === 'signed_in' && auth.user !== null) {
-      const userRow = el('div', 'home-settings__user');
+      const userBar = el('div', 'home-settings__user');
       if (auth.user.photoURL !== null) {
         const avatar = el('img', 'home-settings__avatar');
         avatar.src = auth.user.photoURL;
         avatar.alt = auth.user.displayName;
-        userRow.append(avatar);
+        userBar.append(avatar);
       }
       const meta = el('div', 'home-settings__usermeta');
       meta.append(el('div', 'home-settings__username', auth.user.displayName));
@@ -61,9 +100,42 @@ export function createHomeSettings(options: HomeSettingsOptions): HomeSettingsVi
       signOutBtn.addEventListener('click', (): void => {
         void signOutUser();
       });
-      userRow.append(meta, signOutBtn);
-      authBox.append(userRow);
-      authBox.append(el('p', 'home-settings__note', '已連結 Google 帳號：以 Google UID 取代匿名裝置 ID，並透過既有後端資料庫保存三個遊戲的進度與排行榜。'));
+      userBar.append(meta, signOutBtn);
+      authControl.append(userBar);
+
+      // 更改暱稱（套用至該帳戶所有記錄）
+      const nickRow = el('div', 'home-settings__nickrow');
+      const nickInput = el('input', 'home-settings__input');
+      nickInput.type = 'text';
+      nickInput.maxLength = 32;
+      nickInput.value = auth.user.displayName;
+      nickInput.placeholder = '輸入新暱稱';
+      const saveNickBtn = el('button', 'home-settings__btn home-settings__btn--primary', '更改暱稱');
+      saveNickBtn.type = 'button';
+      const nickMsg = el('p', 'home-settings__note');
+      nickMsg.hidden = true;
+      saveNickBtn.addEventListener('click', (): void => {
+        saveNickBtn.disabled = true;
+        void updateUserNickname(nickInput.value).then((res): void => {
+          saveNickBtn.disabled = false;
+          nickMsg.hidden = false;
+          nickMsg.textContent = res.ok ? '已更新暱稱（將套用至該帳戶所有記錄）。' : (res.error ?? '更新失敗');
+        });
+      });
+      nickRow.append(nickInput, saveNickBtn);
+      authControl.append(nickRow, nickMsg);
+
+      // 刪除帳戶
+      const dangerRow = el('div', 'home-settings__dangerrow');
+      const delBtn = el('button', 'home-settings__btn home-settings__btn--danger', '刪除帳戶');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', (): void => {
+        if (!window.confirm('確定要刪除帳戶並清除該帳戶所有資料嗎？此動作無法復原。')) return;
+        delBtn.disabled = true;
+        void deleteUserAccount();
+      });
+      dangerRow.append(delBtn);
+      authControl.append(dangerRow);
     } else {
       const signInBtn = el('button', 'home-settings__btn home-settings__btn--primary');
       signInBtn.type = 'button';
@@ -72,54 +144,49 @@ export function createHomeSettings(options: HomeSettingsOptions): HomeSettingsVi
       signInBtn.addEventListener('click', (): void => {
         void signInWithGoogle();
       });
-      authBox.append(signInBtn);
-      const hint =
-        auth.status === 'unconfigured'
-          ? '尚未設定 Firebase 環境變數（請在 .env 填入 VITE_FIREBASE_*）。'
-          : '登入後可跨裝置保存進度，並以 Google 帳號 UID 綁定排行榜成績（取代單一裝置與匿名名稱）。';
-      authBox.append(el('p', 'home-settings__note', hint));
+      authControl.append(signInBtn);
     }
     if (auth.error !== null) {
-      authBox.append(el('p', 'home-settings__error', auth.error));
+      authControl.append(el('p', 'home-settings__error', auth.error));
     }
-    card.append(authBox);
+    const authNote =
+      auth.status === 'unconfigured'
+        ? '尚未設定 Firebase 環境變數（請在 .env 填入 VITE_FIREBASE_*）。'
+        : '登入後以 Google UID 取代匿名裝置 ID，三個遊戲共用同一帳號同步進度與排行榜。';
+    list.append(buildRow('帳號', 'Google 登入與雲端同步', authControl, authNote));
 
-    // 2. Language
-    const langBox = el('section', 'home-settings__section');
-    langBox.append(el('h3', 'home-settings__subtitle', '語言'));
-    const select = el('select', 'home-settings__select');
-    for (const locale of LOCALES) {
-      const opt = el('option', undefined, LOCALE_LABELS[locale]);
-      opt.value = locale;
-      opt.selected = locale === preferences.locale;
-      select.append(opt);
-    }
-    select.addEventListener('change', (): void => {
-      if (isLocale(select.value)) {
-        preferences.setLocale(select.value);
-        window.location.reload();
+    // 3. 背景音樂
+    const musicGroup = el('div', 'home-settings__pills');
+    const playingPill = el('button', `home-settings__pill${!preferences.musicMuted ? ' home-settings__pill--active' : ''}`);
+    playingPill.type = 'button';
+    playingPill.append(el('span', 'home-settings__dot'), el('span', undefined, '播放中'));
+    playingPill.addEventListener('click', (): void => {
+      if (preferences.musicMuted) {
+        preferences.setMusicMuted(false);
+        onMusicChanged?.();
+        renderContent(card);
       }
     });
-    langBox.append(select);
-    card.append(langBox);
-
-    // 3. Music mute
-    const audioBox = el('section', 'home-settings__section home-settings__row');
-    audioBox.append(el('span', 'home-settings__label', '背景音樂'));
-    const muteBtn = el('button', 'home-settings__btn', preferences.musicMuted ? '已靜音（點擊開啟）' : '播放中（點擊靜音）');
-    muteBtn.type = 'button';
-    muteBtn.addEventListener('click', (): void => {
-      preferences.setMusicMuted(!preferences.musicMuted);
-      renderContent(card);
+    const mutedPill = el('button', `home-settings__pill${preferences.musicMuted ? ' home-settings__pill--active' : ''}`);
+    mutedPill.type = 'button';
+    mutedPill.append(el('span', 'home-settings__dot'), el('span', undefined, '已靜音'));
+    mutedPill.addEventListener('click', (): void => {
+      if (!preferences.musicMuted) {
+        preferences.setMusicMuted(true);
+        onMusicChanged?.();
+        renderContent(card);
+      }
     });
-    audioBox.append(muteBtn);
-    card.append(audioBox);
+    musicGroup.append(playingPill, mutedPill);
+    list.append(buildRow('音樂', '背景音樂開關', musicGroup, '設定會套用於首頁與各遊戲。'));
+
+    card.append(list);
   }
 
   function open(): void {
     if (overlay !== null) return;
     overlay = el('div', 'home-settings__overlay');
-    const card = el('div', 'panel home-settings__card');
+    const card = el('div', 'home-settings__card');
     renderContent(card);
     overlay.append(card);
     overlay.addEventListener('click', (event): void => {

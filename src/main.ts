@@ -147,7 +147,12 @@ async function bootMenu(options: { host: HTMLElement; preferences: PreferencesSt
 
   document.title = `${branding.gameName} ${branding.gameNameZh}`;
 
-  const homeSettings = createHomeSettings({ host: options.host, preferences: options.preferences });
+  let syncMusicBtn: (() => void) | null = null;
+  const homeSettings = createHomeSettings({
+    host: options.host,
+    preferences: options.preferences,
+    onMusicChanged: (): void => syncMusicBtn?.(),
+  });
   const menu = createMenu({
     host: options.host,
     games: GAME_CATALOG,
@@ -156,6 +161,18 @@ async function bootMenu(options: { host: HTMLElement; preferences: PreferencesSt
     },
     onOpenSettings: (): void => homeSettings.open(),
   });
+
+  const music = createMusicToggle({
+    button: menu.musicButton,
+    src: `${import.meta.env.BASE_URL}assets/music/take-a-walk.mp3`,
+    muted: options.preferences.musicMuted,
+    onMutedChange: (muted): void => options.preferences.setMusicMuted(muted),
+  });
+  syncMusicBtn = (): void => {
+    if (music.muted !== options.preferences.musicMuted) {
+      menu.musicButton.click();
+    }
+  };
 
   /* 非官方聲明在選單與遊戲都要在（法定緩衝），兩邊共用同一個建立器。
      The unofficial notice belongs on the menu as much as in the game (a legal buffer); both use
