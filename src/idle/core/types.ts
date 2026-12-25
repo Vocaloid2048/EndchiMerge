@@ -250,6 +250,10 @@ export interface SetsConfig {
   readonly sets: readonly SetDef[];
 }
 
+export interface SubstatEntry extends StatMod {
+  readonly locked?: boolean;
+}
+
 export interface EquipmentItem {
   readonly uid: string;
   readonly templateId: string;
@@ -257,6 +261,7 @@ export interface EquipmentItem {
   readonly level: number;
   readonly ascension: number;
   readonly affix: StatMod | null;
+  readonly substats?: readonly SubstatEntry[];
   readonly locked?: boolean;
 }
 

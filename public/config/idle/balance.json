@@ -88,41 +88,41 @@
       12000000000
     ],
     "characterLevel": {
-      "goldBase": 20,
-      "expBase": 12,
+      "goldBase": 5,
+      "expBase": 3,
       "perLevelRamp": 0.1
     },
     "breakthrough": {
-      "goldBase": 150,
-      "essenceBase": 15
+      "goldBase": 40,
+      "essenceBase": 4
     },
     "weaponEnhance": {
-      "goldBase": 18,
+      "goldBase": 5,
       "perLevelRamp": 0.1
     },
     "weaponAscend": {
-      "goldBase": 120,
-      "essenceBase": 12
+      "goldBase": 30,
+      "essenceBase": 3
     },
     "accessoryEnhance": {
-      "goldBase": 12,
+      "goldBase": 3,
       "perLevelRamp": 0.1
     },
     "accessoryAscend": {
-      "goldBase": 80,
-      "essenceBase": 8
+      "goldBase": 20,
+      "essenceBase": 2
     },
     "rewards": {
-      "mobGoldBase": 4,
-      "mobExpBase": 3,
+      "mobGoldBase": 1,
+      "mobExpBase": 0.75,
       "essenceChance": 0.05,
       "essenceBase": 1,
-      "bossGoldBase": 60,
-      "bossExpBase": 40,
-      "bossEssenceBase": 8,
-      "stageClearGoldBase": 30,
-      "stageClearExpBase": 20,
-      "stageClearEssenceBase": 2,
+      "bossGoldBase": 15,
+      "bossExpBase": 10,
+      "bossEssenceBase": 2,
+      "stageClearGoldBase": 8,
+      "stageClearExpBase": 5,
+      "stageClearEssenceBase": 0.5,
       "techPointStageBase": 1,
       "techPointBossBase": 2,
       "universalFragmentChance": 0.02,

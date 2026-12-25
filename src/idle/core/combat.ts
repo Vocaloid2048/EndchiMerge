@@ -534,6 +534,7 @@ function enemyAttack(ctx: BattleContext, enemy: EnemyRuntime, target: AllyRuntim
   if (target.hp <= 0) {
     target.hp = 0;
     target.alive = false;
+    target.tauntRounds = 0;
     pushEvent(ctx, { type: 'death', target: target.input.name });
 
     return;
@@ -564,7 +565,7 @@ function runBossAction(
         if (effect.target === 'allEnemies') {
           for (const ally of aliveAllies(allies)) enemyAttack(ctx, enemy, ally, effect.multiplier);
         } else {
-          const target = pickAllyTarget(allies);
+          const target = pickAllyTarget(allies, enemy.input.aiPattern ?? 'aggro', ctx.rng);
           if (target !== undefined) enemyAttack(ctx, enemy, target, effect.multiplier);
         }
       }
@@ -574,7 +575,7 @@ function runBossAction(
   }
 
   if (enemy.pattern.length === 0) {
-    const target = pickAllyTarget(allies);
+    const target = pickAllyTarget(allies, enemy.input.aiPattern ?? 'aggro', ctx.rng);
     if (target !== undefined) enemyAttack(ctx, enemy, target, 1);
 
     return;
@@ -588,7 +589,7 @@ function runBossAction(
       if (action.target === 'all') {
         for (const ally of aliveAllies(allies)) enemyAttack(ctx, enemy, ally, action.multiplier);
       } else {
-        const target = pickAllyTarget(allies);
+        const target = pickAllyTarget(allies, enemy.input.aiPattern ?? 'aggro', ctx.rng);
         if (target !== undefined) enemyAttack(ctx, enemy, target, action.multiplier);
       }
       break;

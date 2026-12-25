@@ -11,9 +11,12 @@ import {
   craftCost,
   dismantleMaterials,
   emptyLoadout,
+  ensureFourSubstats,
   equipmentMods,
   findTemplate,
+  itemMainStatKeys,
   makeItem,
+  rerollSubstatsCost,
   rollAffix,
   type EquipmentCatalog,
 } from './equipment';
@@ -1136,6 +1139,59 @@ export function rerollEquipmentAffix(
   const wallet: PlayerWallet = { ...save.wallet, universalFragments: save.wallet.universalFragments - cost };
 
   return { save: replaceItem({ ...save, wallet }, location, { ...item, affix: kept }), previous, rolled, kept, replaced };
+}
+
+/** 切換單一裝備副詞條的鎖定狀態（0–3）。 / Toggles lock on one substat slot (0–3). */
+export function toggleSubstatLock(
+  save: IdleSave,
+  uid: string,
+  index: number,
+  config: IdleConfig,
+): IdleSave | null {
+  if (index < 0 || index >= 4) return null;
+  const location = locateItem(save, uid);
+  if (location === null) return null;
+  const item = itemAt(save, location);
+  const catalog = equipmentCatalogOf(config);
+  const current = ensureFourSubstats(item, catalog, createRng(save.seed));
+  const next = current.map((entry, i) => (i === index ? { ...entry, locked: !(entry.locked === true) } : entry));
+
+  return replaceItem(save, location, { ...item, substats: next, affix: next[0] ?? null });
+}
+
+/** 依鎖定數量重鑄未鎖定的副詞條（0→5、1→10、2→20、3→40 通用碎片；不重複主副詞條）。 / Rerolls unlocked substats with escalating cost. */
+export function rerollUnlockedSubstats(
+  save: IdleSave,
+  uid: string,
+  config: IdleConfig,
+  rng: Rng,
+): { save: IdleSave; cost: number } | null {
+  const location = locateItem(save, uid);
+  if (location === null) return null;
+  const item = itemAt(save, location);
+  const catalog = equipmentCatalogOf(config);
+  const current = ensureFourSubstats(item, catalog, rng);
+  const lockedCount = current.filter((s) => s.locked === true).length;
+  const cost = rerollSubstatsCost(lockedCount);
+  if (cost === null || save.wallet.universalFragments < cost) return null;
+
+  const used = itemMainStatKeys(catalog, item);
+  for (const s of current) {
+    if (s.locked === true) used.add(s.stat);
+  }
+  const next = current.map((s) => {
+    if (s.locked === true) return s;
+    const rolled = rollAffix(config.equipment.affixes, rng, used);
+    used.add(rolled.stat);
+
+    return { ...rolled, locked: false };
+  });
+  const wallet: PlayerWallet = { ...save.wallet, universalFragments: save.wallet.universalFragments - cost };
+
+  return {
+    save: replaceItem({ ...save, wallet }, location, { ...item, substats: next, affix: next[0] ?? null }),
+    cost,
+  };
 }
 
 /** 切換裝備鎖定狀態（鎖定後不可分解）。 / Toggles lock state on an item (locked items cannot be dismantled). */

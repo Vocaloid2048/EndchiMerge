@@ -55,12 +55,9 @@ function itemMult(level: number, ascension: number, growth: GrowthConfig['weapon
   return Math.pow(growth.enhanceGrowth, Math.max(0, level)) * Math.pow(growth.ascensionMult, Math.max(0, ascension));
 }
 
-/** 裝備目前的等級上限（隨突破提升）。 / Current level cap for an item (raised by ascension). */
-export function itemLevelCap(item: EquipmentItem, growth: GrowthConfig): number {
-  const table = item.slot === 'weapon' ? growth.weapon : growth.accessory;
-  const tier = Math.min(Math.max(0, item.ascension), table.maxAscension);
-
-  return (tier + 1) * table.levelsPerAscension;
+/** 裝備目前的等級上限（已取消突破，統一上限 Lv.20）。 / Unified gear level cap (no ascension). */
+export function itemLevelCap(_item: EquipmentItem, _growth: GrowthConfig): number {
+  return 20;
 }
 
 /** 武器提供給佩戴者的攻擊百分比加成。 / Attack-percent bonus a weapon gives its wearer. */
@@ -118,7 +115,11 @@ export function equipmentMods(loadout: Loadout, catalog: EquipmentCatalog): Stat
   if (loadout.weapon !== null) {
     const weapon = findWeapon(catalog, loadout.weapon.templateId);
     if (weapon !== undefined) mods.push({ stat: 'atkPct', value: weaponAtkPct(weapon, loadout.weapon, catalog.growth) });
-    if (loadout.weapon.affix !== null) mods.push(loadout.weapon.affix);
+    if (loadout.weapon.substats !== undefined && loadout.weapon.substats.length > 0) {
+      for (const s of loadout.weapon.substats) mods.push({ stat: s.stat, value: s.value });
+    } else if (loadout.weapon.affix !== null) {
+      mods.push(loadout.weapon.affix);
+    }
   }
 
   for (const slot of ['head', 'body', 'legs', 'boots'] as const) {
@@ -126,7 +127,11 @@ export function equipmentMods(loadout: Loadout, catalog: EquipmentCatalog): Stat
     if (item === null) continue;
     const template = findAccessory(catalog, item.templateId);
     if (template !== undefined) mods.push(...accessoryMainMods(template, item, catalog.growth));
-    if (item.affix !== null) mods.push(item.affix);
+    if (item.substats !== undefined && item.substats.length > 0) {
+      for (const s of item.substats) mods.push({ stat: s.stat, value: s.value });
+    } else if (item.affix !== null) {
+      mods.push(item.affix);
+    }
   }
 
   mods.push(...setBonuses(loadout, catalog).mods);
@@ -138,6 +143,53 @@ export function equipmentMods(loadout: Loadout, catalog: EquipmentCatalog): Stat
  * 抽一次隨機詞條：依權重挑屬性，數值在 [min, max) 內均勻取並取三位小數。
  * Rolls a random affix: weighted stat pick, uniform value within [min, max), rounded to three decimals.
  */
+/** 依鎖定副詞條數量計算重鑄通用碎片消耗（0→5、1→10、2→20、3→40）。 / Reroll cost by locked substat count. */
+export function rerollSubstatsCost(lockedCount: number): number | null {
+  const table = [5, 10, 20, 40];
+  if (lockedCount < 0 || lockedCount >= 4) return null;
+
+  return table[lockedCount] ?? null;
+}
+
+/** 取得裝備主屬性鍵集合（用於防止副詞條重複）。 / Returns main stat keys of an item to prevent duplicates. */
+export function itemMainStatKeys(catalog: EquipmentCatalog, item: EquipmentItem): Set<ModStat> {
+  const keys = new Set<ModStat>();
+  if (item.slot === 'weapon') {
+    keys.add('atkPct');
+  } else {
+    const acc = findAccessory(catalog, item.templateId);
+    if (acc !== undefined) {
+      keys.add(FLAT_TO_MOD[acc.main.flat.stat]);
+      keys.add(acc.main.pct.stat);
+    }
+  }
+
+  return keys;
+}
+
+/** 確保裝備擁有 4 條不重複的副詞條（相容舊存檔的單一 affix）。 / Ensures 4 unique substats on any item. */
+export function ensureFourSubstats(
+  item: EquipmentItem,
+  catalog: EquipmentCatalog,
+  rng: Rng,
+): readonly import('./types').SubstatEntry[] {
+  const existing =
+    item.substats !== undefined && item.substats.length > 0
+      ? [...item.substats].slice(0, 4)
+      : item.affix !== null
+        ? [{ ...item.affix, locked: false }]
+        : [];
+  const used = itemMainStatKeys(catalog, item);
+  for (const s of existing) used.add(s.stat);
+  while (existing.length < 4) {
+    const rolled = rollAffix(catalog.equipment.affixes, rng, used);
+    used.add(rolled.stat);
+    existing.push({ ...rolled, locked: false });
+  }
+
+  return existing;
+}
+
 export function rollAffix(
   affixes: EquipmentConfig['affixes'],
   rng: Rng,
