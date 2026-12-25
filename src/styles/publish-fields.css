@@ -70,8 +70,47 @@
 
 .publish-fields__error {
   margin: 0;
-  color: var(--color-danger);
-  font-size: 21px;
+  color: #ff8a6b;
+}
+
+.publish-fields__account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: rgba(12, 16, 28, 0.52);
+}
+
+.publish-fields__account-text {
+  font-size: 20px;
+  color: var(--color-fg);
+}
+
+.publish-fields__account-btn {
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-fg);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.publish-fields__account-btn--primary {
+  border-color: rgba(249, 255, 81, 0.85);
+  background: rgba(249, 255, 81, 0.2);
+  color: #f9ff51;
+}
+
+.publish-fields__account-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .publish-fields__error[hidden] {
