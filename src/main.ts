@@ -5,6 +5,7 @@ import { loadBranding, loadConfig } from './core/configLoader';
 import { resolveLocalizedName } from './core/localizedName';
 import { gameHref, parseRoute } from './core/route';
 import type { AllConfig } from './core/types';
+import { getAuthState, initAuthListener } from './game/auth';
 import { GAME_CATALOG } from './game/gameCatalog';
 import { FrameLoop } from './game/loop';
 import type { LeaderboardSource } from './game/leaderboard';
@@ -27,6 +28,7 @@ import { Hud } from './ui/hud';
 import { createLayout, type Layout } from './ui/layout';
 import { createLeaderboard, type LeaderboardView } from './ui/leaderboard';
 import { createMeltingList, type MeltingList } from './ui/meltingList';
+import { createHomeSettings } from './ui/homeSettings';
 import { createMenu } from './ui/menu';
 import { createMobileGate, type MobileGate } from './ui/mobileGate';
 import { createMusicToggle, type MusicToggle } from './ui/music';
@@ -99,6 +101,7 @@ async function bootstrap(): Promise<void> {
   const preferences = createPreferencesStore({ store: localStore });
   i18n.setLocale(preferences.locale);
   i18n.setDocumentLang();
+  initAuthListener();
 
   const route = parseRoute(window.location.search);
 
@@ -117,7 +120,7 @@ async function bootstrap(): Promise<void> {
    * 只有方團團大作戰（`merge`）要求橫向遊玩，選單與掛機皆支援直向／響應式。
    */
   if (route.kind === 'menu') {
-    await bootMenu({ host });
+    await bootMenu({ host, preferences });
 
     return;
   }
@@ -139,19 +142,19 @@ async function bootstrap(): Promise<void> {
  *
  * @param options 宿主節點 / The host element.
  */
-async function bootMenu(options: { host: HTMLElement }): Promise<void> {
+async function bootMenu(options: { host: HTMLElement; preferences: PreferencesStore }): Promise<void> {
   const branding = await loadBranding();
 
   document.title = `${branding.gameName} ${branding.gameNameZh}`;
 
+  const homeSettings = createHomeSettings({ host: options.host, preferences: options.preferences });
   const menu = createMenu({
     host: options.host,
     games: GAME_CATALOG,
     onSelect: (id): void => {
-      /* 重新載入等同「開新的一局」：憑證在進入遊戲那一刻才鑄，宣稱時長才對得上。
-         A reload is a new run: the token is minted on entry, so the claimed duration lines up. */
       window.location.assign(gameHref(id));
     },
+    onOpenSettings: (): void => homeSettings.open(),
   });
 
   /* 非官方聲明在選單與遊戲都要在（法定緩衝），兩邊共用同一個建立器。
@@ -382,11 +385,9 @@ async function bootGame(options: {
     store: localStore,
     baseUrl: import.meta.env.VITE_API_BASE_URL ?? '',
     version: __APP_VERSION__,
-    /* 回報的模式就是這一頁開局的那一個；本機紀錄也按模式分開，兩邊才對得上。 */
-    /* The reported mode is the one this page started with; the local record is per mode too, so
-       the two agree. */
     mode,
     keys: { profile: modeStores.profile },
+    playerId: getAuthState().user?.uid,
   });
 
   /*
