@@ -14,6 +14,7 @@ import { buildAttrIcons } from './attricons';
 import { attrName, charName, duration as fmtDuration, fullNum, num, portraitUrl } from './format';
 import { attrIcon, resourceIcon, tabIcon, uiIcon } from './icons';
 import { chapterBgUrl } from './scene';
+import { createMusicToggle } from '../../ui/music';
 import { closeModal, createToast, hideToast, showModal, showToast } from './modal';
 import { createBattleController, type BattleController } from './screens/battle';
 import { renderCompendium } from './screens/compendium';
@@ -32,19 +33,6 @@ export interface IdleAppOptions {
   readonly store: IdleSaveStore;
   readonly notice: { readonly zh: string; readonly en: string };
   readonly preferences: PreferencesStore;
-}
-
-function rewardText(summary: OfflineSummary): string {
-  const reward = summary.reward;
-  const parts: string[] = [];
-  if (reward.gold > 0) parts.push(`${t('idle.res.gold')} +${num(reward.gold)}`);
-  if (reward.exp > 0) parts.push(`${t('idle.res.exp')} +${num(reward.exp)}`);
-  if (reward.essence > 0) parts.push(`${t('idle.res.essence')} +${num(reward.essence)}`);
-  if (reward.techPoints > 0) parts.push(`${t('idle.res.techPoints')} +${num(reward.techPoints)}`);
-  if (reward.universalFragments > 0) parts.push(`${t('idle.res.fragments')} +${num(reward.universalFragments)}`);
-  if (reward.tickets > 0) parts.push(`${t('idle.res.tickets')} +${num(reward.tickets)}`);
-
-  return parts.join('、');
 }
 
 /**
@@ -77,6 +65,15 @@ export function createIdleApp(options: IdleAppOptions): void {
 
   const app = el('div', 'idle-app');
   const top = el('header', 'idle-top');
+  const musicButton = el('button', 'idle-top__music', '♪');
+  musicButton.type = 'button';
+  musicButton.setAttribute('aria-label', '背景音樂');
+  createMusicToggle({
+    button: musicButton,
+    src: `${import.meta.env.BASE_URL}assets/music/take-a-walk.mp3`,
+    muted: preferences.musicMuted,
+    onMutedChange: (muted): void => preferences.setMusicMuted(muted),
+  });
   const body = el('div', 'idle-body');
   const nav = el('nav', 'idle-nav');
   const main = el('main', 'idle-main');
@@ -189,7 +186,7 @@ export function createIdleApp(options: IdleAppOptions): void {
     addRes(res, 'universal', 'idle.res.universal', fullNum(save.ledger.universalConstellations));
     addRes(res, 'techPoints', 'idle.res.techPoints', fullNum(save.wallet.techPoints));
 
-    appendChildren(top, back, brand, res);
+    appendChildren(top, back, brand, musicButton, res);
   }
 
   function renderNav(): void {
@@ -391,23 +388,65 @@ export function createIdleApp(options: IdleAppOptions): void {
     renderMain();
   }
 
-  function offlineLines(summary: OfflineSummary): string[] {
-    const lines = [t('idle.offline.time', { time: fmtDuration(summary.elapsedSeconds), cap: summary.capHours })];
-    if (summary.stagesPushed > 0) lines.push(t('idle.offline.pushed', { stage: summary.highestCleared }));
-    if (summary.bossesCleared > 0) lines.push(t('idle.offline.bosses', { count: summary.bossesCleared }));
-    if (summary.giftedCharIds.length > 0) lines.push(t('idle.offline.gifts', { names: summary.giftedCharIds.map((id) => charName(config, id)).join('、') }));
-    lines.push(t('idle.offline.farm', { stage: summary.farmStage }));
-    const reward = rewardText(summary);
-    if (reward !== '') lines.push(`${t('idle.offline.reward')}：${reward}`);
+  function buildOfflineBody(summary: OfflineSummary): HTMLElement {
+    const wrap = el('div', 'idle-offline');
 
-    return lines;
+    const meta = el('div', 'idle-offline__meta');
+    const addMeta = (icon: HTMLElement, label: string, value: string): void => {
+      const card = el('div', 'idle-offline__metacard');
+      card.append(icon, el('span', 'idle-muted idle-offline__label', label), el('strong', 'idle-offline__val', value));
+      meta.append(card);
+    };
+    addMeta(uiIcon('clock'), '離線時長', `${fmtDuration(summary.elapsedSeconds)} / ${String(summary.capHours)}h`);
+    if (summary.stagesPushed > 0) addMeta(uiIcon('flag'), '推進至', `第 ${String(summary.highestCleared)} 關`);
+    if (summary.bossesCleared > 0) addMeta(uiIcon('crown'), '擊敗首領', `×${String(summary.bossesCleared)}`);
+    addMeta(uiIcon('trophy'), '掛機刷怪', `第 ${String(summary.farmStage)} 關`);
+    wrap.append(meta);
+
+    if (summary.giftedCharIds.length > 0) {
+      const giftRow = el('div', 'idle-offline__gifts');
+      giftRow.append(el('span', 'idle-muted idle-offline__label', '贈送角色：'));
+      for (const id of summary.giftedCharIds) {
+        const chip = el('span', 'idle-offline__giftchip');
+        const img = el('img', 'idle-portrait idle-portrait--tiny');
+        img.src = portraitUrl(config.characters.characters.find((c) => c.id === id)?.portrait ?? '');
+        img.alt = charName(config, id);
+        chip.append(img, document.createTextNode(charName(config, id)));
+        giftRow.append(chip);
+      }
+      wrap.append(giftRow);
+    }
+
+    const reward = summary.reward;
+    const rewards = el('div', 'idle-offline__rewards');
+    const addReward = (kind: string, labelKey: MessageKey, amount: number): void => {
+      if (amount <= 0) return;
+      const card = el('div', 'idle-offline__rcard');
+      card.append(
+        resourceIcon(kind),
+        el('div', 'idle-offline__rtext', `${t(labelKey)}`),
+        el('strong', 'idle-offline__rval', `+${num(amount)}`),
+      );
+      rewards.append(card);
+    };
+    addReward('gold', 'idle.res.gold', reward.gold);
+    addReward('exp', 'idle.res.exp', reward.exp);
+    addReward('essence', 'idle.res.essence', reward.essence);
+    addReward('techPoints', 'idle.res.techPoints', reward.techPoints);
+    addReward('fragments', 'idle.res.fragments', reward.universalFragments);
+    addReward('tickets', 'idle.res.tickets', reward.tickets);
+    if (rewards.childElementCount > 0) {
+      wrap.append(el('div', 'idle-offline__section', t('idle.offline.reward')), rewards);
+    }
+
+    return wrap;
   }
 
   renderAll();
   if (settled.summary !== null) {
     ctx.openModal({
       title: t('idle.offline.title'),
-      lines: offlineLines(settled.summary),
+      body: buildOfflineBody(settled.summary),
       actions: [{ label: t('idle.offline.claim'), primary: true }],
     });
   }

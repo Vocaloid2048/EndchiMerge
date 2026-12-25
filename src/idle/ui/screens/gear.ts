@@ -1,6 +1,6 @@
 /**
- * 鍛造畫面：使用金幣與裝備素材鍛造指定武器／飾物，並管理背包中的備用裝備。
- * Forge screen: craft specific weapons/accessories with gold and materials, and manage spare inventory gear.
+ * 鍛造畫面：左側／上方選擇部位與圖像化模板卡片、即時預覽主詞條與套裝效果，下方管理備用背包。
+ * Forge screen: visual slot tabs & template cards, live main-stat/set preview, and spare inventory list.
  */
 
 import { t } from '../../../i18n';
@@ -10,7 +10,7 @@ import { craftEquipment, type IdleSave } from '../../core/player';
 import type { SlotId } from '../../core/types';
 import type { IdleConfig } from '../../data/config';
 import type { IdleUiContext } from '../context';
-import { itemLevelText, itemMods, itemName, modsText, num, slotName } from '../format';
+import { itemMods, itemName, modsText, num, slotName } from '../format';
 import { buildGearActions, collectOwned, type OwnedEntry } from '../gearpanel';
 import { gearIcon, resourceIcon, slotIcon } from '../icons';
 
@@ -22,13 +22,16 @@ const CRAFT_SLOTS: readonly SlotId[] = ['weapon', 'head', 'body', 'legs', 'boots
 function buildItemRow(ctx: IdleUiContext, save: IdleSave, entry: OwnedEntry): HTMLElement {
   const config = ctx.config;
   const item = entry.item;
-  const row = el('div', 'idle-item');
-  const icon = el('div', `idle-item__icon${item.ascension > 0 ? ' idle-item__icon--up' : ''}`);
+  const row = el('div', 'idle-item idle-forge__item');
+  const icon = el('div', 'idle-item__icon');
   icon.append(gearIcon(item.templateId, item.slot));
   const body = el('div', 'idle-item__body');
   const info = el('div', 'idle-item__info');
   const titleRow = el('div', 'idle-item__titlerow');
-  titleRow.append(el('span', 'idle-item__name', `${slotName(item.slot)} · ${itemName(config, item)}`), el('span', 'idle-muted', itemLevelText(item)));
+  titleRow.append(
+    el('span', 'idle-item__name', `${itemName(config, item)}${item.locked === true ? ' 🔒' : ''}`),
+    el('span', 'idle-muted', `${slotName(item.slot)} · Lv.${String(item.level)} / 20`),
+  );
   const acc = item.slot === 'weapon' ? undefined : config.equipment.accessories.find((a) => a.id === item.templateId);
   const setDef = acc === undefined ? undefined : config.sets.sets.find((s) => s.id === acc.setId);
   appendChildren(info, titleRow, el('div', 'idle-muted idle-item__mods', modsText(itemMods(config, item))));
@@ -41,10 +44,16 @@ function buildItemRow(ctx: IdleUiContext, save: IdleSave, entry: OwnedEntry): HT
   return row;
 }
 
-function craftTemplates(config: IdleConfig, slot: SlotId): { id: string; label: string }[] {
+function craftTemplates(config: IdleConfig, slot: SlotId): { id: string; label: string; setName?: string }[] {
   if (slot === 'weapon') return config.equipment.weapons.map((weapon) => ({ id: weapon.id, label: weapon.name }));
 
-  return config.equipment.accessories.filter((entry) => entry.slot === slot).map((entry) => ({ id: entry.id, label: entry.name }));
+  return config.equipment.accessories
+    .filter((entry) => entry.slot === slot)
+    .map((entry) => ({
+      id: entry.id,
+      label: entry.name,
+      setName: config.sets.sets.find((s) => s.id === entry.setId)?.name,
+    }));
 }
 
 function buildPreview(config: IdleConfig, slot: SlotId, templateId: string | null): HTMLElement {
@@ -58,7 +67,7 @@ function buildPreview(config: IdleConfig, slot: SlotId, templateId: string | nul
     if (weapon !== undefined) {
       textWrap.append(
         el('div', 'idle-forge__previewname', weapon.name),
-        el('div', 'idle-muted', `基礎：${modsText([{ stat: 'atkPct', value: weapon.atkPctBase }])}`),
+        el('div', 'idle-forge__previewmain', `主詞條：${modsText([{ stat: 'atkPct', value: weapon.atkPctBase }])}`),
       );
     }
   } else {
@@ -67,7 +76,7 @@ function buildPreview(config: IdleConfig, slot: SlotId, templateId: string | nul
       const setDef = config.sets.sets.find((s) => s.id === acc.setId);
       textWrap.append(
         el('div', 'idle-forge__previewname', acc.name),
-        el('div', 'idle-muted', `主屬：${modsText([{ stat: 'flatAtk', value: acc.main.flat.base }, { stat: acc.main.pct.stat, value: acc.main.pct.base }])}`),
+        el('div', 'idle-forge__previewmain', `主詞條：${modsText([{ stat: acc.main.pct.stat, value: acc.main.pct.base }])}`),
       );
       if (setDef !== undefined) {
         textWrap.append(el('div', 'idle-item__set', `${setDef.name}：2件 ${modsText(setDef.twoPiece)}・4件 ${modsText(setDef.fourPiece)}`));
@@ -83,6 +92,7 @@ function buildCraftCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
   const config = ctx.config;
   const card = el('div', 'idle-card idle-gear__craft');
   card.append(el('h3', 'idle-card__title', t('idle.gear.craft')));
+
   const tabs = el('div', 'idle-tabs');
   for (const slot of CRAFT_SLOTS) {
     const button = el('button', `idle-tab${craftSlot === slot ? ' idle-tab--active' : ''}`);
@@ -101,25 +111,35 @@ function buildCraftCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
   if (craftTemplateId === null || !templates.some((entry) => entry.id === craftTemplateId)) {
     craftTemplateId = templates[0]?.id ?? null;
   }
-  const label = el('label', 'idle-field');
-  label.append(el('span', 'idle-muted', t('idle.gear.pickTemplate')));
-  const select = el('select', 'idle-select');
+
+  const grid = el('div', 'idle-forge__templates');
   for (const entry of templates) {
-    const option = el('option', undefined, entry.label);
-    option.value = entry.id;
-    option.selected = entry.id === craftTemplateId;
-    select.append(option);
+    const active = entry.id === craftTemplateId;
+    const tpl = el('button', `idle-forge__tpl${active ? ' idle-forge__tpl--active' : ''}`);
+    tpl.type = 'button';
+    const ico = el('span', 'idle-forge__tplico');
+    ico.append(gearIcon(entry.id, craftSlot));
+    const txt = el('div', 'idle-forge__tpltxt');
+    txt.append(el('div', 'idle-forge__tplname', entry.label));
+    if (entry.setName !== undefined) txt.append(el('div', 'idle-muted idle-forge__tplset', entry.setName));
+    tpl.append(ico, txt);
+    tpl.addEventListener('click', (): void => {
+      craftTemplateId = entry.id;
+      ctx.rerender();
+    });
+    grid.append(tpl);
   }
-  select.addEventListener('change', (): void => {
-    craftTemplateId = select.value;
-    ctx.rerender();
-  });
-  label.append(select);
-  card.append(label, buildPreview(config, craftSlot, craftTemplateId));
+  card.append(grid, buildPreview(config, craftSlot, craftTemplateId));
 
   const cost = craftCost(config.equipment);
-  card.append(el('p', 'idle-muted', t('idle.gear.craftNeed', { materials: cost.materials, gold: num(cost.gold) })));
-  const button = el('button', 'idle-btn idle-btn--primary', t('idle.gear.craftButton'));
+  const costRow = el('div', 'idle-forge__costrow');
+  const matChip = el('span', `idle-forge__costchip${save.materials < cost.materials ? ' idle-forge__costchip--low' : ''}`);
+  matChip.append(resourceIcon('materials'), document.createTextNode(`${t('idle.res.materials')} ${num(cost.materials)}`));
+  const goldChip = el('span', `idle-forge__costchip${save.wallet.gold < cost.gold ? ' idle-forge__costchip--low' : ''}`);
+  goldChip.append(resourceIcon('gold'), document.createTextNode(`${t('idle.res.gold')} ${num(cost.gold)}`));
+  costRow.append(matChip, goldChip);
+
+  const button = el('button', 'idle-btn idle-btn--primary idle-forge__btn', t('idle.gear.craftButton'));
   button.type = 'button';
   button.disabled = craftTemplateId === null || save.materials < cost.materials || save.wallet.gold < cost.gold;
   button.addEventListener('click', (): void => {
@@ -131,7 +151,7 @@ function buildCraftCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
       ctx.toast(`已鍛造：${itemName(config, result.item)}`);
     }
   });
-  card.append(button);
+  card.append(costRow, button);
 
   return card;
 }
