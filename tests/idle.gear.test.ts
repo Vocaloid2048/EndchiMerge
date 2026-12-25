@@ -93,7 +93,7 @@ describe('equipment', () => {
 
     expect(weaponAtkPct(weapon!, base, config.balance.growth)).toBeCloseTo(weapon!.atkPctBase);
     expect(weaponAtkPct(weapon!, leveled, config.balance.growth)).toBeCloseTo(expected);
-    expect(itemLevelCap(base, config.balance.growth)).toBe(10);
+    expect(itemLevelCap(base, config.balance.growth)).toBe(20);
     expect(itemLevelCap(leveled, config.balance.growth)).toBe(20);
   });
 

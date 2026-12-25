@@ -446,7 +446,7 @@ describe('roster, team and gear', () => {
       wallet: { ...enhanced.save.wallet, essence: 100_000 },
       loadouts: {
         ...enhanced.save.loadouts,
-        peilika: { ...(enhanced.save.loadouts['peilika'] as NonNullable<IdleSave['loadouts'][string]>), body: { ...enhanced.item, level: 10 } },
+        peilika: { ...(enhanced.save.loadouts['peilika'] as NonNullable<IdleSave['loadouts'][string]>), body: { ...enhanced.item, level: 20 } },
       },
     };
     const ascended = ascendEquipment(withCap, uid, config);
