@@ -3,7 +3,7 @@
  * Stage pacing and offline settlement: mob formula, enemy scaling, per-stage simulation, offline cap and yield.
  */
 
-import { simulateBattle, type AllyUnitInput, type BattleResult, type EnemyInput } from './combat';
+import { enemyAiPatternForStage, simulateBattle, type AllyUnitInput, type BattleResult, type EnemyInput } from './combat';
 import type { AttributeConfig, AttributeId, BalanceConfig, BossDef, StageConfig } from './types';
 
 export interface EnemyNumbers {
@@ -126,7 +126,7 @@ export function simulateStage(input: StageSimInput): StageSimResult {
 
   for (let i = 0; i < mobCount; i += 1) {
     const enemies: EnemyInput[] = [
-      { id: `mob_${String(stage)}_${String(i)}`, name: '小怪', attribute: mobAttribute, hp: mobStats.hp, atk: mobStats.atk, def: mobStats.def, isBoss: false },
+      { id: `mob_${String(stage)}_${String(i)}`, name: '小怪', attribute: mobAttribute, hp: mobStats.hp, atk: mobStats.atk, def: mobStats.def, isBoss: false, aiPattern: enemyAiPatternForStage(stage) },
     ];
     const result = simulateBattle({
       allies: team,
@@ -159,6 +159,7 @@ export function simulateStage(input: StageSimInput): StageSimResult {
         atk: bossStats.atk,
         def: bossStats.def,
         isBoss: true,
+        aiPattern: enemyAiPatternForStage(stage),
         shield,
         controlImmune: bossDef.controlImmune,
         enrageRound: bossDef.enrageRound,

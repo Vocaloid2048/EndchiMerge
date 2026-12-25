@@ -44,6 +44,7 @@ import type {
   EquipmentItem,
   GachaState,
   Loadout,
+  ModStat,
   OwnedCharacter,
   PlayerWallet,
   ProgressState,
@@ -1116,7 +1117,19 @@ export function rerollEquipmentAffix(
   const cost = config.balance.shards.rerollCostFragments;
   if (save.wallet.universalFragments < cost) return null;
   const item = itemAt(save, location);
-  const rolled = rollAffix(config.equipment.affixes, rng);
+  const exclude = new Set<ModStat>();
+  if (item.slot === 'weapon') {
+    exclude.add('atkPct');
+  } else {
+    const acc = config.equipment.accessories.find((a) => a.id === item.templateId);
+    if (acc !== undefined) {
+      const flatMap: Readonly<Record<string, ModStat>> = { atk: 'flatAtk', hp: 'flatHp', def: 'flatDef', atkSpeed: 'flatAtkSpeed' };
+      const mapped = flatMap[acc.main.flat.stat];
+      if (mapped !== undefined) exclude.add(mapped);
+      exclude.add(acc.main.pct.stat);
+    }
+  }
+  const rolled = rollAffix(config.equipment.affixes, rng, exclude);
   const previous = item.affix;
   const replaced = previous === null || affixScore(rolled) > affixScore(previous);
   const kept = replaced ? rolled : previous;
@@ -1125,11 +1138,21 @@ export function rerollEquipmentAffix(
   return { save: replaceItem({ ...save, wallet }, location, { ...item, affix: kept }), previous, rolled, kept, replaced };
 }
 
+/** 切換裝備鎖定狀態（鎖定後不可分解）。 / Toggles lock state on an item (locked items cannot be dismantled). */
+export function toggleEquipmentLock(save: IdleSave, uid: string): IdleSave | null {
+  const location = locateItem(save, uid);
+  if (location === null) return null;
+  const item = itemAt(save, location);
+
+  return replaceItem(save, location, { ...item, locked: !(item.locked === true) });
+}
+
 /** 分解背包中的裝備，換成裝備素材。 / Dismantles an inventory item into crafting materials. */
 export function dismantleEquipment(save: IdleSave, uid: string, config: IdleConfig): { save: IdleSave; materials: number } | null {
   const index = save.inventory.findIndex((item) => item.uid === uid);
   if (index < 0) return null;
   const item = save.inventory[index] as EquipmentItem;
+  if (item.locked === true) return null;
   const gained = dismantleMaterials(item, config.equipment);
 
   return {

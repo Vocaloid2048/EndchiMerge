@@ -257,6 +257,7 @@ export interface EquipmentItem {
   readonly level: number;
   readonly ascension: number;
   readonly affix: StatMod | null;
+  readonly locked?: boolean;
 }
 
 export type Loadout = Readonly<Record<SlotId, EquipmentItem | null>>;

@@ -15,6 +15,7 @@ import {
   EQUIP_SLOT_IDS,
   memberView,
   rerollEquipmentAffix,
+  toggleEquipmentLock,
   unequipItem,
   type IdleSave,
 } from '../core/player';
@@ -137,7 +138,7 @@ export function buildGearActions(
   save: IdleSave,
   item: EquipmentItem,
   wearerId: string | null,
-  options: { readonly grid?: boolean; readonly closeOnUnequip?: boolean } = {},
+  options: { readonly grid?: boolean; readonly closeOnUnequip?: boolean; readonly onChanged?: () => void } = {},
 ): HTMLElement {
   const config = ctx.config;
   const balance = config.balance;
@@ -170,7 +171,10 @@ export function buildGearActions(
   enhance.disabled = item.level >= cap || save.wallet.gold < enhancePrice;
   enhance.addEventListener('click', (): void => {
     const result = enhanceEquipment(ctx.getSave(), item.uid, config);
-    if (result !== null) ctx.commit(result.save);
+    if (result !== null) {
+      ctx.commit(result.save);
+      options.onChanged?.();
+    }
   });
   row.append(enhance);
 
@@ -181,7 +185,10 @@ export function buildGearActions(
   ascend.disabled = item.level < cap || item.ascension >= table.maxAscension || save.wallet.gold < ascPrice.gold || save.wallet.essence < ascPrice.essence;
   ascend.addEventListener('click', (): void => {
     const result = ascendEquipment(ctx.getSave(), item.uid, config);
-    if (result !== null) ctx.commit(result.save);
+    if (result !== null) {
+      ctx.commit(result.save);
+      options.onChanged?.();
+    }
   });
   row.append(ascend);
 
@@ -194,15 +201,32 @@ export function buildGearActions(
     const result = rerollEquipmentAffix(current, item.uid, config, createRng(current.seed));
     if (result === null) return;
     ctx.commit(advanceSeed(result.save));
+    options.onChanged?.();
   });
   row.append(reroll);
+
+  const lockBtn = el('button', `idle-btn idle-btn--sm${item.locked === true ? ' idle-btn--primary' : ''}`, item.locked === true ? '🔒 已鎖定' : '🔓 鎖定');
+  lockBtn.type = 'button';
+  lockBtn.addEventListener('click', (): void => {
+    const next = toggleEquipmentLock(ctx.getSave(), item.uid);
+    if (next !== null) {
+      ctx.commit(next);
+      options.onChanged?.();
+    }
+  });
+  row.append(lockBtn);
 
   if (wearerId === null) {
     const dismantle = el('button', 'idle-btn idle-btn--sm', t('idle.gear.dismantle'));
     dismantle.type = 'button';
+    dismantle.disabled = item.locked === true;
+    dismantle.title = item.locked === true ? '已鎖定的裝備無法分解' : '';
     dismantle.addEventListener('click', (): void => {
       const result = dismantleEquipment(ctx.getSave(), item.uid, config);
-      if (result !== null) ctx.commit(result.save);
+      if (result !== null) {
+        ctx.commit(result.save);
+        options.onChanged?.();
+      }
     });
     row.append(dismantle);
   }

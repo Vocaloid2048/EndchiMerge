@@ -195,25 +195,26 @@ const ROLE_WEIGHTS: Readonly<Record<Role, Partial<Record<ModStat, number>>>> = {
   control: { atkSpeedPct: 1, ultCharge: 0.9, breakBonus: 0.9, cooldownReduce: 0.85, critRate: 0.7, atkPct: 0.7, startEnergy: 0.6 },
 };
 
-/** 裝備契合度評分（1–120，100 小畢業、120 大畢業）。 / Gear fit score (1–120; 100 solid build, 120 god-roll). */
+/** 裝備契合度評分（嚴格制 1–120：未強化低分、100 小畢業、120 大畢業）。 / Strict gear fit score (1–120). */
 function scoreGearForRole(config: IdleUiContext['config'], item: EquipmentItem, role: Role): number {
   const weights = ROLE_WEIGHTS[role];
   const mods = itemMods(config, item);
   let relevanceSum = 0;
   for (const mod of mods) {
-    relevanceSum += weights[mod.stat] ?? 0.25;
+    relevanceSum += weights[mod.stat] ?? 0.1;
   }
-  const avgRel = mods.length > 0 ? relevanceSum / mods.length : 0.25;
+  const avgRel = mods.length > 0 ? relevanceSum / mods.length : 0.1;
   const lvFactor = Math.min(1, item.level / 20);
-  const ascFactor = Math.min(1, item.ascension / 4);
-  let affixQuality = 0;
+  const ascFactor = Math.min(1, item.ascension / 5);
+  let affixScore = 0;
   if (item.affix !== null) {
     const def = config.equipment.affixes.find((a) => a.stat === item.affix?.stat);
-    const ratio = def !== undefined && def.max > 0 ? Math.min(1, item.affix.value / def.max) : 0.5;
-    const rel = weights[item.affix.stat] ?? 0.25;
-    affixQuality = ratio * rel;
+    const ratio = def !== undefined && def.max > 0 ? Math.min(1, item.affix.value / def.max) : 0.4;
+    const rel = weights[item.affix.stat] ?? 0.1;
+    affixScore = Math.pow(ratio, 1.35) * rel;
   }
-  const raw = 20 + avgRel * 35 + lvFactor * 30 + ascFactor * 15 + affixQuality * 20;
+  /* 嚴格權重：主屬契合 30 + 等級 38 + 突破 14 + 詞條品質與契合 38 = 滿分 120 */
+  const raw = avgRel * 30 + lvFactor * 38 + ascFactor * 14 + affixScore * 38;
 
   return Math.max(1, Math.min(120, Math.round(raw)));
 }
@@ -274,31 +275,52 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
       compactBtn.title = `${slotName(slot)} · ${itemName(config, item)}`;
       compactBtn.append(el('span', 'idle-roster__gcompactlv', itemLevelText(item)));
       compactBtn.addEventListener('click', (): void => {
-        const modalBody = el('div', 'idle-gearmodal');
-        const summary = el('div', 'idle-gearmodal__head');
-        const iconBox = el('span', 'idle-gearmodal__icon');
-        iconBox.append(gearIcon(item.templateId, slot));
-        const info = el('div', 'idle-gearmodal__info');
-        info.append(
-          el('div', 'idle-gearmodal__level', itemLevelText(item)),
-          buildModLines(config, item, role),
-        );
-        summary.append(iconBox, info);
+        const renderModal = (): void => {
+          const latestSave = ctx.getSave();
+          const latestItem = latestSave.loadouts[charId]?.[slot] ?? null;
+          if (latestItem === null) {
+            ctx.closeModal();
 
-        const swapBtn = el('button', 'idle-btn idle-btn--sm idle-btn--primary idle-gearmodal__swap', '更換');
-        swapBtn.type = 'button';
-        swapBtn.addEventListener('click', (): void => {
-          ctx.closeModal();
-          openSlotGearPicker(ctx, charId, slot);
-        });
-        summary.append(swapBtn);
+            return;
+          }
+          const score = scoreGearForRole(config, latestItem, role);
+          const tier = score >= 120 ? ' idle-gscore--max' : score >= 100 ? ' idle-gscore--great' : '';
+          const modalBody = el('div', 'idle-gearmodal');
+          const summary = el('div', 'idle-gearmodal__head');
+          const iconBox = el('span', 'idle-gearmodal__icon');
+          iconBox.append(gearIcon(latestItem.templateId, slot));
+          const info = el('div', 'idle-gearmodal__info');
+          const lvRow = el('div', 'idle-gearmodal__level');
+          lvRow.append(
+            document.createTextNode(itemLevelText(latestItem)),
+            el('span', `idle-gscore${tier}`, `${String(score)}分`),
+          );
+          info.append(lvRow, buildModLines(config, latestItem, role));
+          summary.append(iconBox, info);
 
-        modalBody.append(summary, buildGearActions(ctx, save, item, charId, { grid: true, closeOnUnequip: true }));
-        ctx.openModal({
-          title: `${slotName(slot)} · ${itemName(config, item)}`,
-          body: modalBody,
-          actions: [{ label: t('common.close') }],
-        });
+          const swapBtn = el('button', 'idle-btn idle-btn--sm idle-btn--primary idle-gearmodal__swap', '更換');
+          swapBtn.type = 'button';
+          swapBtn.addEventListener('click', (): void => {
+            ctx.closeModal();
+            openSlotGearPicker(ctx, charId, slot);
+          });
+          summary.append(swapBtn);
+
+          modalBody.append(
+            summary,
+            buildGearActions(ctx, latestSave, latestItem, charId, {
+              grid: true,
+              closeOnUnequip: true,
+              onChanged: renderModal,
+            }),
+          );
+          ctx.openModal({
+            title: `${slotName(slot)} · ${itemName(config, latestItem)}${latestItem.locked === true ? ' 🔒' : ''}`,
+            body: modalBody,
+            actions: [{ label: t('common.close') }],
+          });
+        };
+        renderModal();
       });
       cell.append(title, compactBtn, buildGearActions(ctx, save, item, charId));
     }
@@ -452,6 +474,35 @@ function buildGearCard(ctx: IdleUiContext, save: IdleSave, charId: string | null
 
 function buildCharStrip(ctx: IdleUiContext, save: IdleSave, currentId: string | null): HTMLElement {
   const strip = el('div', 'idle-roster__strip');
+  let dragging = false;
+  let moved = false;
+  let startX = 0;
+  let startScrollLeft = 0;
+  strip.addEventListener('pointerdown', (event): void => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    dragging = true;
+    moved = false;
+    startX = event.clientX;
+    startScrollLeft = strip.scrollLeft;
+    strip.classList.add('idle-roster__strip--dragging');
+  });
+  strip.addEventListener('pointermove', (event): void => {
+    if (!dragging) return;
+    const dx = event.clientX - startX;
+    if (Math.abs(dx) > 5) moved = true;
+    if (moved) {
+      event.preventDefault();
+      strip.scrollLeft = startScrollLeft - dx;
+    }
+  });
+  const endDrag = (): void => {
+    dragging = false;
+    strip.classList.remove('idle-roster__strip--dragging');
+  };
+  strip.addEventListener('pointerup', endDrag);
+  strip.addEventListener('pointercancel', endDrag);
+  strip.addEventListener('pointerleave', endDrag);
+
   const owned = ctx.config.characters.characters
     .filter((entry) => save.ledger.owned[entry.id] !== undefined)
     .sort((a, b) => {
@@ -480,7 +531,13 @@ function buildCharStrip(ctx: IdleUiContext, save: IdleSave, currentId: string | 
     attr.append(attrIcon(character.attribute));
     const lv = el('span', 'idle-roster__striplv', String(ownedEntry.level));
     btn.append(img, attr, lv);
-    btn.addEventListener('click', (): void => {
+    btn.addEventListener('click', (event): void => {
+      if (moved) {
+        event.preventDefault();
+        moved = false;
+
+        return;
+      }
       selectedId = character.id;
       ctx.rerender();
     });

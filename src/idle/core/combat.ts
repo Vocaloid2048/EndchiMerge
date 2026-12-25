@@ -27,6 +27,15 @@ export interface AllyUnitInput {
   readonly slot: number;
 }
 
+export type EnemyAiPattern = 'front' | 'aggro' | 'random' | 'all';
+
+const AI_PATTERNS: readonly EnemyAiPattern[] = ['front', 'aggro', 'random', 'all'];
+
+/** 依關卡決定敵方目標選擇邏輯（與右側欄關卡情報一致）。 / Deterministic enemy targeting pattern per stage. */
+export function enemyAiPatternForStage(stage: number): EnemyAiPattern {
+  return AI_PATTERNS[Math.max(0, stage - 1) % AI_PATTERNS.length] ?? 'front';
+}
+
 export interface EnemyInput {
   readonly id: string;
   readonly name: string;
@@ -35,6 +44,7 @@ export interface EnemyInput {
   readonly atk: number;
   readonly def: number;
   readonly isBoss: boolean;
+  readonly aiPattern?: EnemyAiPattern;
   readonly shield?: { readonly hp: number; readonly attributes: readonly AttributeId[] } | null;
   readonly controlImmune?: boolean;
   readonly enrageRound?: number | null;
@@ -469,11 +479,25 @@ function performAllyAction(
   ally.energy = Math.min(100, ally.energy + battle.energyPerAction * ultChargeFactor(ally));
 }
 
-function pickAllyTarget(allies: readonly AllyRuntime[]): AllyRuntime | undefined {
+function pickAllyTarget(allies: readonly AllyRuntime[], pattern: EnemyAiPattern = 'aggro', rng?: Rng): AllyRuntime | undefined {
   const living = aliveAllies(allies);
   const taunting = living.filter((ally) => ally.tauntRounds > 0);
 
   if (taunting.length > 0) return taunting[0];
+  if (living.length === 0) return undefined;
+  if (pattern === 'front') {
+    let front = living[0];
+    for (const ally of living) {
+      if (front !== undefined && ally.input.slot < front.input.slot) front = ally;
+    }
+
+    return front;
+  }
+  if (pattern === 'random' && rng !== undefined) {
+    const idx = Math.floor(rng.next() * living.length) % living.length;
+
+    return living[idx];
+  }
   let picked: AllyRuntime | undefined;
 
   for (const ally of living) {
@@ -683,8 +707,15 @@ export function simulateBattle(input: BattleInput): BattleResult {
       if (enemy.input.isBoss) {
         runBossAction(ctx, enemy, enemies, allies);
       } else if (enemy.stunRounds <= 0) {
-        const target = pickAllyTarget(allies);
-        if (target !== undefined) enemyAttack(ctx, enemy, target, 1);
+        const pattern = enemy.input.aiPattern ?? 'aggro';
+        if (pattern === 'all') {
+          const living = aliveAllies(allies);
+          const mult = living.length <= 1 ? 1 : 0.45;
+          for (const ally of living) enemyAttack(ctx, enemy, ally, mult);
+        } else {
+          const target = pickAllyTarget(allies, pattern, ctx.rng);
+          if (target !== undefined) enemyAttack(ctx, enemy, target, 1);
+        }
       }
     }
 

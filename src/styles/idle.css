@@ -3743,6 +3743,12 @@ span.idle-muted {
   overflow-y: hidden;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  cursor: grab;
+  user-select: none;
+}
+
+.idle-roster__strip--dragging {
+  cursor: grabbing;
 }
 
 .idle-roster__strip::-webkit-scrollbar {

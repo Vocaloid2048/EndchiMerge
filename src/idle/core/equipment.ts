@@ -138,12 +138,21 @@ export function equipmentMods(loadout: Loadout, catalog: EquipmentCatalog): Stat
  * 抽一次隨機詞條：依權重挑屬性，數值在 [min, max) 內均勻取並取三位小數。
  * Rolls a random affix: weighted stat pick, uniform value within [min, max), rounded to three decimals.
  */
-export function rollAffix(affixes: EquipmentConfig['affixes'], rng: Rng): StatMod {
-  const total = affixes.reduce((sum, affix) => sum + affix.weight, 0);
+export function rollAffix(
+  affixes: EquipmentConfig['affixes'],
+  rng: Rng,
+  excludeStats?: ReadonlySet<ModStat>,
+): StatMod {
+  const pool =
+    excludeStats !== undefined && excludeStats.size > 0
+      ? affixes.filter((affix) => !excludeStats.has(affix.stat))
+      : affixes;
+  const candidates = pool.length > 0 ? pool : affixes;
+  const total = candidates.reduce((sum, affix) => sum + affix.weight, 0);
   let roll = rng.next() * total;
-  let picked = affixes[0];
+  let picked = candidates[0];
 
-  for (const affix of affixes) {
+  for (const affix of candidates) {
     roll -= affix.weight;
     if (roll < 0) {
       picked = affix;
