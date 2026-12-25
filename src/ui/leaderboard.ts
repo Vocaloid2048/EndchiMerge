@@ -12,6 +12,7 @@
  * A row is a player, not a run: each row shows that player's best in the current tab's category, with their `HH:mm:ss` run time to the right.
  */
 
+import { getAuthState } from '../game/auth';
 import type { LeaderboardCategory, LeaderboardEntry, LeaderboardSource } from '../game/leaderboard';
 import { LEADERBOARD_CATEGORIES, LEADERBOARD_LIMIT } from '../game/leaderboard';
 import { BOARD_MODES, boardModeLabelKey, type BoardMode } from '../game/mode';
@@ -148,7 +149,12 @@ export function createLeaderboard(options: LeaderboardOptions): LeaderboardView 
       mode = item;
       /* 換篩選先抓一次：快取是空的，不抓好版會顯示「還沒有紀錄」。 */
       /* A filter change fetches once: the cache for it is empty, and without this the board would read "no records yet". */
-      source.refresh?.(mode);
+      const authUser = getAuthState().user;
+    if (authUser !== null && source.displayName !== authUser.displayName) {
+      source.setDisplayName(authUser.displayName);
+      if (source.sharing) source.sync();
+    }
+    source.refresh?.(mode);
       render();
     });
 
@@ -284,9 +290,16 @@ export function createLeaderboard(options: LeaderboardOptions): LeaderboardView 
        * type, which is what keeps two rows sharing a name apart. Shown only when there is a name.
        */
       const who = el('span', 'leaderboard__who');
+      const authUser = getAuthState().user;
+      const isSelfRow =
+        snapshot.self !== null &&
+        entry.tag !== undefined &&
+        entry.tag !== '' &&
+        entry.tag === snapshot.self.entry.tag;
+      const shownName = isSelfRow && authUser !== null ? authUser.displayName : entry.name;
       appendChildren(
         who,
-        el('span', 'leaderboard__name', entry.name === '' ? t('leaderboard.unnamed') : entry.name),
+        el('span', 'leaderboard__name', shownName === '' ? t('leaderboard.unnamed') : shownName),
       );
       if (entry.name !== '' && entry.tag !== undefined && entry.tag !== '') {
         appendChildren(who, el('span', 'leaderboard__tag', `#${entry.tag}`));
@@ -389,6 +402,11 @@ export function createLeaderboard(options: LeaderboardOptions): LeaderboardView 
      * 的快取 —— 少了這一行，另一台裝置刷新的成績要等重開分頁才看得到。
      * Fetches the board once on open (an optional member, server build only): `snapshot()` is synchronous and reads the last cache — without this, a score set on another device would not show until the tab was reopened.
      */
+    const authUser = getAuthState().user;
+    if (authUser !== null && source.displayName !== authUser.displayName) {
+      source.setDisplayName(authUser.displayName);
+      if (source.sharing) source.sync();
+    }
     source.refresh?.(mode);
 
     render();

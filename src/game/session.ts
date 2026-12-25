@@ -4,6 +4,7 @@
  */
 
 import Matter from 'matter-js';
+import type { MergeRunSnapshot, SavedMergeBody } from './mergeSave';
 import {
   createCircleBody,
   createPolygonBody,
@@ -1568,6 +1569,53 @@ export class GameSession implements SkillBoard {
         this.clampIntoCavity(entry.radius, entry.body.position),
       );
     }
+  }
+
+  /** 匯出目前這局的盤面與分數快照（供本機續玩／離開自動存檔）。 / Exports the live run snapshot for save/resume. */
+  exportRunSnapshot(): MergeRunSnapshot {
+    const bodies: SavedMergeBody[] = this.entries.map((entry) => ({
+      levelId: entry.level.id,
+      x: Math.round(entry.body.position.x * 100) / 100,
+      y: Math.round(entry.body.position.y * 100) / 100,
+      vx: Math.round(entry.body.velocity.x * 100) / 100,
+      vy: Math.round(entry.body.velocity.y * 100) / 100,
+      angle: Math.round(entry.body.angle * 1000) / 1000,
+    }));
+
+    return {
+      version: 1,
+      score: this.scoreValue,
+      mergedCount: this.mergedCountValue,
+      totalDrops: this.totalDropsValue,
+      elapsedMs: this.elapsedMs,
+      bodies,
+      savedAt: Date.now(),
+    };
+  }
+
+  /** 還原先前儲存的盤面與分數快照。 / Restores a previously saved run snapshot. */
+  restoreRunSnapshot(snapshot: MergeRunSnapshot): boolean {
+    if (snapshot.bodies.length === 0 && snapshot.score <= 0) return false;
+    this.reset();
+    this.scoreValue = Math.max(0, Math.floor(snapshot.score));
+    this.mergedCountValue = Math.max(0, Math.floor(snapshot.mergedCount));
+    this.totalDropsValue = Math.max(0, Math.floor(snapshot.totalDrops));
+    this.elapsedMs = Math.max(0, snapshot.elapsedMs);
+
+    const byId = new Map(this.config.levels.levels.map((l) => [l.id, l]));
+    for (const saved of snapshot.bodies) {
+      const level = byId.get(saved.levelId);
+      if (level === undefined) continue;
+      const pos = this.clampIntoCavity(level.radius, { x: saved.x, y: saved.y });
+      const body = this.createBody(level, pos.x, pos.y, level.id);
+      if (this.config.levels.settings.lockRotation) lockRotation(body);
+      Matter.Body.setAngle(body, saved.angle);
+      Matter.Body.setVelocity(body, { x: saved.vx, y: saved.vy });
+      this.physics.add(body);
+      this.addEntry({ body, level, radius: level.radius, bornAtMs: this.elapsedMs });
+    }
+
+    return true;
   }
 
   /**

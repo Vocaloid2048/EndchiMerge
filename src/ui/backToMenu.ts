@@ -12,7 +12,8 @@ import { createConfirmDialog, type ConfirmDialogTexts } from './confirmDialog';
  * How long the confirm button stays locked, in ms. The same five seconds as a mode switch or
  * turning on endless mode: all three end the run in progress.
  */
-export const LEAVE_HOLD_MS = 5000;
+/** 離開時已自動保存進度，不再鎖定五秒倒數。 / Progress auto-saves on leave, so no 5s lock is needed. */
+export const LEAVE_HOLD_MS = 0;
 
 /**
  * 對話框文案，以語系鍵取得；每次呼叫都重新查表，語系一換下一次就是新語言。

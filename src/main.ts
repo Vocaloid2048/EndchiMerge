@@ -5,11 +5,12 @@ import { loadBranding, loadConfig } from './core/configLoader';
 import { resolveLocalizedName } from './core/localizedName';
 import { gameHref, parseRoute } from './core/route';
 import type { AllConfig } from './core/types';
-import { getAuthState, initAuthListener } from './game/auth';
+import { getAuthState, initAuthListener, loadCloudProgress, saveCloudProgress } from './game/auth';
 import { GAME_CATALOG } from './game/gameCatalog';
 import { FrameLoop } from './game/loop';
 import type { LeaderboardSource } from './game/leaderboard';
 import { createLocalStore, type LocalStore } from './game/localStore';
+import { clearMergeSave, loadMergeSave, writeMergeSave } from './game/mergeSave';
 import { modeDefinition, modeKeys, type ModeId } from './game/mode';
 import { createPreferencesStore, type PreferencesStore } from './game/preferences';
 import { createProgressStore, type ProgressStore } from './game/progress';
@@ -295,6 +296,16 @@ async function bootGame(options: {
   let gameOver: GameOverView | null = null;
 
   const session = new GameSession({ config, unlocks: progress, silhouettes });
+  const savedMergeRun = loadMergeSave(mode);
+  if (savedMergeRun !== null) {
+    session.restoreRunSnapshot(savedMergeRun);
+  } else if (getAuthState().status === 'signed_in') {
+    void loadCloudProgress<import('./game/mergeSave').MergeRunSnapshot>('merge').then((cloud) => {
+      if (cloud !== null && session.totalDrops === 0 && session.score === 0) {
+        session.restoreRunSnapshot(cloud);
+      }
+    });
+  }
   const hud = new Hud({ layout, sprites, levels: config.levels.levels });
 
   /*
@@ -556,9 +567,25 @@ async function bootGame(options: {
    * 重設進行中的一局：結算覆蓋層的「再玩一次」與工具列的重新開始共用這一條路。
    * Reset the run in progress: the overlay's "play again" and the toolbar's restart share this path.
    */
+  const saveMergeProgress = (): void => {
+    if (session.isOver) {
+      clearMergeSave(mode);
+
+      return;
+    }
+    if (session.totalDrops > 0 || session.score > 0) {
+      const snapshot = session.exportRunSnapshot();
+      writeMergeSave(mode, snapshot);
+      if (getAuthState().status === 'signed_in') {
+        void saveCloudProgress('merge', snapshot);
+      }
+    }
+  };
+
   const restartRun = (): void => {
     /* 先記再上載，最後才重設：`reset()` 會把這一局的成績清掉。
        Record, upload, then reset — `reset()` clears this run's numbers. */
+    clearMergeSave(mode);
     recordRun();
     syncRun();
     session.reset();
@@ -584,9 +611,15 @@ async function bootGame(options: {
    * The two exits for "leaving before the run is over": `pagehide` covers close, reload and
    * navigation; `visibilitychange → hidden` covers being backgrounded.
    */
-  window.addEventListener('pagehide', syncRun);
+  window.addEventListener('pagehide', (): void => {
+    saveMergeProgress();
+    syncRun();
+  });
   document.addEventListener('visibilitychange', (): void => {
-    if (document.visibilityState === 'hidden') syncRun();
+    if (document.visibilityState === 'hidden') {
+      saveMergeProgress();
+      syncRun();
+    }
   });
 
   /*
@@ -605,6 +638,7 @@ async function bootGame(options: {
     host: layout.root,
     hasStarted: (): boolean => session.totalDrops > 0,
     onLeave: (): void => {
+      saveMergeProgress();
       recordRun();
       syncRun();
       window.location.assign(window.location.pathname);
@@ -804,6 +838,7 @@ async function bootGame(options: {
 
       if (current.isOver && !shownGameOver) {
         shownGameOver = true;
+        clearMergeSave(mode);
         /* 這一局到此為止：先上載，再彈結算。 */
         syncRun();
         gameOver?.show({
