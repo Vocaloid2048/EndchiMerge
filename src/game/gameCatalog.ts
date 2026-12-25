@@ -24,6 +24,8 @@ export interface GameEntry {
   /** 圖示路徑，相對於 `BASE_URL`。 */
   readonly art: string;
   readonly status: GameStatus;
+  /** 若為 true，不在首頁選單顯示（保留路由供內部／相容用）。 */
+  readonly hidden?: boolean;
 }
 
 /**
@@ -36,7 +38,7 @@ export interface GameEntry {
  */
 export const GAME_CATALOG: readonly GameEntry[] = [
   { id: 'merge', nameKey: 'game.merge.name', art: 'assets/menu/merge.webp', status: 'playable' },
-  { id: 'citybloxx', nameKey: 'game.citybloxx.name', art: 'assets/menu/citybloxx.webp', status: 'playable' },
+  { id: 'citybloxx', nameKey: 'game.citybloxx.name', art: 'assets/menu/citybloxx.webp', status: 'playable', hidden: true },
   { id: 'match3', nameKey: 'game.match3.name', art: 'assets/menu/match3.webp', status: 'planned' },
   { id: 'idle', nameKey: 'game.idle.name', art: 'assets/menu/idle.webp', status: 'playable' },
 ];
