@@ -1984,17 +1984,22 @@ span.idle-muted {
   display: grid;
   place-items: center;
   padding: 18px;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  background: rgba(12, 13, 18, 0.66);
+  backdrop-filter: blur(6px);
 }
 
 .idle-modal__card {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: min(560px, 100%);
-  max-height: 84vh;
+  width: min(440px, 100%);
+  max-height: 86vh;
   overflow-y: auto;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--glass-fill, rgba(20, 22, 32, 0.92));
+  border: 1px solid var(--glass-stroke, rgba(255, 255, 255, 0.14));
+  box-shadow: var(--glass-shadow, 0 20px 60px rgba(0, 0, 0, 0.45));
 }
 
 .idle-modal__title {
@@ -3749,6 +3754,223 @@ span.idle-muted {
 
 .idle-roster__strip--dragging {
   cursor: grabbing;
+}
+
+/* ── 裝備詳情與重鑄彈窗（對齊參考圖） / Gear reroll modal ────────────────── */
+.idle-gmodal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.idle-gmodal__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.idle-gmodal__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 130, 165, 0.7);
+  background: rgba(12, 16, 28, 0.8);
+  font-size: 32px;
+}
+
+.idle-gmodal__headinfo {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.idle-gmodal__titlerow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.idle-gmodal__name {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ff9cb8;
+}
+
+.idle-gmodal__worn {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--color-fg);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.idle-gmodal__meta {
+  font-size: 12px;
+}
+
+.idle-gmodal__subs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.idle-gmodal__main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.idle-gmodal__maintag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.idle-gmodal__mainval {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.idle-gmodal__sub {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.idle-gmodal__sub--locked {
+  border-color: rgba(255, 215, 106, 0.65);
+  background: rgba(42, 36, 18, 0.62);
+}
+
+.idle-gmodal__subtext {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.idle-gmodal__max {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #ffd76a;
+  color: #1c1608;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.idle-gmodal__cap {
+  font-size: 11px;
+}
+
+.idle-gmodal__sublock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.idle-gmodal__sublock--on {
+  border-color: rgba(255, 215, 106, 0.9);
+  background: rgba(255, 195, 70, 0.28);
+}
+
+.idle-gmodal__section {
+  font-size: 13px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.92);
+  margin-top: 2px;
+}
+
+.idle-gmodal__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.idle-gmodal__menubtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.idle-gmodal__menubtn--gold {
+  border-color: rgba(249, 255, 81, 0.5);
+  background: rgba(249, 255, 81, 0.12);
+}
+
+.idle-gmodal__menubtn:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.idle-gmodal__menutitle {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.idle-gmodal__menucost {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffd76a;
+}
+
+.idle-gmodal__foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.idle-more__panel {
+  width: 100%;
+  max-width: 820px;
 }
 
 .idle-roster__strip::-webkit-scrollbar {
@@ -5675,8 +5897,82 @@ details[open] > .idle-fold__summary::before {
 .idle-roster__gmods {
   display: flex;
   flex-direction: column;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.idle-roster__gmain {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.idle-roster__gmaintag {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.idle-roster__gmainval {
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.idle-roster__gcompactico {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.idle-roster__gcompactstat {
+  font-size: 10px;
+  line-height: 1.15;
+  color: rgba(255, 255, 255, 0.88);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+@media (max-width: 899px) {
+  .idle-roster__gslothead {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    gap: 3px;
+    font-size: 11px;
+  }
+
+  .idle-roster__gcompact {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: 58px;
+    padding: 6px 4px;
+  }
+
+  .idle-roster__gcompactlv {
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+}
+
+.idle-roster__gsubs {
+  display: flex;
+  flex-direction: column;
   gap: 2px;
-  margin-top: 2px;
+  padding-left: 2px;
 }
 
 .idle-roster__gmodline {

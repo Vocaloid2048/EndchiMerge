@@ -145,7 +145,11 @@ export function itemMods(config: IdleConfig, item: EquipmentItem): StatMod[] {
     const accessory = findAccessory(catalog, item.templateId);
     if (accessory !== undefined) mods.push(...accessoryMainMods(accessory, item, config.balance.growth));
   }
-  if (item.affix !== null) mods.push(item.affix);
+  if (item.substats !== undefined && item.substats.length > 0) {
+    for (const s of item.substats) mods.push({ stat: s.stat, value: s.value });
+  } else if (item.affix !== null) {
+    mods.push(item.affix);
+  }
 
   return mods;
 }
@@ -155,9 +159,9 @@ export function affixText(affix: StatMod | null): string | null {
   return affix === null ? null : modText(affix);
 }
 
-/** 裝備等級與突破文字。 / Level and ascension text of an item. */
+/** 裝備等級文字（已取消突破，統一上限 Lv.20）。 / Item level text. */
 export function itemLevelText(item: EquipmentItem): string {
-  return `${t('idle.gear.level', { level: item.level })} · ${t('idle.gear.ascension', { asc: item.ascension })}`;
+  return `${t('idle.gear.level', { level: item.level })} / 20`;
 }
 
 /** 角色頭像路徑。 / Character portrait URL. */
