@@ -38,8 +38,8 @@ export interface GameEntry {
  */
 export const GAME_CATALOG: readonly GameEntry[] = [
   { id: 'merge', nameKey: 'game.merge.name', art: 'assets/menu/merge.webp', status: 'playable' },
-  { id: 'citybloxx', nameKey: 'game.citybloxx.name', art: 'assets/menu/citybloxx.webp', status: 'playable', hidden: true },
-  { id: 'match3', nameKey: 'game.match3.name', art: 'assets/menu/match3.webp', status: 'planned' },
+  { id: 'citybloxx', nameKey: 'game.citybloxx.name', art: 'assets/menu/citybloxx.webp', status: 'playable' },
+  { id: 'match3', nameKey: 'game.match3.name', art: 'assets/menu/match3.webp', status: 'planned', hidden: true },
   { id: 'idle', nameKey: 'game.idle.name', art: 'assets/menu/idle.webp', status: 'playable' },
 ];
 
