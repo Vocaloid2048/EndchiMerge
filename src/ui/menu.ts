@@ -18,6 +18,7 @@ export interface MenuOptions {
   host: HTMLElement;
   games: readonly GameEntry[];
   onSelect: (id: GameId) => void;
+  onOpenSettings?: () => void;
 }
 
 function buildTile(entry: GameEntry, onSelect: (id: GameId) => void): HTMLButtonElement {
@@ -68,6 +69,12 @@ export function createMenu(options: MenuOptions): MenuView {
   const title = el('h1', 'menu__title');
   i18nText(title, 'menu.title');
   header.append(title);
+  if (options.onOpenSettings !== undefined) {
+    const settingsBtn = el('button', 'panel menu__settings-btn', '⚙ 設定');
+    settingsBtn.type = 'button';
+    settingsBtn.addEventListener('click', options.onOpenSettings);
+    header.append(settingsBtn);
+  }
 
   const grid = el('div', 'menu__grid');
   const visible = options.games.filter((entry) => entry.hidden !== true);

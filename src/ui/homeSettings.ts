@@ -63,7 +63,7 @@ export function createHomeSettings(options: HomeSettingsOptions): HomeSettingsVi
       });
       userRow.append(meta, signOutBtn);
       authBox.append(userRow);
-      authBox.append(el('p', 'home-settings__note', '已連結 Google 帳號：方團團大作戰、團圓遠征與三團成行皆共用此帳號同步進度與排行榜。'));
+      authBox.append(el('p', 'home-settings__note', '已連結 Google 帳號：以 Google UID 取代匿名裝置 ID，並透過既有後端資料庫保存三個遊戲的進度與排行榜。'));
     } else {
       const signInBtn = el('button', 'home-settings__btn home-settings__btn--primary');
       signInBtn.type = 'button';
@@ -75,8 +75,8 @@ export function createHomeSettings(options: HomeSettingsOptions): HomeSettingsVi
       authBox.append(signInBtn);
       const hint =
         auth.status === 'unconfigured'
-          ? '尚未設定 Firebase 環境變數（請在 .env 填入 VITE_FIREBASE_* 並安裝 firebase 套件）。'
-          : '登入後可跨裝置保存進度，並以 Google 帳號綁定排行榜成績（取代單一裝置與匿名名稱）。';
+          ? '尚未設定 Firebase 環境變數（請在 .env 填入 VITE_FIREBASE_*）。'
+          : '登入後可跨裝置保存進度，並以 Google 帳號 UID 綁定排行榜成績（取代單一裝置與匿名名稱）。';
       authBox.append(el('p', 'home-settings__note', hint));
     }
     if (auth.error !== null) {
