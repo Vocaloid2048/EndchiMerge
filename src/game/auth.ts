@@ -219,12 +219,22 @@ export async function signOutUser(): Promise<void> {
   });
 }
 
-/** 更改帳戶暱稱（套用至 Firebase 個人檔案、本機與後端該帳戶所有記錄）。 / Updates account nickname across profile & backend. */
+function nicknameUnits(text: string): number {
+  let units = 0;
+  for (const ch of text) {
+    units += ch.charCodeAt(0) > 0x7f ? 2 : 1;
+  }
+
+  return units;
+}
+
+/** 更改帳戶暱稱（最長 32 字元／16 中文字，套用至 Firebase 個人檔案、本機與後端該帳戶所有記錄）。 / Updates account nickname across profile & backend. */
 export async function updateUserNickname(rawName: string): Promise<{ ok: boolean; error?: string }> {
   const user = state.user;
   if (user === null) return { ok: false, error: '尚未登入 Google 帳號。' };
-  const name = rawName.trim().slice(0, 32);
+  const name = rawName.trim();
   if (name === '') return { ok: false, error: '暱稱不可為空白。' };
+  if (nicknameUnits(name) > 32) return { ok: false, error: '暱稱最長 32 個字元（或 16 個中文字）。' };
 
   try {
     if (sdkAuth?.currentUser !== null && sdkAuth?.currentUser !== undefined) {

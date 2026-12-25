@@ -10,9 +10,10 @@
   flex-direction: column;
   align-items: center;
   min-height: 100dvh;
+  max-height: 100dvh;
   width: 100%;
-  padding: clamp(18px, 3.5vh, 40px) clamp(16px, 4vw, 48px) 24px;
-  gap: clamp(18px, 3vh, 30px);
+  padding: clamp(14px, 2.5vh, 28px) clamp(16px, 4vw, 48px) 20px;
+  gap: clamp(14px, 2.2vh, 22px);
   overflow-x: hidden;
   overflow-y: auto;
   background:
@@ -81,31 +82,40 @@
 }
 
 .menu__account-pill {
+  position: relative;
   display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   height: 38px;
-  padding: 0 12px;
+  padding: 0 14px 0 6px;
   border-radius: 999px;
   color: var(--color-fg);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .menu__account-avatar {
-  width: 24px;
-  height: 24px;
+  flex: none;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   object-fit: cover;
 }
 
 .menu__account-name {
-  max-width: 110px;
+  flex: none;
+  max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1;
 }
 
 /* ── 方案 A：精選主卡 / Featured hero banner ────────────────────────────── */
@@ -316,12 +326,27 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  aspect-ratio: 4 / 5;
-  padding: clamp(16px, 2.4vw, 28px);
+  gap: 10px;
+  height: clamp(200px, 31vh, 290px);
+  padding: clamp(14px, 2vw, 22px);
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+/* 音樂靜音狀態：淡化並加上斜線，與方團團大作戰一致。 */
+.menu__icon-btn.music--muted {
+  opacity: 0.5;
+}
+
+.menu__icon-btn.music--muted::after {
+  position: absolute;
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  content: '';
+  transform: rotate(-45deg);
 }
 
 .menu__tile:hover:not(:disabled) {
