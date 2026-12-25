@@ -6,6 +6,7 @@
 
 import { loadBranding, loadCityConfig } from '../core/configLoader';
 import type { PreferencesStore } from '../game/preferences';
+import { getAuthState } from '../game/auth';
 import { createRemoteLeaderboard } from '../game/remoteLeaderboard';
 import { i18n, i18nAriaLabel, t } from '../i18n';
 import { attachBackToMenu } from '../ui/backToMenu';
@@ -80,6 +81,7 @@ export async function bootCity(options: CityBootOptions): Promise<void> {
     game: 'citybloxx',
     mode: CITY_LEADERBOARD_MODE,
     keys: { profile: CITY_LEADERBOARD_PROFILE_KEY },
+    playerId: getAuthState().user?.uid,
   });
   /*
    * 憑證有效期是 2 小時（`runTokenTtlMs`）；城市頁可以一直開著，所以每次記錄前先看這一輪是否
