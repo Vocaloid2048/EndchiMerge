@@ -1,0 +1,3145 @@
+{
+  "schemaVersion": 1,
+  "nodes": [
+    {
+      "id": "offline_cap_1",
+      "branch": "offlineCap",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "offlineCapHours",
+        "value": 4
+      }
+    },
+    {
+      "id": "offline_cap_2",
+      "branch": "offlineCap",
+      "tier": 2,
+      "cost": 2,
+      "effect": {
+        "stat": "offlineCapHours",
+        "value": 4
+      }
+    },
+    {
+      "id": "offline_cap_3",
+      "branch": "offlineCap",
+      "tier": 3,
+      "cost": 4,
+      "effect": {
+        "stat": "offlineCapHours",
+        "value": 4
+      }
+    },
+    {
+      "id": "offline_cap_4",
+      "branch": "offlineCap",
+      "tier": 4,
+      "cost": 8,
+      "effect": {
+        "stat": "offlineCapHours",
+        "value": 4
+      }
+    },
+    {
+      "id": "offline_bonus_1",
+      "branch": "offlineYield",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_2",
+      "branch": "offlineYield",
+      "tier": 2,
+      "cost": 1,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_3",
+      "branch": "offlineYield",
+      "tier": 3,
+      "cost": 1,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_4",
+      "branch": "offlineYield",
+      "tier": 4,
+      "cost": 2,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_5",
+      "branch": "offlineYield",
+      "tier": 5,
+      "cost": 2,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_6",
+      "branch": "offlineYield",
+      "tier": 6,
+      "cost": 2,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_7",
+      "branch": "offlineYield",
+      "tier": 7,
+      "cost": 3,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_8",
+      "branch": "offlineYield",
+      "tier": 8,
+      "cost": 3,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_9",
+      "branch": "offlineYield",
+      "tier": 9,
+      "cost": 3,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_10",
+      "branch": "offlineYield",
+      "tier": 10,
+      "cost": 4,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_11",
+      "branch": "offlineYield",
+      "tier": 11,
+      "cost": 4,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_12",
+      "branch": "offlineYield",
+      "tier": 12,
+      "cost": 4,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_13",
+      "branch": "offlineYield",
+      "tier": 13,
+      "cost": 5,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_14",
+      "branch": "offlineYield",
+      "tier": 14,
+      "cost": 5,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_15",
+      "branch": "offlineYield",
+      "tier": 15,
+      "cost": 5,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_16",
+      "branch": "offlineYield",
+      "tier": 16,
+      "cost": 6,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_17",
+      "branch": "offlineYield",
+      "tier": 17,
+      "cost": 6,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_18",
+      "branch": "offlineYield",
+      "tier": 18,
+      "cost": 6,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_19",
+      "branch": "offlineYield",
+      "tier": 19,
+      "cost": 7,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "offline_bonus_20",
+      "branch": "offlineYield",
+      "tier": 20,
+      "cost": 7,
+      "effect": {
+        "stat": "offlineBonus",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "attack_1",
+      "branch": "attack",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_2",
+      "branch": "attack",
+      "tier": 2,
+      "cost": 1,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_3",
+      "branch": "attack",
+      "tier": 3,
+      "cost": 1,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_4",
+      "branch": "attack",
+      "tier": 4,
+      "cost": 1,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_5",
+      "branch": "attack",
+      "tier": 5,
+      "cost": 1,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_6",
+      "branch": "attack",
+      "tier": 6,
+      "cost": 2,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_7",
+      "branch": "attack",
+      "tier": 7,
+      "cost": 2,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_8",
+      "branch": "attack",
+      "tier": 8,
+      "cost": 2,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_9",
+      "branch": "attack",
+      "tier": 9,
+      "cost": 2,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_10",
+      "branch": "attack",
+      "tier": 10,
+      "cost": 2,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_11",
+      "branch": "attack",
+      "tier": 11,
+      "cost": 3,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_12",
+      "branch": "attack",
+      "tier": 12,
+      "cost": 3,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_13",
+      "branch": "attack",
+      "tier": 13,
+      "cost": 3,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_14",
+      "branch": "attack",
+      "tier": 14,
+      "cost": 3,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_15",
+      "branch": "attack",
+      "tier": 15,
+      "cost": 3,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_16",
+      "branch": "attack",
+      "tier": 16,
+      "cost": 4,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_17",
+      "branch": "attack",
+      "tier": 17,
+      "cost": 4,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_18",
+      "branch": "attack",
+      "tier": 18,
+      "cost": 4,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_19",
+      "branch": "attack",
+      "tier": 19,
+      "cost": 4,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_20",
+      "branch": "attack",
+      "tier": 20,
+      "cost": 4,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_21",
+      "branch": "attack",
+      "tier": 21,
+      "cost": 5,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_22",
+      "branch": "attack",
+      "tier": 22,
+      "cost": 5,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_23",
+      "branch": "attack",
+      "tier": 23,
+      "cost": 5,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_24",
+      "branch": "attack",
+      "tier": 24,
+      "cost": 5,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_25",
+      "branch": "attack",
+      "tier": 25,
+      "cost": 5,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_26",
+      "branch": "attack",
+      "tier": 26,
+      "cost": 6,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_27",
+      "branch": "attack",
+      "tier": 27,
+      "cost": 6,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_28",
+      "branch": "attack",
+      "tier": 28,
+      "cost": 6,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_29",
+      "branch": "attack",
+      "tier": 29,
+      "cost": 6,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_30",
+      "branch": "attack",
+      "tier": 30,
+      "cost": 6,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_31",
+      "branch": "attack",
+      "tier": 31,
+      "cost": 7,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_32",
+      "branch": "attack",
+      "tier": 32,
+      "cost": 7,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_33",
+      "branch": "attack",
+      "tier": 33,
+      "cost": 7,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_34",
+      "branch": "attack",
+      "tier": 34,
+      "cost": 7,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_35",
+      "branch": "attack",
+      "tier": 35,
+      "cost": 7,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_36",
+      "branch": "attack",
+      "tier": 36,
+      "cost": 8,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_37",
+      "branch": "attack",
+      "tier": 37,
+      "cost": 8,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_38",
+      "branch": "attack",
+      "tier": 38,
+      "cost": 8,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_39",
+      "branch": "attack",
+      "tier": 39,
+      "cost": 8,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_40",
+      "branch": "attack",
+      "tier": 40,
+      "cost": 8,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_41",
+      "branch": "attack",
+      "tier": 41,
+      "cost": 9,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_42",
+      "branch": "attack",
+      "tier": 42,
+      "cost": 9,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_43",
+      "branch": "attack",
+      "tier": 43,
+      "cost": 9,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_44",
+      "branch": "attack",
+      "tier": 44,
+      "cost": 9,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_45",
+      "branch": "attack",
+      "tier": 45,
+      "cost": 9,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_46",
+      "branch": "attack",
+      "tier": 46,
+      "cost": 10,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_47",
+      "branch": "attack",
+      "tier": 47,
+      "cost": 10,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_48",
+      "branch": "attack",
+      "tier": 48,
+      "cost": 10,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_49",
+      "branch": "attack",
+      "tier": 49,
+      "cost": 10,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "attack_50",
+      "branch": "attack",
+      "tier": 50,
+      "cost": 10,
+      "effect": {
+        "stat": "atkPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_1",
+      "branch": "hp",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_2",
+      "branch": "hp",
+      "tier": 2,
+      "cost": 1,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_3",
+      "branch": "hp",
+      "tier": 3,
+      "cost": 1,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_4",
+      "branch": "hp",
+      "tier": 4,
+      "cost": 1,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_5",
+      "branch": "hp",
+      "tier": 5,
+      "cost": 2,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_6",
+      "branch": "hp",
+      "tier": 6,
+      "cost": 2,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_7",
+      "branch": "hp",
+      "tier": 7,
+      "cost": 2,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_8",
+      "branch": "hp",
+      "tier": 8,
+      "cost": 2,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_9",
+      "branch": "hp",
+      "tier": 9,
+      "cost": 3,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_10",
+      "branch": "hp",
+      "tier": 10,
+      "cost": 3,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_11",
+      "branch": "hp",
+      "tier": 11,
+      "cost": 3,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_12",
+      "branch": "hp",
+      "tier": 12,
+      "cost": 3,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_13",
+      "branch": "hp",
+      "tier": 13,
+      "cost": 4,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_14",
+      "branch": "hp",
+      "tier": 14,
+      "cost": 4,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_15",
+      "branch": "hp",
+      "tier": 15,
+      "cost": 4,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_16",
+      "branch": "hp",
+      "tier": 16,
+      "cost": 4,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_17",
+      "branch": "hp",
+      "tier": 17,
+      "cost": 5,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_18",
+      "branch": "hp",
+      "tier": 18,
+      "cost": 5,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_19",
+      "branch": "hp",
+      "tier": 19,
+      "cost": 5,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_20",
+      "branch": "hp",
+      "tier": 20,
+      "cost": 5,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_21",
+      "branch": "hp",
+      "tier": 21,
+      "cost": 6,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_22",
+      "branch": "hp",
+      "tier": 22,
+      "cost": 6,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_23",
+      "branch": "hp",
+      "tier": 23,
+      "cost": 6,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_24",
+      "branch": "hp",
+      "tier": 24,
+      "cost": 6,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_25",
+      "branch": "hp",
+      "tier": 25,
+      "cost": 7,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_26",
+      "branch": "hp",
+      "tier": 26,
+      "cost": 7,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_27",
+      "branch": "hp",
+      "tier": 27,
+      "cost": 7,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_28",
+      "branch": "hp",
+      "tier": 28,
+      "cost": 7,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_29",
+      "branch": "hp",
+      "tier": 29,
+      "cost": 8,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "hp_30",
+      "branch": "hp",
+      "tier": 30,
+      "cost": 8,
+      "effect": {
+        "stat": "hpPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_1",
+      "branch": "defPct",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_2",
+      "branch": "defPct",
+      "tier": 2,
+      "cost": 1,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_3",
+      "branch": "defPct",
+      "tier": 3,
+      "cost": 1,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_4",
+      "branch": "defPct",
+      "tier": 4,
+      "cost": 1,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_5",
+      "branch": "defPct",
+      "tier": 5,
+      "cost": 2,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_6",
+      "branch": "defPct",
+      "tier": 6,
+      "cost": 2,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_7",
+      "branch": "defPct",
+      "tier": 7,
+      "cost": 2,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_8",
+      "branch": "defPct",
+      "tier": 8,
+      "cost": 2,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_9",
+      "branch": "defPct",
+      "tier": 9,
+      "cost": 3,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_10",
+      "branch": "defPct",
+      "tier": 10,
+      "cost": 3,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_11",
+      "branch": "defPct",
+      "tier": 11,
+      "cost": 3,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_12",
+      "branch": "defPct",
+      "tier": 12,
+      "cost": 3,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_13",
+      "branch": "defPct",
+      "tier": 13,
+      "cost": 4,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_14",
+      "branch": "defPct",
+      "tier": 14,
+      "cost": 4,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_15",
+      "branch": "defPct",
+      "tier": 15,
+      "cost": 4,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_16",
+      "branch": "defPct",
+      "tier": 16,
+      "cost": 4,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_17",
+      "branch": "defPct",
+      "tier": 17,
+      "cost": 5,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_18",
+      "branch": "defPct",
+      "tier": 18,
+      "cost": 5,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_19",
+      "branch": "defPct",
+      "tier": 19,
+      "cost": 5,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_20",
+      "branch": "defPct",
+      "tier": 20,
+      "cost": 5,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_21",
+      "branch": "defPct",
+      "tier": 21,
+      "cost": 6,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_22",
+      "branch": "defPct",
+      "tier": 22,
+      "cost": 6,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_23",
+      "branch": "defPct",
+      "tier": 23,
+      "cost": 6,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_24",
+      "branch": "defPct",
+      "tier": 24,
+      "cost": 6,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_25",
+      "branch": "defPct",
+      "tier": 25,
+      "cost": 7,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_26",
+      "branch": "defPct",
+      "tier": 26,
+      "cost": 7,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_27",
+      "branch": "defPct",
+      "tier": 27,
+      "cost": 7,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_28",
+      "branch": "defPct",
+      "tier": 28,
+      "cost": 7,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_29",
+      "branch": "defPct",
+      "tier": 29,
+      "cost": 8,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "def_30",
+      "branch": "defPct",
+      "tier": 30,
+      "cost": 8,
+      "effect": {
+        "stat": "defPct",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_1",
+      "branch": "drop",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_2",
+      "branch": "drop",
+      "tier": 2,
+      "cost": 1,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_3",
+      "branch": "drop",
+      "tier": 3,
+      "cost": 1,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_4",
+      "branch": "drop",
+      "tier": 4,
+      "cost": 2,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_5",
+      "branch": "drop",
+      "tier": 5,
+      "cost": 2,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_6",
+      "branch": "drop",
+      "tier": 6,
+      "cost": 2,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_7",
+      "branch": "drop",
+      "tier": 7,
+      "cost": 3,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_8",
+      "branch": "drop",
+      "tier": 8,
+      "cost": 3,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_9",
+      "branch": "drop",
+      "tier": 9,
+      "cost": 3,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_10",
+      "branch": "drop",
+      "tier": 10,
+      "cost": 4,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_11",
+      "branch": "drop",
+      "tier": 11,
+      "cost": 4,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_12",
+      "branch": "drop",
+      "tier": 12,
+      "cost": 4,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_13",
+      "branch": "drop",
+      "tier": 13,
+      "cost": 5,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_14",
+      "branch": "drop",
+      "tier": 14,
+      "cost": 5,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_15",
+      "branch": "drop",
+      "tier": 15,
+      "cost": 5,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_16",
+      "branch": "drop",
+      "tier": 16,
+      "cost": 6,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_17",
+      "branch": "drop",
+      "tier": 17,
+      "cost": 6,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_18",
+      "branch": "drop",
+      "tier": 18,
+      "cost": 6,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_19",
+      "branch": "drop",
+      "tier": 19,
+      "cost": 7,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "drop_20",
+      "branch": "drop",
+      "tier": 20,
+      "cost": 7,
+      "effect": {
+        "stat": "dropBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_1",
+      "branch": "breakBonus",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_2",
+      "branch": "breakBonus",
+      "tier": 2,
+      "cost": 1,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_3",
+      "branch": "breakBonus",
+      "tier": 3,
+      "cost": 1,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_4",
+      "branch": "breakBonus",
+      "tier": 4,
+      "cost": 1,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_5",
+      "branch": "breakBonus",
+      "tier": 5,
+      "cost": 2,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_6",
+      "branch": "breakBonus",
+      "tier": 6,
+      "cost": 2,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_7",
+      "branch": "breakBonus",
+      "tier": 7,
+      "cost": 2,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_8",
+      "branch": "breakBonus",
+      "tier": 8,
+      "cost": 2,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_9",
+      "branch": "breakBonus",
+      "tier": 9,
+      "cost": 3,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_10",
+      "branch": "breakBonus",
+      "tier": 10,
+      "cost": 3,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_11",
+      "branch": "breakBonus",
+      "tier": 11,
+      "cost": 3,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_12",
+      "branch": "breakBonus",
+      "tier": 12,
+      "cost": 3,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_13",
+      "branch": "breakBonus",
+      "tier": 13,
+      "cost": 4,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_14",
+      "branch": "breakBonus",
+      "tier": 14,
+      "cost": 4,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_15",
+      "branch": "breakBonus",
+      "tier": 15,
+      "cost": 4,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_16",
+      "branch": "breakBonus",
+      "tier": 16,
+      "cost": 4,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_17",
+      "branch": "breakBonus",
+      "tier": 17,
+      "cost": 5,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_18",
+      "branch": "breakBonus",
+      "tier": 18,
+      "cost": 5,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_19",
+      "branch": "breakBonus",
+      "tier": 19,
+      "cost": 5,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_20",
+      "branch": "breakBonus",
+      "tier": 20,
+      "cost": 5,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_21",
+      "branch": "breakBonus",
+      "tier": 21,
+      "cost": 6,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_22",
+      "branch": "breakBonus",
+      "tier": 22,
+      "cost": 6,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_23",
+      "branch": "breakBonus",
+      "tier": 23,
+      "cost": 6,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_24",
+      "branch": "breakBonus",
+      "tier": 24,
+      "cost": 6,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_25",
+      "branch": "breakBonus",
+      "tier": 25,
+      "cost": 7,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_26",
+      "branch": "breakBonus",
+      "tier": 26,
+      "cost": 7,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_27",
+      "branch": "breakBonus",
+      "tier": 27,
+      "cost": 7,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_28",
+      "branch": "breakBonus",
+      "tier": 28,
+      "cost": 7,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_29",
+      "branch": "breakBonus",
+      "tier": 29,
+      "cost": 8,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "break_30",
+      "branch": "breakBonus",
+      "tier": 30,
+      "cost": 8,
+      "effect": {
+        "stat": "breakBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_1",
+      "branch": "healBonus",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_2",
+      "branch": "healBonus",
+      "tier": 2,
+      "cost": 1,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_3",
+      "branch": "healBonus",
+      "tier": 3,
+      "cost": 1,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_4",
+      "branch": "healBonus",
+      "tier": 4,
+      "cost": 1,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_5",
+      "branch": "healBonus",
+      "tier": 5,
+      "cost": 2,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_6",
+      "branch": "healBonus",
+      "tier": 6,
+      "cost": 2,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_7",
+      "branch": "healBonus",
+      "tier": 7,
+      "cost": 2,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_8",
+      "branch": "healBonus",
+      "tier": 8,
+      "cost": 2,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_9",
+      "branch": "healBonus",
+      "tier": 9,
+      "cost": 3,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_10",
+      "branch": "healBonus",
+      "tier": 10,
+      "cost": 3,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_11",
+      "branch": "healBonus",
+      "tier": 11,
+      "cost": 3,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_12",
+      "branch": "healBonus",
+      "tier": 12,
+      "cost": 3,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_13",
+      "branch": "healBonus",
+      "tier": 13,
+      "cost": 4,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_14",
+      "branch": "healBonus",
+      "tier": 14,
+      "cost": 4,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_15",
+      "branch": "healBonus",
+      "tier": 15,
+      "cost": 4,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_16",
+      "branch": "healBonus",
+      "tier": 16,
+      "cost": 4,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_17",
+      "branch": "healBonus",
+      "tier": 17,
+      "cost": 5,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_18",
+      "branch": "healBonus",
+      "tier": 18,
+      "cost": 5,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_19",
+      "branch": "healBonus",
+      "tier": 19,
+      "cost": 5,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_20",
+      "branch": "healBonus",
+      "tier": 20,
+      "cost": 5,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_21",
+      "branch": "healBonus",
+      "tier": 21,
+      "cost": 6,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_22",
+      "branch": "healBonus",
+      "tier": 22,
+      "cost": 6,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_23",
+      "branch": "healBonus",
+      "tier": 23,
+      "cost": 6,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_24",
+      "branch": "healBonus",
+      "tier": 24,
+      "cost": 6,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_25",
+      "branch": "healBonus",
+      "tier": 25,
+      "cost": 7,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_26",
+      "branch": "healBonus",
+      "tier": 26,
+      "cost": 7,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_27",
+      "branch": "healBonus",
+      "tier": 27,
+      "cost": 7,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_28",
+      "branch": "healBonus",
+      "tier": 28,
+      "cost": 7,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_29",
+      "branch": "healBonus",
+      "tier": 29,
+      "cost": 8,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "heal_30",
+      "branch": "healBonus",
+      "tier": 30,
+      "cost": 8,
+      "effect": {
+        "stat": "healBonus",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "crit_rate_1",
+      "branch": "critRate",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_2",
+      "branch": "critRate",
+      "tier": 2,
+      "cost": 1,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_3",
+      "branch": "critRate",
+      "tier": 3,
+      "cost": 1,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_4",
+      "branch": "critRate",
+      "tier": 4,
+      "cost": 1,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_5",
+      "branch": "critRate",
+      "tier": 5,
+      "cost": 2,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_6",
+      "branch": "critRate",
+      "tier": 6,
+      "cost": 2,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_7",
+      "branch": "critRate",
+      "tier": 7,
+      "cost": 2,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_8",
+      "branch": "critRate",
+      "tier": 8,
+      "cost": 2,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_9",
+      "branch": "critRate",
+      "tier": 9,
+      "cost": 3,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_10",
+      "branch": "critRate",
+      "tier": 10,
+      "cost": 3,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_11",
+      "branch": "critRate",
+      "tier": 11,
+      "cost": 3,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_12",
+      "branch": "critRate",
+      "tier": 12,
+      "cost": 3,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_13",
+      "branch": "critRate",
+      "tier": 13,
+      "cost": 4,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_14",
+      "branch": "critRate",
+      "tier": 14,
+      "cost": 4,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_15",
+      "branch": "critRate",
+      "tier": 15,
+      "cost": 4,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_16",
+      "branch": "critRate",
+      "tier": 16,
+      "cost": 4,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_17",
+      "branch": "critRate",
+      "tier": 17,
+      "cost": 5,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_18",
+      "branch": "critRate",
+      "tier": 18,
+      "cost": 5,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_19",
+      "branch": "critRate",
+      "tier": 19,
+      "cost": 5,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_20",
+      "branch": "critRate",
+      "tier": 20,
+      "cost": 5,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_21",
+      "branch": "critRate",
+      "tier": 21,
+      "cost": 6,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_22",
+      "branch": "critRate",
+      "tier": 22,
+      "cost": 6,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_23",
+      "branch": "critRate",
+      "tier": 23,
+      "cost": 6,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_24",
+      "branch": "critRate",
+      "tier": 24,
+      "cost": 6,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_25",
+      "branch": "critRate",
+      "tier": 25,
+      "cost": 7,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_26",
+      "branch": "critRate",
+      "tier": 26,
+      "cost": 7,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_27",
+      "branch": "critRate",
+      "tier": 27,
+      "cost": 7,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_28",
+      "branch": "critRate",
+      "tier": 28,
+      "cost": 7,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_29",
+      "branch": "critRate",
+      "tier": 29,
+      "cost": 8,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_rate_30",
+      "branch": "critRate",
+      "tier": 30,
+      "cost": 8,
+      "effect": {
+        "stat": "critRate",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "crit_dmg_1",
+      "branch": "critDamage",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_2",
+      "branch": "critDamage",
+      "tier": 2,
+      "cost": 1,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_3",
+      "branch": "critDamage",
+      "tier": 3,
+      "cost": 1,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_4",
+      "branch": "critDamage",
+      "tier": 4,
+      "cost": 1,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_5",
+      "branch": "critDamage",
+      "tier": 5,
+      "cost": 2,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_6",
+      "branch": "critDamage",
+      "tier": 6,
+      "cost": 2,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_7",
+      "branch": "critDamage",
+      "tier": 7,
+      "cost": 2,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_8",
+      "branch": "critDamage",
+      "tier": 8,
+      "cost": 2,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_9",
+      "branch": "critDamage",
+      "tier": 9,
+      "cost": 3,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_10",
+      "branch": "critDamage",
+      "tier": 10,
+      "cost": 3,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_11",
+      "branch": "critDamage",
+      "tier": 11,
+      "cost": 3,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_12",
+      "branch": "critDamage",
+      "tier": 12,
+      "cost": 3,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_13",
+      "branch": "critDamage",
+      "tier": 13,
+      "cost": 4,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_14",
+      "branch": "critDamage",
+      "tier": 14,
+      "cost": 4,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_15",
+      "branch": "critDamage",
+      "tier": 15,
+      "cost": 4,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_16",
+      "branch": "critDamage",
+      "tier": 16,
+      "cost": 4,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_17",
+      "branch": "critDamage",
+      "tier": 17,
+      "cost": 5,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_18",
+      "branch": "critDamage",
+      "tier": 18,
+      "cost": 5,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_19",
+      "branch": "critDamage",
+      "tier": 19,
+      "cost": 5,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_20",
+      "branch": "critDamage",
+      "tier": 20,
+      "cost": 5,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_21",
+      "branch": "critDamage",
+      "tier": 21,
+      "cost": 6,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_22",
+      "branch": "critDamage",
+      "tier": 22,
+      "cost": 6,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_23",
+      "branch": "critDamage",
+      "tier": 23,
+      "cost": 6,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_24",
+      "branch": "critDamage",
+      "tier": 24,
+      "cost": 6,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_25",
+      "branch": "critDamage",
+      "tier": 25,
+      "cost": 7,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_26",
+      "branch": "critDamage",
+      "tier": 26,
+      "cost": 7,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_27",
+      "branch": "critDamage",
+      "tier": 27,
+      "cost": 7,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_28",
+      "branch": "critDamage",
+      "tier": 28,
+      "cost": 7,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_29",
+      "branch": "critDamage",
+      "tier": 29,
+      "cost": 8,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "crit_dmg_30",
+      "branch": "critDamage",
+      "tier": 30,
+      "cost": 8,
+      "effect": {
+        "stat": "critDamage",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "skill_dmg_1",
+      "branch": "skillDmg",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "skillDmg",
+        "value": 0.04
+      }
+    },
+    {
+      "id": "skill_dmg_2",
+      "branch": "skillDmg",
+      "tier": 2,
+      "cost": 1,
+      "effect": {
+        "stat": "skillDmg",
+        "value": 0.04
+      }
+    },
+    {
+      "id": "skill_dmg_3",
+      "branch": "skillDmg",
+      "tier": 3,
+      "cost": 2,
+      "effect": {
+        "stat": "skillDmg",
+        "value": 0.04
+      }
+    },
+    {
+      "id": "skill_dmg_4",
+      "branch": "skillDmg",
+      "tier": 4,
+      "cost": 2,
+      "effect": {
+        "stat": "skillDmg",
+        "value": 0.04
+      }
+    },
+    {
+      "id": "skill_dmg_5",
+      "branch": "skillDmg",
+      "tier": 5,
+      "cost": 3,
+      "effect": {
+        "stat": "skillDmg",
+        "value": 0.04
+      }
+    },
+    {
+      "id": "skill_dmg_6",
+      "branch": "skillDmg",
+      "tier": 6,
+      "cost": 3,
+      "effect": {
+        "stat": "skillDmg",
+        "value": 0.04
+      }
+    },
+    {
+      "id": "skill_dmg_7",
+      "branch": "skillDmg",
+      "tier": 7,
+      "cost": 4,
+      "effect": {
+        "stat": "skillDmg",
+        "value": 0.04
+      }
+    },
+    {
+      "id": "skill_dmg_8",
+      "branch": "skillDmg",
+      "tier": 8,
+      "cost": 4,
+      "effect": {
+        "stat": "skillDmg",
+        "value": 0.04
+      }
+    },
+    {
+      "id": "skill_dmg_9",
+      "branch": "skillDmg",
+      "tier": 9,
+      "cost": 5,
+      "effect": {
+        "stat": "skillDmg",
+        "value": 0.04
+      }
+    },
+    {
+      "id": "skill_dmg_10",
+      "branch": "skillDmg",
+      "tier": 10,
+      "cost": 5,
+      "effect": {
+        "stat": "skillDmg",
+        "value": 0.04
+      }
+    },
+    {
+      "id": "ult_charge_1",
+      "branch": "ultCharge",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "ultCharge",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "ult_charge_2",
+      "branch": "ultCharge",
+      "tier": 2,
+      "cost": 1,
+      "effect": {
+        "stat": "ultCharge",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "ult_charge_3",
+      "branch": "ultCharge",
+      "tier": 3,
+      "cost": 2,
+      "effect": {
+        "stat": "ultCharge",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "ult_charge_4",
+      "branch": "ultCharge",
+      "tier": 4,
+      "cost": 2,
+      "effect": {
+        "stat": "ultCharge",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "ult_charge_5",
+      "branch": "ultCharge",
+      "tier": 5,
+      "cost": 3,
+      "effect": {
+        "stat": "ultCharge",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "ult_charge_6",
+      "branch": "ultCharge",
+      "tier": 6,
+      "cost": 3,
+      "effect": {
+        "stat": "ultCharge",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "ult_charge_7",
+      "branch": "ultCharge",
+      "tier": 7,
+      "cost": 4,
+      "effect": {
+        "stat": "ultCharge",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "ult_charge_8",
+      "branch": "ultCharge",
+      "tier": 8,
+      "cost": 4,
+      "effect": {
+        "stat": "ultCharge",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "ult_charge_9",
+      "branch": "ultCharge",
+      "tier": 9,
+      "cost": 5,
+      "effect": {
+        "stat": "ultCharge",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "ult_charge_10",
+      "branch": "ultCharge",
+      "tier": 10,
+      "cost": 5,
+      "effect": {
+        "stat": "ultCharge",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "atk_speed_1",
+      "branch": "atkSpeed",
+      "tier": 1,
+      "cost": 1,
+      "effect": {
+        "stat": "atkSpeedPct",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "atk_speed_2",
+      "branch": "atkSpeed",
+      "tier": 2,
+      "cost": 1,
+      "effect": {
+        "stat": "atkSpeedPct",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "atk_speed_3",
+      "branch": "atkSpeed",
+      "tier": 3,
+      "cost": 2,
+      "effect": {
+        "stat": "atkSpeedPct",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "atk_speed_4",
+      "branch": "atkSpeed",
+      "tier": 4,
+      "cost": 2,
+      "effect": {
+        "stat": "atkSpeedPct",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "atk_speed_5",
+      "branch": "atkSpeed",
+      "tier": 5,
+      "cost": 3,
+      "effect": {
+        "stat": "atkSpeedPct",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "atk_speed_6",
+      "branch": "atkSpeed",
+      "tier": 6,
+      "cost": 3,
+      "effect": {
+        "stat": "atkSpeedPct",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "atk_speed_7",
+      "branch": "atkSpeed",
+      "tier": 7,
+      "cost": 4,
+      "effect": {
+        "stat": "atkSpeedPct",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "atk_speed_8",
+      "branch": "atkSpeed",
+      "tier": 8,
+      "cost": 4,
+      "effect": {
+        "stat": "atkSpeedPct",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "atk_speed_9",
+      "branch": "atkSpeed",
+      "tier": 9,
+      "cost": 5,
+      "effect": {
+        "stat": "atkSpeedPct",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "atk_speed_10",
+      "branch": "atkSpeed",
+      "tier": 10,
+      "cost": 5,
+      "effect": {
+        "stat": "atkSpeedPct",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "start_energy_1",
+      "branch": "startEnergy",
+      "tier": 1,
+      "cost": 2,
+      "effect": {
+        "stat": "startEnergy",
+        "value": 10
+      }
+    },
+    {
+      "id": "start_energy_2",
+      "branch": "startEnergy",
+      "tier": 2,
+      "cost": 4,
+      "effect": {
+        "stat": "startEnergy",
+        "value": 10
+      }
+    },
+    {
+      "id": "start_energy_3",
+      "branch": "startEnergy",
+      "tier": 3,
+      "cost": 6,
+      "effect": {
+        "stat": "startEnergy",
+        "value": 10
+      }
+    },
+    {
+      "id": "start_energy_4",
+      "branch": "startEnergy",
+      "tier": 4,
+      "cost": 8,
+      "effect": {
+        "stat": "startEnergy",
+        "value": 10
+      }
+    },
+    {
+      "id": "start_energy_5",
+      "branch": "startEnergy",
+      "tier": 5,
+      "cost": 10,
+      "effect": {
+        "stat": "startEnergy",
+        "value": 10
+      }
+    },
+    {
+      "id": "cdr_1",
+      "branch": "cooldownReduce",
+      "tier": 1,
+      "cost": 3,
+      "effect": {
+        "stat": "cooldownReduce",
+        "value": 1
+      }
+    },
+    {
+      "id": "cdr_2",
+      "branch": "cooldownReduce",
+      "tier": 2,
+      "cost": 6,
+      "effect": {
+        "stat": "cooldownReduce",
+        "value": 1
+      }
+    },
+    {
+      "id": "cdr_3",
+      "branch": "cooldownReduce",
+      "tier": 3,
+      "cost": 9,
+      "effect": {
+        "stat": "cooldownReduce",
+        "value": 1
+      }
+    },
+    {
+      "id": "cdr_4",
+      "branch": "cooldownReduce",
+      "tier": 4,
+      "cost": 12,
+      "effect": {
+        "stat": "cooldownReduce",
+        "value": 1
+      }
+    },
+    {
+      "id": "cdr_5",
+      "branch": "cooldownReduce",
+      "tier": 5,
+      "cost": 15,
+      "effect": {
+        "stat": "cooldownReduce",
+        "value": 1
+      }
+    }
+  ]
+}

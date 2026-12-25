@@ -15,6 +15,7 @@ import { createProgressStore, type ProgressStore } from './game/progress';
 import { createRemoteLeaderboard } from './game/remoteLeaderboard';
 import { GameSession } from './game/session';
 import { i18n } from './i18n';
+import { bootIdle } from './idle/boot';
 import { SpriteLoader } from './render/spriteLoader';
 import { buildSilhouetteCache } from './render/silhouetteLoader';
 import { Viewport } from './render/viewport';
@@ -99,13 +100,6 @@ async function bootstrap(): Promise<void> {
   i18n.setLocale(preferences.locale);
   i18n.setDocumentLang();
 
-  /*
-   * 手機把關要掛在**畫布外**：它得用真實像素蓋滿整個視窗，而不是跟著 1920×1080 一起縮到三成。
-   * 選單與遊戲共用同一個 —— 兩邊都會被手機的直向擋下來。
-   * The mobile gate mounts **outside the canvas**: it has to fill the viewport in real pixels rather
-   * than shrink to a third along with the 1920×1080 stage. The menu and the game share one: both
-   * get stopped by a portrait phone.
-   */
   const route = parseRoute(window.location.search);
 
   /*
@@ -119,20 +113,8 @@ async function bootstrap(): Promise<void> {
   }
 
   /*
-   * 手機把關要掛在**畫布外**：它得用真實像素蓋滿整個視窗，而不是跟著 1920×1080 一起縮到三成。
-   * 選單與合成遊戲共用同一個 —— 兩邊都會被手機的直向擋下來。
-   * The mobile gate mounts **outside the canvas**: it has to fill the viewport in real pixels rather
-   * than shrink to a third along with the 1920×1080 stage. The menu and the merge game share one:
-   * both get stopped by a portrait phone.
-   */
-  const mobileGate = createMobileGate({ host });
-
-  /*
-   * 分流：`?game=` 決定進哪一個遊戲，沒有參數（或指向未推出的遊戲）就是選單。切換一律重新載入
-   * —— 等級表、物理世界與排行榜憑證都只在進入遊戲的那一刻才建立，選單不預先付這筆成本。
-   * Routing: `?game=` picks a game; no parameter (or a planned game) means the menu. Switching always
-   * reloads: the level table, the physics world and the leaderboard token are built only when a game
-   * is entered, so the menu does not pay for them.
+   * 分流：`?game=` 決定進哪一個遊戲，沒有參數（或指向未推出的遊戲）就是選單。
+   * 只有方團團大作戰（`merge`）要求橫向遊玩，選單與掛機皆支援直向／響應式。
    */
   if (route.kind === 'menu') {
     await bootMenu({ host });
@@ -140,6 +122,13 @@ async function bootstrap(): Promise<void> {
     return;
   }
 
+  if (route.id === 'idle') {
+    await bootIdle({ host, preferences });
+
+    return;
+  }
+
+  const mobileGate = createMobileGate({ host });
   await bootGame({ host, preferences, localStore, mobileGate });
 }
 

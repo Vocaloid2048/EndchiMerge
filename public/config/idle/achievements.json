@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "achievements": [
+    { "id": "clear_ch1", "name": "初次破章", "description": "通關第 1 章", "reward": { "universalFragments": 10 } },
+    { "id": "clear_ch5", "name": "半途而戰", "description": "通關第 5 章", "reward": { "universalFragments": 30 } },
+    { "id": "clear_ch10", "name": "主線終點", "description": "通關第 10 章", "reward": { "universalFragments": 60, "tickets": 5 } },
+    { "id": "first_max_const", "name": "命座圓滿", "description": "首隻角色達到 10 層命座", "reward": { "universalFragments": 50 } },
+    { "id": "clear_100", "name": "百關達成", "description": "首次通關第 100 關", "reward": { "tickets": 10 } },
+    { "id": "set_collect", "name": "套裝收藏", "description": "集齊一套飾物", "reward": { "universalFragments": 20 } },
+    { "id": "endless_120", "name": "深入無盡", "description": "無盡到達 120 層", "reward": { "universalFragments": 20 } },
+    { "id": "endless_150", "name": "無盡行者", "description": "無盡到達 150 層", "reward": { "universalFragments": 30, "tickets": 3 } },
+    { "id": "collect_10", "name": "十方團聚", "description": "擁有 10 名角色", "reward": { "tickets": 5 } },
+    { "id": "collect_all", "name": "全員到齊", "description": "擁有全部角色", "reward": { "tickets": 10 } },
+    { "id": "tech_full", "name": "科技大成", "description": "科技樹全部節點點滿", "reward": { "universalFragments": 30 } },
+    { "id": "loop_once", "name": "輪迴初啟", "description": "完成一次二周目", "reward": { "tickets": 10 } }
+  ]
+}

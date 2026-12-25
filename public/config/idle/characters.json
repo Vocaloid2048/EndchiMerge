@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "characters": [
+    {
+      "id": "admin", "name": "管理員", "rarity": 3, "attribute": "dawn", "role": "tank", "origin": "終末地",
+      "portrait": "character/管理員_img.webp",
+      "base": { "atk": 6, "hp": 115, "def": 8, "atkSpeed": 88, "ultCharge": 1.0 },
+      "activeSkillId": "guard_taunt", "ultimateSkillId": "ult_dawn_bastion",
+      "passive": { "name": "磐石意志", "mods": [{ "stat": "defPct", "value": 0.12 }, { "stat": "hpPct", "value": 0.08 }] }
+    },
+    {
+      "id": "si", "name": "祀", "rarity": 3, "attribute": "flame", "role": "dps", "origin": "終末地",
+      "portrait": "character/祀_img.webp",
+      "base": { "atk": 8, "hp": 120, "def": 5, "atkSpeed": 110, "ultCharge": 1.1 },
+      "activeSkillId": "flame_dot", "ultimateSkillId": "ult_flame_nova",
+      "passive": { "name": "餘火", "mods": [{ "stat": "atkPct", "value": 0.1 }, { "stat": "breakBonus", "value": 0.1 }] }
+    },
+    {
+      "id": "chenqianyu", "name": "陳千語", "rarity": 3, "attribute": "thunder", "role": "dps", "origin": "終末地",
+      "portrait": "character/陳千語_img.webp",
+      "base": { "atk": 8, "hp": 115, "def": 5, "atkSpeed": 118, "ultCharge": 1.05 },
+      "activeSkillId": "thunder_burst", "ultimateSkillId": "ult_thunder_rain",
+      "passive": { "name": "引雷", "mods": [{ "stat": "skillDmg", "value": 0.15 }] }
+    },
+    {
+      "id": "peilika", "name": "佩麗卡", "rarity": 3, "attribute": "tide", "role": "healer", "origin": "終末地",
+      "portrait": "character/佩麗卡_img.webp",
+      "base": { "atk": 6, "hp": 140, "def": 6, "atkSpeed": 100, "ultCharge": 1.1 },
+      "activeSkillId": "tide_heal", "ultimateSkillId": "ult_tide_flow",
+      "passive": { "name": "潮息", "mods": [{ "stat": "healBonus", "value": 0.2 }] }
+    },
+    {
+      "id": "yezhimiao", "name": "夜芷喵", "rarity": 3, "attribute": "shade", "role": "support", "origin": "原創",
+      "portrait": "character/夜芷喵_img.webp",
+      "base": { "atk": 6, "hp": 150, "def": 6, "atkSpeed": 108, "ultCharge": 1.2 },
+      "activeSkillId": "shade_haste", "ultimateSkillId": "ult_shade_chorus",
+      "passive": { "name": "夜行", "mods": [{ "stat": "ultCharge", "value": 0.15 }, { "stat": "atkSpeedPct", "value": 0.05 }] }
+    },
+    {
+      "id": "laiwanting", "name": "萊萬汀", "rarity": 2, "attribute": "flame", "role": "dps", "origin": "終末地",
+      "portrait": "character/萊萬汀_img.webp",
+      "base": { "atk": 8, "hp": 115, "def": 5, "atkSpeed": 106, "ultCharge": 1.1 },
+      "activeSkillId": "flame_cleave", "ultimateSkillId": "ult_flame_heart",
+      "passive": { "name": "焚身", "mods": [{ "stat": "atkPct", "value": 0.1 }] }
+    },
+    {
+      "id": "jieerpeita", "name": "潔爾佩塔", "rarity": 2, "attribute": "frost", "role": "control", "origin": "終末地",
+      "portrait": "character/潔爾佩塔_img.webp",
+      "base": { "atk": 7, "hp": 125, "def": 5, "atkSpeed": 114, "ultCharge": 1.1 },
+      "activeSkillId": "frost_lock", "ultimateSkillId": "ult_frost_judge",
+      "passive": { "name": "凝霜", "mods": [{ "stat": "skillDmg", "value": 0.1 }] }
+    },
+    {
+      "id": "tangtang", "name": "湯湯", "rarity": 2, "attribute": "storm", "role": "support", "origin": "終末地",
+      "portrait": "character/湯湯_img.webp",
+      "base": { "atk": 6, "hp": 145, "def": 6, "atkSpeed": 104, "ultCharge": 1.15 },
+      "activeSkillId": "storm_bless", "ultimateSkillId": "ult_storm_tide",
+      "passive": { "name": "順風", "mods": [{ "stat": "ultCharge", "value": 0.12 }] }
+    },
+    {
+      "id": "mifu", "name": "弭弗", "rarity": 2, "attribute": "stone", "role": "tank", "origin": "終末地",
+      "portrait": "character/弭弗_img.webp",
+      "base": { "atk": 5, "hp": 195, "def": 10, "atkSpeed": 85, "ultCharge": 1.0 },
+      "activeSkillId": "guard_taunt", "ultimateSkillId": "ult_guard_stand",
+      "passive": { "name": "山嶽", "mods": [{ "stat": "hpPct", "value": 0.1 }, { "stat": "defPct", "value": 0.08 }] }
+    },
+    {
+      "id": "zhuangfangyi", "name": "莊方宜", "rarity": 2, "attribute": "dawn", "role": "healer", "origin": "終末地",
+      "portrait": "character/莊方宜_img.webp",
+      "base": { "atk": 6, "hp": 135, "def": 6, "atkSpeed": 98, "ultCharge": 1.15 },
+      "activeSkillId": "dawn_bless", "ultimateSkillId": "ult_heal_all",
+      "passive": { "name": "晨露", "mods": [{ "stat": "healBonus", "value": 0.18 }] }
+    },
+    {
+      "id": "jue", "name": "訣", "rarity": 2, "attribute": "shade", "role": "dps", "origin": "終末地",
+      "portrait": "character/訣_img.webp",
+      "base": { "atk": 8, "hp": 120, "def": 5, "atkSpeed": 112, "ultCharge": 1.05 },
+      "activeSkillId": "break_shot", "ultimateSkillId": "ult_break_world",
+      "passive": { "name": "破曉", "mods": [{ "stat": "breakBonus", "value": 0.15 }, { "stat": "atkPct", "value": 0.08 }] }
+    },
+    {
+      "id": "yifeng", "name": "伊馮", "rarity": 1, "attribute": "frost", "role": "dps", "origin": "終末地",
+      "portrait": "character/伊馮_img.webp",
+      "base": { "atk": 8, "hp": 112, "def": 5, "atkSpeed": 120, "ultCharge": 1.0 },
+      "activeSkillId": "flame_cleave", "ultimateSkillId": "ult_frost_judge",
+      "passive": { "name": "冷靜", "mods": [{ "stat": "atkPct", "value": 0.06 }] }
+    },
+    {
+      "id": "luoxi", "name": "洛茜", "rarity": 1, "attribute": "tide", "role": "support", "origin": "終末地",
+      "portrait": "character/洛茜_img.webp",
+      "base": { "atk": 6, "hp": 140, "def": 6, "atkSpeed": 110, "ultCharge": 1.1 },
+      "activeSkillId": "support_focus", "ultimateSkillId": "ult_energy_surge",
+      "passive": { "name": "巧手", "mods": [{ "stat": "ultCharge", "value": 0.1 }] }
+    },
+    {
+      "id": "kamiu", "name": "卡繆", "rarity": 1, "attribute": "thunder", "role": "control", "origin": "終末地",
+      "portrait": "character/卡繆_img.webp",
+      "base": { "atk": 7, "hp": 125, "def": 5, "atkSpeed": 112, "ultCharge": 1.08 },
+      "activeSkillId": "frost_lock", "ultimateSkillId": "ult_thunder_rain",
+      "passive": { "name": "感電", "mods": [{ "stat": "skillDmg", "value": 0.08 }] }
+    },
+    {
+      "id": "linuo", "name": "梨諾", "rarity": 1, "attribute": "storm", "role": "healer", "origin": "終末地",
+      "portrait": "character/梨諾_img.webp",
+      "base": { "atk": 6, "hp": 130, "def": 6, "atkSpeed": 102, "ultCharge": 1.05 },
+      "activeSkillId": "heal_wave", "ultimateSkillId": "ult_storm_tide",
+      "passive": { "name": "微風", "mods": [{ "stat": "healBonus", "value": 0.12 }] }
+    },
+    {
+      "id": "tifuluosi", "name": "提弗洛斯", "rarity": 1, "attribute": "flame", "role": "tank", "origin": "終末地",
+      "portrait": "character/提弗洛斯_img.webp",
+      "base": { "atk": 5, "hp": 182, "def": 9, "atkSpeed": 90, "ultCharge": 1.0 },
+      "activeSkillId": "guard_taunt", "ultimateSkillId": "ult_dawn_bastion",
+      "passive": { "name": "烈焰甲", "mods": [{ "stat": "hpPct", "value": 0.08 }] }
+    },
+    {
+      "id": "bieli", "name": "別禮", "rarity": 1, "attribute": "stone", "role": "dps", "origin": "終末地",
+      "portrait": "character/別禮_img.webp",
+      "base": { "atk": 8, "hp": 120, "def": 5, "atkSpeed": 100, "ultCharge": 1.05 },
+      "activeSkillId": "stone_break", "ultimateSkillId": "ult_stone_hammer",
+      "passive": { "name": "沉著", "mods": [{ "stat": "atkPct", "value": 0.06 }] }
+    },
+    {
+      "id": "aierdaila", "name": "艾爾黛拉", "rarity": 1, "attribute": "shade", "role": "healer", "origin": "終末地",
+      "portrait": "character/艾爾黛拉_img.webp",
+      "base": { "atk": 6, "hp": 136, "def": 6, "atkSpeed": 96, "ultCharge": 1.08 },
+      "activeSkillId": "tide_heal", "ultimateSkillId": "ult_heal_all",
+      "passive": { "name": "靜默", "mods": [{ "stat": "healBonus", "value": 0.12 }] }
+    },
+    {
+      "id": "lifeng", "name": "黎風", "rarity": 1, "attribute": "thunder", "role": "dps", "origin": "終末地",
+      "portrait": "character/黎風_img.webp",
+      "base": { "atk": 8, "hp": 115, "def": 5, "atkSpeed": 115, "ultCharge": 1.0 },
+      "activeSkillId": "thunder_burst", "ultimateSkillId": "ult_thunder_rain",
+      "passive": { "name": "疾風", "mods": [{ "stat": "atkSpeedPct", "value": 0.1 }] }
+    },
+    {
+      "id": "yujin", "name": "餘燼", "rarity": 1, "attribute": "frost", "role": "control", "origin": "終末地",
+      "portrait": "character/餘燼_img.webp",
+      "base": { "atk": 7, "hp": 128, "def": 6, "atkSpeed": 108, "ultCharge": 1.05 },
+      "activeSkillId": "frost_lock", "ultimateSkillId": "ult_frost_judge",
+      "passive": { "name": "餘溫", "mods": [{ "stat": "breakBonus", "value": 0.08 }] }
+    },
+    {
+      "id": "zhouxue", "name": "晝雪", "rarity": 1, "attribute": "tide", "role": "support", "origin": "終末地",
+      "portrait": "character/晝雪_img.webp",
+      "base": { "atk": 6, "hp": 145, "def": 6, "atkSpeed": 106, "ultCharge": 1.12 },
+      "activeSkillId": "support_focus", "ultimateSkillId": "ult_energy_surge",
+      "passive": { "name": "雪霽", "mods": [{ "stat": "ultCharge", "value": 0.1 }] }
+    }
+  ]
+}

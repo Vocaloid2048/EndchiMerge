@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "bosses": [
+    {
+      "id": "endless_1", "name": "無盡・霜牙", "attribute": "frost",
+      "shield": { "hpFactor": 0.4, "attributes": ["frost"] }, "controlImmune": true, "enrageRound": 14,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.2 },
+        { "type": "attack", "target": "all", "multiplier": 0.75 },
+        { "type": "charge", "rounds": 2, "effects": [{ "kind": "damage", "multiplier": 2.5, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "endless_2", "name": "無盡・鳴雷", "attribute": "thunder",
+      "shield": { "hpFactor": 0.4, "attributes": ["thunder"] }, "controlImmune": true, "enrageRound": 14,
+      "pattern": [
+        { "type": "attack", "target": "all", "multiplier": 0.8 },
+        { "type": "summon", "count": 1, "mob": { "hpFactor": 0.06, "atkFactor": 0.32, "defFactor": 0.5, "attribute": "thunder" } },
+        { "type": "attack", "target": "single", "multiplier": 1.2 },
+        { "type": "charge", "rounds": 2, "effects": [{ "kind": "damage", "multiplier": 2.6, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "endless_3", "name": "無盡・嵐災", "attribute": "storm",
+      "shield": { "hpFactor": 0.42, "attributes": ["storm"] }, "controlImmune": true, "enrageRound": 14,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.25 },
+        { "type": "debuff", "stat": "def", "amount": -0.2, "rounds": 2 },
+        { "type": "attack", "target": "all", "multiplier": 0.8 },
+        { "type": "charge", "rounds": 3, "effects": [{ "kind": "damage", "multiplier": 2.8, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "endless_4", "name": "無盡・潮噬", "attribute": "tide",
+      "shield": { "hpFactor": 0.42, "attributes": ["tide"] }, "controlImmune": true, "enrageRound": 14,
+      "pattern": [
+        { "type": "attack", "target": "all", "multiplier": 0.8 },
+        { "type": "buff", "stat": "def", "amount": 0.2, "rounds": 2 },
+        { "type": "attack", "target": "single", "multiplier": 1.25 },
+        { "type": "charge", "rounds": 2, "effects": [{ "kind": "damage", "multiplier": 2.7, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "endless_5", "name": "無盡・磐嶽", "attribute": "stone",
+      "shield": { "hpFactor": 0.45, "attributes": ["stone"] }, "controlImmune": true, "enrageRound": 13,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.3 },
+        { "type": "buff", "stat": "atk", "amount": 0.2, "rounds": 3 },
+        { "type": "attack", "target": "all", "multiplier": 0.8 },
+        { "type": "charge", "rounds": 3, "effects": [{ "kind": "damage", "multiplier": 3.0, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "endless_6", "name": "無盡・曦罰", "attribute": "dawn",
+      "shield": { "hpFactor": 0.45, "attributes": ["dawn"] }, "controlImmune": true, "enrageRound": 13,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.3 },
+        { "type": "summon", "count": 2, "mob": { "hpFactor": 0.05, "atkFactor": 0.3, "defFactor": 0.5, "attribute": "dawn" } },
+        { "type": "attack", "target": "all", "multiplier": 0.8 },
+        { "type": "charge", "rounds": 2, "effects": [{ "kind": "damage", "multiplier": 2.8, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "endless_7", "name": "無盡・黯潮", "attribute": "shade",
+      "shield": { "hpFactor": 0.45, "attributes": ["shade"] }, "controlImmune": true, "enrageRound": 13,
+      "pattern": [
+        { "type": "debuff", "stat": "dmgTaken", "amount": 0.15, "rounds": 2 },
+        { "type": "attack", "target": "all", "multiplier": 0.85 },
+        { "type": "attack", "target": "single", "multiplier": 1.3 },
+        { "type": "charge", "rounds": 3, "effects": [{ "kind": "damage", "multiplier": 3.0, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "endless_8", "name": "無盡・煉獄", "attribute": "flame",
+      "shield": { "hpFactor": 0.48, "attributes": ["flame"] }, "controlImmune": true, "enrageRound": 13,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.35 },
+        { "type": "buff", "stat": "atk", "amount": 0.25, "rounds": 2 },
+        { "type": "attack", "target": "all", "multiplier": 0.85 },
+        { "type": "charge", "rounds": 3, "effects": [{ "kind": "damage", "multiplier": 3.2, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "endless_9", "name": "無盡・雙相", "attribute": "dawn",
+      "shield": { "hpFactor": 0.5, "attributes": ["flame", "shade"] }, "controlImmune": true, "enrageRound": 12,
+      "pattern": [
+        { "type": "attack", "target": "all", "multiplier": 0.85 },
+        { "type": "debuff", "stat": "atk", "amount": -0.2, "rounds": 2 },
+        { "type": "summon", "count": 1, "mob": { "hpFactor": 0.06, "atkFactor": 0.34, "defFactor": 0.5, "attribute": "shade" } },
+        { "type": "charge", "rounds": 3, "effects": [{ "kind": "damage", "multiplier": 3.2, "target": "allEnemies" }] }
+      ]
+    },
+    {
+      "id": "endless_10", "name": "無盡・終焉", "attribute": "shade",
+      "shield": { "hpFactor": 0.5, "attributes": ["dawn", "shade", "flame"] }, "controlImmune": true, "enrageRound": 12,
+      "pattern": [
+        { "type": "attack", "target": "single", "multiplier": 1.4 },
+        { "type": "attack", "target": "all", "multiplier": 0.9 },
+        { "type": "buff", "stat": "atk", "amount": 0.25, "rounds": 2 },
+        { "type": "charge", "rounds": 3, "effects": [{ "kind": "damage", "multiplier": 3.4, "target": "allEnemies" }] }
+      ]
+    }
+  ]
+}

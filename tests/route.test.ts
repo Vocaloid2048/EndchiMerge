@@ -15,6 +15,7 @@ describe('parseRoute', () => {
   it('opens a playable game', () => {
     expect(parseRoute('?game=merge')).toEqual({ kind: 'game', id: 'merge' });
     expect(parseRoute('?game=citybloxx')).toEqual({ kind: 'game', id: 'citybloxx' });
+    expect(parseRoute('?game=idle')).toEqual({ kind: 'game', id: 'idle' });
   });
 
   it('accepts the query without a leading question mark', () => {
@@ -42,5 +43,7 @@ describe('gameHref', () => {
     expect(gameHref('merge')).toBe('?game=merge');
     expect(parseRoute(gameHref('merge'))).toEqual({ kind: 'game', id: 'merge' });
     expect(parseRoute(gameHref('citybloxx'))).toEqual({ kind: 'game', id: 'citybloxx' });
+    expect(gameHref('idle')).toBe('?game=idle');
+    expect(parseRoute(gameHref('idle'))).toEqual({ kind: 'game', id: 'idle' });
   });
 });

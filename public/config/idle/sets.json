@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "sets": [
+    {
+      "id": "set_ember",
+      "name": "熾心套",
+      "twoPiece": [{ "stat": "atkPct", "value": 0.08 }],
+      "fourPiece": [{ "stat": "cooldownReduce", "value": 1 }]
+    },
+    {
+      "id": "set_tide",
+      "name": "潮息套",
+      "twoPiece": [{ "stat": "hpPct", "value": 0.08 }],
+      "fourPiece": [{ "stat": "startEnergy", "value": 30 }]
+    },
+    {
+      "id": "set_stone",
+      "name": "磐石套",
+      "twoPiece": [{ "stat": "defPct", "value": 0.08 }],
+      "fourPiece": [{ "stat": "breakBonus", "value": 0.15 }]
+    },
+    {
+      "id": "set_star",
+      "name": "星輝套",
+      "twoPiece": [{ "stat": "atkPct", "value": 0.06 }, { "stat": "hpPct", "value": 0.06 }],
+      "fourPiece": [{ "stat": "offlineBonus", "value": 0.15 }]
+    }
+  ]
+}
