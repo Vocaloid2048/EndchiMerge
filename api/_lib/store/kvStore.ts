@@ -9,6 +9,7 @@
  */
 
 import type { BoardCategory } from '../db/dialect.js';
+import { DEFAULT_RUN_GAME, isRunGame, type RunGame } from '../games.js';
 import { DEFAULT_RUN_MODE, isRunMode, type RunMode } from '../modes.js';
 import { newRunId } from '../tokens.js';
 import {
@@ -60,24 +61,31 @@ const SCORE_PREFIX = 'score:';
 const PROFILE_PREFIX = 'profile:';
 const REQUEST_PREFIX = 'req:';
 
-/** 一位玩家在一個模式下一列：`profile:<裝置>:<模式>`。 */
-function profileKey(deviceId: string, mode: RunMode): string {
-  return `${PROFILE_PREFIX}${deviceId}:${mode}`;
+/** 一位玩家在一個遊戲的一個模式下一列：`profile:<裝置>:<遊戲>:<模式>`。 */
+function profileKey(deviceId: string, game: RunGame, mode: RunMode): string {
+  return `${PROFILE_PREFIX}${deviceId}:${game}:${mode}`;
 }
 
 function matchesMode(row: ProfileRow, mode: RunMode | null): boolean {
   return mode === null || row.mode === mode;
 }
 
+function matchesGame(row: ProfileRow, game: RunGame): boolean {
+  return (row.game ?? DEFAULT_RUN_GAME) === game;
+}
+
 /**
- * 舊列的 `mode` 可能不存在（這個欄位是後加的）；讀回來時補成新玩法，榜的篩選才不會漏掉它。
- * Old rows may lack `mode` (the field was added later); reading them as the new mode keeps them on
- * that filter instead of vanishing from every board.
+ * 舊列的 `mode`／`game` 可能不存在（欄位是後加的）；讀回來時補成新玩法／方團團大作戰，榜的篩選才不會漏掉它。
+ * Old rows may lack `mode` / `game` (the fields were added later); reading them as the new mode and
+ * merge keeps them on that filter instead of vanishing from every board.
  */
 function normaliseProfile(row: ProfileRow | null): ProfileRow | null {
   if (row === null) return null;
 
-  return isRunMode(row.mode) ? row : { ...row, mode: DEFAULT_RUN_MODE };
+  const mode = isRunMode(row.mode) ? row.mode : DEFAULT_RUN_MODE;
+  const game = isRunGame(row.game) ? row.game : DEFAULT_RUN_GAME;
+
+  return mode === row.mode && game === row.game ? row : { ...row, mode, game };
 }
 
 export class KvStore implements Store {
@@ -151,7 +159,8 @@ export class KvStore implements Store {
   }
 
   private async mergeProfile(row: ScoreRow): Promise<void> {
-    const previous = await this.getProfile(row.deviceId, row.mode);
+    const game = row.game ?? DEFAULT_RUN_GAME;
+    const previous = await this.getProfile(row.deviceId, row.mode, game);
     const userTag = await resolveUserTag({
       displayName: row.displayName,
       current: previous?.userTag ?? '',
@@ -159,51 +168,67 @@ export class KvStore implements Store {
       deviceId: row.deviceId,
       isTaken: (tag) => this.isUserTagTaken(row.displayName, tag, row.deviceId),
     });
-    const updated = applyProfileUpdate(previous, row, userTag);
+    const updated = applyProfileUpdate(previous, { ...row, game }, userTag);
 
-    await kv().put(profileKey(row.deviceId, row.mode), JSON.stringify(updated));
+    await kv().put(profileKey(row.deviceId, game, row.mode), JSON.stringify(updated));
   }
 
-  async getProfile(deviceId: string, mode: RunMode = DEFAULT_RUN_MODE): Promise<ProfileRow | null> {
-    const value = await kv().get(profileKey(deviceId, mode), 'json');
+  async getProfile(
+    deviceId: string,
+    mode: RunMode = DEFAULT_RUN_MODE,
+    game: RunGame = DEFAULT_RUN_GAME,
+  ): Promise<ProfileRow | null> {
+    const value = await kv().get(profileKey(deviceId, game, mode), 'json');
     if (value !== null) return normaliseProfile(value as ProfileRow | null);
 
+    if (game !== DEFAULT_RUN_GAME) return null;
+
     /*
-     * 升級前的鍵是 `profile:<裝置>`（沒有模式）。它只可能屬於新玩法，所以在新玩法下讀到就順手
-     * 搬到新鍵再刪掉舊鍵 —— 不搬的話，這次提交會寫出第二列，榜上同一個人就出現兩次。
-     * The pre-upgrade key was `profile:<device>` (no mode). It can only be the new mode, so reading
-     * it under that mode moves it to the new key and deletes the old one — leaving it would make the
-     * next submission write a second row and put the same player on the board twice.
+     * 升級前的鍵是 `profile:<裝置>:<模式>`（沒有遊戲）；更早是 `profile:<裝置>`（連模式都沒有）。
+     * 兩者都只可能屬於方團團大作戰，讀到就順手搬到新鍵再刪掉舊鍵，否則下一次提交會寫出第二列，
+     * 榜上同一個人就出現兩次。
+     * The pre-game key was `profile:<device>:<mode>` and the even earlier one `profile:<device>`.
+     * Both can only belong to merge, so reading them moves the row to the new key and deletes the old
+     * one — leaving it would make the next submission write a second row and duplicate the player.
      */
-    if (mode !== DEFAULT_RUN_MODE) return null;
+    const legacyKeys: string[] = [`${PROFILE_PREFIX}${deviceId}:${mode}`];
+    if (mode === DEFAULT_RUN_MODE) legacyKeys.push(PROFILE_PREFIX + deviceId);
 
-    const legacy = await kv().get(PROFILE_PREFIX + deviceId, 'json');
-    const row = normaliseProfile(legacy as ProfileRow | null);
-    if (row === null) return null;
+    for (const legacyKey of legacyKeys) {
+      const legacy = await kv().get(legacyKey, 'json');
+      const row = normaliseProfile(legacy as ProfileRow | null);
+      if (row === null) continue;
 
-    await kv().put(profileKey(deviceId, mode), JSON.stringify(row));
-    await kv().delete(PROFILE_PREFIX + deviceId);
+      await kv().put(profileKey(deviceId, game, mode), JSON.stringify({ ...row, mode, game }));
+      await kv().delete(legacyKey);
 
-    return row;
+      return { ...row, mode, game };
+    }
+
+    return null;
   }
 
   async topProfiles(
     category: BoardCategory,
     limit: number,
     mode: RunMode | null = null,
+    game: RunGame = DEFAULT_RUN_GAME,
   ): Promise<ProfileRow[]> {
     const rows: ProfileRow[] = [];
     for await (const row of this.eachProfile()) {
-      if (row.bestScore > 0 && matchesMode(row, mode)) rows.push(row);
+      if (row.bestScore > 0 && matchesMode(row, mode) && matchesGame(row, game)) rows.push(row);
     }
     rows.sort((a, b) => compareProfiles(category, a, b));
     return rows.slice(0, Math.max(0, limit));
   }
 
-  async countProfiles(mode: RunMode | null = null): Promise<number> {
+  async countProfiles(
+    mode: RunMode | null = null,
+    game: RunGame = DEFAULT_RUN_GAME,
+  ): Promise<number> {
     let count = 0;
     for await (const row of this.eachProfile()) {
-      if (row.bestScore > 0 && matchesMode(row, mode)) count += 1;
+      if (row.bestScore > 0 && matchesMode(row, mode) && matchesGame(row, game)) count += 1;
     }
     return count;
   }
@@ -220,9 +245,11 @@ export class KvStore implements Store {
     probe: RankProbe,
     category: BoardCategory,
     mode: RunMode | null = null,
+    game: RunGame = probe.game ?? DEFAULT_RUN_GAME,
   ): Promise<number> {
     const probeRow: ProfileRow = {
       deviceId: probe.deviceId,
+      game,
       mode: probe.mode ?? DEFAULT_RUN_MODE,
       displayName: '',
       userTag: '',
@@ -237,6 +264,7 @@ export class KvStore implements Store {
     for await (const row of this.eachProfile()) {
       if (row.bestScore <= 0) continue;
       if (!matchesMode(row, mode)) continue;
+      if (!matchesGame(row, game)) continue;
       if (compareProfiles(category, row, probeRow) < 0) ahead += 1;
     }
     return ahead + 1;

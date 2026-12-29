@@ -156,6 +156,47 @@ describe('KvStore — 模式 / modes', () => {
     expect(await store.countPlayers()).toBe(1);
   });
 
+  it('keeps each game on its own row and board', async () => {
+    await store.saveScore(makeScore({ runId: 'r1', deviceId: 'd', game: 'merge', score: 100 }));
+    await store.saveScore(makeScore({ runId: 'r2', deviceId: 'd', game: 'citybloxx', score: 900 }));
+    await store.saveScore(
+      makeScore({ runId: 'r3', deviceId: 'd', game: 'citybloxx', mode: 'traditional', score: 50 }),
+    );
+
+    expect((await store.getProfile('d', 'new', 'merge'))?.bestScore).toBe(100);
+    expect((await store.getProfile('d', 'new', 'citybloxx'))?.bestScore).toBe(900);
+    expect((await store.getProfile('d', 'traditional', 'citybloxx'))?.bestScore).toBe(50);
+    expect(await store.countProfiles(null, 'citybloxx')).toBe(2);
+    expect(await store.countProfiles(null, 'merge')).toBe(1);
+    expect(await store.countPlayers()).toBe(1);
+
+    const mergeBoard = await store.topProfiles('score', 10, null, 'merge');
+    expect(mergeBoard.map((row) => row.bestScore)).toEqual([100]);
+    const cityBoard = await store.topProfiles('score', 10, null, 'citybloxx');
+    expect(cityBoard.map((row) => row.bestScore)).toEqual([900, 50]);
+  });
+
+  it('migrates the pre-game mode-scoped key into the merge namespace', async () => {
+    await kv.put(
+      'profile:legacy:new',
+      JSON.stringify({
+        deviceId: 'legacy',
+        mode: 'new',
+        displayName: '舊玩家',
+        userTag: '0002',
+        bestScore: 500,
+        bestDurationMs: 0,
+        bestMaxCombo: 1,
+        bestMerges: 2,
+        bestAtMs: 1,
+      }),
+    );
+
+    expect((await store.getProfile('legacy'))?.bestScore).toBe(500);
+    expect(await kv.get('profile:legacy:new')).toBeNull();
+    expect((await store.getProfile('legacy', 'new', 'merge'))?.game).toBe('merge');
+  });
+
   it('moves a legacy profile key to the new one instead of duplicating the player', async () => {
     await kv.put(
       'profile:legacy',

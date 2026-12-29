@@ -150,7 +150,7 @@ describe('board order — 四個鍵的語意要一致 / the four keys mean the s
   });
 
   it('keeps the shared key list free of dialect syntax', () => {
-    expect(BOARD_ORDER_KEYS).toBe('best_score desc, best_at asc, device_id asc, mode asc');
+    expect(BOARD_ORDER_KEYS).toBe('best_score desc, best_at asc, device_id asc, game asc, mode asc');
     expect(BOARD_ORDER_KEYS).not.toContain('nulls');
   });
 });
@@ -187,9 +187,9 @@ describe('writes — 形狀差異 / shape differences', () => {
 
   it('takes one placeholder per bound column, including the submission time', () => {
     for (const dialect of DIALECTS) {
-      /* 12 個成績欄位 ＋ `mode`。 */
-      /* Twelve score columns plus `mode`. */
-      expect(placeholderCount(dialect.insertScore(), dialect), dialect.name).toBe(13);
+      /* 12 個成績欄位 ＋ `mode` ＋ `game`。 */
+      /* Twelve score columns plus `mode` and `game`. */
+      expect(placeholderCount(dialect.insertScore(), dialect), dialect.name).toBe(14);
       /* `scores.created_at` 是綁定值，不靠 DDL 預設值。
          `scores.created_at` is a bound value, not a DDL default. */
       expect(dialect.insertScore(), dialect.name).toContain('created_at');
@@ -242,11 +242,11 @@ describe('writes — 形狀差異 / shape differences', () => {
   });
 
   it('uses max() on SQLite and greatest() elsewhere', () => {
-    expect(sqliteDialect.upsertProfile()).toMatch(/max\(profile_modes\.best_score\b/iu);
+    expect(sqliteDialect.upsertProfile()).toMatch(/max\(game_profiles\.best_score\b/iu);
     expect(sqliteDialect.upsertProfile()).not.toMatch(/greatest/iu);
 
     for (const dialect of [postgresDialect, mysqlDialect]) {
-      expect(dialect.upsertProfile(), dialect.name).toMatch(/greatest\(profile_modes\.best_score\b/iu);
+      expect(dialect.upsertProfile(), dialect.name).toMatch(/greatest\(game_profiles\.best_score\b/iu);
     }
   });
 
@@ -305,6 +305,7 @@ describe('schema — 必須可重複執行 / it must be repeatable', () => {
         .map((match) => match[1] ?? '');
 
     expect(tablesOf(postgresDialect).sort()).toEqual([
+      'game_profiles',
       'profile_modes',
       'profiles',
       'requests',
@@ -423,10 +424,10 @@ describe('schema.sql — 人看的那一份要和程式一致 / the human-readab
     expect(fromFile).toEqual(fromCode);
   });
 
-  it('actually contains the five tables', () => {
+  it('actually contains the six tables', () => {
     const text = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
 
-    for (const table of ['profiles', 'profile_modes', 'scores', 'run_tokens', 'requests']) {
+    for (const table of ['profiles', 'profile_modes', 'game_profiles', 'scores', 'run_tokens', 'requests']) {
       expect(text).toContain(`create table if not exists ${table}`);
     }
   });

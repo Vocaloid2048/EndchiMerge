@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "id": "guard_taunt", "name": "守護嘲諷", "slot": "active", "cooldown": 3, "condition": "always",
+      "effects": [{ "kind": "taunt", "rounds": 2 }, { "kind": "shield", "multiplier": 1.2, "target": "self" }]
+    },
+    {
+      "id": "flame_cleave", "name": "熾焰斬", "slot": "active", "cooldown": 3, "condition": "always",
+      "effects": [{ "kind": "damage", "multiplier": 2.2, "target": "boss" }]
+    },
+    {
+      "id": "thunder_burst", "name": "霆光爆", "slot": "active", "cooldown": 3, "condition": "always",
+      "effects": [{ "kind": "damage", "multiplier": 1.3, "target": "allEnemies" }]
+    },
+    {
+      "id": "tide_heal", "name": "潮汐療癒", "slot": "active", "cooldown": 2, "condition": "allyBelowThreshold",
+      "effects": [{ "kind": "heal", "multiplier": 2.2, "target": "lowestAlly" }]
+    },
+    {
+      "id": "shade_haste", "name": "黯影提速", "slot": "active", "cooldown": 3, "condition": "always",
+      "effects": [
+        { "kind": "status", "stat": "ultCharge", "amount": 0.2, "rounds": 2, "target": "allAllies" },
+        { "kind": "energy", "amount": 15 }
+      ]
+    },
+    {
+      "id": "frost_lock", "name": "霜鎖", "slot": "active", "cooldown": 4, "condition": "bossShieldOrCharging",
+      "effects": [{ "kind": "damage", "multiplier": 1.0, "target": "boss" }, { "kind": "stun", "rounds": 1 }]
+    },
+    {
+      "id": "storm_bless", "name": "嵐風祝福", "slot": "active", "cooldown": 3, "condition": "always",
+      "effects": [{ "kind": "status", "stat": "atk", "amount": 0.18, "rounds": 3, "target": "allAllies" }]
+    },
+    {
+      "id": "stone_break", "name": "巖碎擊", "slot": "active", "cooldown": 3, "condition": "bossShieldOrCharging",
+      "effects": [{ "kind": "damage", "multiplier": 1.8, "target": "boss", "shieldMult": 1.6 }]
+    },
+    {
+      "id": "dawn_bless", "name": "晨曦祝禱", "slot": "active", "cooldown": 3, "condition": "allyBelowThreshold",
+      "effects": [
+        { "kind": "heal", "multiplier": 0.9, "target": "allAllies" },
+        { "kind": "shield", "multiplier": 0.4, "target": "allAllies" }
+      ]
+    },
+    {
+      "id": "stone_slam", "name": "震地重擊", "slot": "active", "cooldown": 3, "condition": "always",
+      "effects": [
+        { "kind": "damage", "multiplier": 1.4, "target": "boss" },
+        { "kind": "status", "stat": "def", "amount": -0.2, "rounds": 2, "target": "boss" }
+      ]
+    },
+    {
+      "id": "flame_dot", "name": "灼痕", "slot": "active", "cooldown": 3, "condition": "always",
+      "effects": [{ "kind": "damage", "multiplier": 1.2, "target": "boss" }, { "kind": "dot", "multiplier": 0.35, "rounds": 3 }]
+    },
+    {
+      "id": "support_focus", "name": "凝神", "slot": "active", "cooldown": 3, "condition": "always",
+      "effects": [
+        { "kind": "energy", "amount": 35 },
+        { "kind": "status", "stat": "skillDmg", "amount": 0.15, "rounds": 2, "target": "allAllies" }
+      ]
+    },
+    {
+      "id": "break_shot", "name": "破盾射擊", "slot": "active", "cooldown": 3, "condition": "bossShieldOrCharging",
+      "effects": [{ "kind": "damage", "multiplier": 2.0, "target": "boss", "shieldMult": 1.4 }]
+    },
+    {
+      "id": "heal_wave", "name": "治癒波", "slot": "active", "cooldown": 2, "condition": "allyBelowThreshold",
+      "effects": [{ "kind": "heal", "multiplier": 1.8, "target": "lowestAlly" }]
+    },
+    {
+      "id": "ult_dawn_bastion", "name": "晨曦壁壘", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [{ "kind": "shield", "multiplier": 1.0, "target": "allAllies" }, { "kind": "taunt", "rounds": 2 }]
+    },
+    {
+      "id": "ult_flame_nova", "name": "熾焰新星", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [{ "kind": "damage", "multiplier": 2.4, "target": "allEnemies" }]
+    },
+    {
+      "id": "ult_thunder_rain", "name": "霆雨", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [
+        { "kind": "damage", "multiplier": 2.0, "target": "allEnemies" },
+        { "kind": "status", "stat": "skillDmg", "amount": 0.15, "rounds": 2, "target": "allAllies" }
+      ]
+    },
+    {
+      "id": "ult_tide_flow", "name": "潮涌", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [
+        { "kind": "heal", "multiplier": 1.8, "target": "allAllies" },
+        { "kind": "shield", "multiplier": 0.5, "target": "allAllies" }
+      ]
+    },
+    {
+      "id": "ult_shade_chorus", "name": "黯影合奏", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [
+        { "kind": "damage", "multiplier": 1.2, "target": "allEnemies" },
+        { "kind": "status", "stat": "atk", "amount": 0.3, "rounds": 3, "target": "allAllies" }
+      ]
+    },
+    {
+      "id": "ult_frost_judge", "name": "霜裁", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [{ "kind": "damage", "multiplier": 3.6, "target": "boss", "shieldMult": 1.6 }]
+    },
+    {
+      "id": "ult_storm_tide", "name": "嵐潮", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [
+        { "kind": "damage", "multiplier": 1.8, "target": "allEnemies" },
+        { "kind": "heal", "multiplier": 0.6, "target": "allAllies" }
+      ]
+    },
+    {
+      "id": "ult_stone_hammer", "name": "巖槌", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [{ "kind": "damage", "multiplier": 4.0, "target": "boss" }, { "kind": "stun", "rounds": 1 }]
+    },
+    {
+      "id": "ult_guard_stand", "name": "堅守", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [
+        { "kind": "shield", "multiplier": 1.2, "target": "allAllies" },
+        { "kind": "status", "stat": "def", "amount": 0.3, "rounds": 2, "target": "allAllies" }
+      ]
+    },
+    {
+      "id": "ult_break_world", "name": "裂界", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [{ "kind": "damage", "multiplier": 3.0, "target": "boss", "shieldMult": 2.0 }]
+    },
+    {
+      "id": "ult_flame_heart", "name": "熾心", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [{ "kind": "damage", "multiplier": 3.2, "target": "boss" }, { "kind": "dot", "multiplier": 0.5, "rounds": 3 }]
+    },
+    {
+      "id": "ult_heal_all", "name": "團圓祝福", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [{ "kind": "heal", "multiplier": 2.0, "target": "allAllies" }]
+    },
+    {
+      "id": "ult_energy_surge", "name": "靈能湧動", "slot": "ultimate", "cooldown": 0, "condition": "always",
+      "effects": [
+        { "kind": "status", "stat": "ultCharge", "amount": 0.3, "rounds": 3, "target": "allAllies" },
+        { "kind": "shield", "multiplier": 0.6, "target": "allAllies" }
+      ]
+    }
+  ]
+}

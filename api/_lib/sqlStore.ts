@@ -5,6 +5,7 @@
 
 import type { ProfileRow, RankProbe, RequestRow, RunTokenRow, ScoreRow, Store } from './store.js';
 import { Binder, BOARD_PRIMARY_COLUMN, type BoardCategory, type Dialect } from './db/dialect.js';
+import { DEFAULT_RUN_GAME, isRunGame, type RunGame } from './games.js';
 import { DEFAULT_RUN_MODE, isRunMode, type RunMode } from './modes.js';
 import type { Driver, Row } from './db/types.js';
 import { newUserTag } from './tokens.js';
@@ -104,7 +105,7 @@ export class SqlStore implements Store {
 
     const { rows } = await this.driver.query(
       `select run_id, device_id, display_name, score, duration_ms, merges, drops, max_combo,
-              version, verified, rejected, mode,
+              version, verified, rejected, mode, game,
               ${this.dialect.epochMs('created_at')} as at_ms
        from scores where run_id = ${b.bind(runId)}`,
       b.params,
@@ -117,6 +118,7 @@ export class SqlStore implements Store {
       runId: asText(row['run_id']),
       deviceId: asText(row['device_id']),
       displayName: asText(row['display_name']),
+      game: isRunGame(row['game']) ? row['game'] : DEFAULT_RUN_GAME,
       mode: isRunMode(row['mode']) ? row['mode'] : DEFAULT_RUN_MODE,
       /* `scores` 沒有號這一欄（只有 `profiles` 有），所以讀回來的就是空的 —— 呼叫端要寫 profile 時才提議一個。
        * `scores` has no tag column (only `profiles` does), so a row read back carries none; a tag is offered only when a profile is written. */
@@ -187,7 +189,8 @@ export class SqlStore implements Store {
            version = ${b.bind(row.version)},
            verified = ${b.bind(row.verified)},
            rejected = ${b.bind(row.rejected)},
-           mode = ${b.bind(row.mode)}
+           mode = ${b.bind(row.mode)},
+           game = ${b.bind(row.game ?? DEFAULT_RUN_GAME)}
          where run_id = ${b.bind(row.runId)} and device_id = ${b.bind(row.deviceId)}`,
         b.params,
       );
@@ -216,6 +219,7 @@ export class SqlStore implements Store {
        */
       this.dialect.ts(row.atMs),
       row.mode,
+      row.game ?? DEFAULT_RUN_GAME,
     ]);
 
     /* Postgres 用 `returning` 的行數判斷、MySQL 用 `affectedRows`（見 `Dialect.insertScoreSignal`），兩者都必須原子。
@@ -251,6 +255,7 @@ export class SqlStore implements Store {
      */
     await tx.query(this.dialect.upsertProfile(), [
       row.deviceId,
+      row.game ?? DEFAULT_RUN_GAME,
       row.mode,
       row.displayName,
       userTag,
@@ -311,13 +316,14 @@ export class SqlStore implements Store {
   /* ── 玩家與榜 ──────────────────────────────────────────────────────────── */
 
   private profileColumns(): string {
-    return `device_id, mode, display_name, user_tag, best_score, best_duration_ms, best_max_combo, best_merges,
+    return `device_id, game, mode, display_name, user_tag, best_score, best_duration_ms, best_max_combo, best_merges,
             case when best_at is null then null else ${this.dialect.epochMs('best_at')} end as best_at_ms`;
   }
 
   private toProfileRow(row: Row): ProfileRow {
     return {
       deviceId: asText(row['device_id']),
+      game: isRunGame(row['game']) ? row['game'] : DEFAULT_RUN_GAME,
       mode: isRunMode(row['mode']) ? row['mode'] : DEFAULT_RUN_MODE,
       displayName: asText(row['display_name']),
       userTag: asText(row['user_tag']),
@@ -353,12 +359,13 @@ export class SqlStore implements Store {
     driver: Driver,
     deviceId: string,
     mode: RunMode,
+    game: RunGame,
   ): Promise<ProfileRow | null> {
     const b = new Binder(this.dialect);
 
     const { rows } = await driver.query(
-      `select ${this.profileColumns()} from profile_modes
-       where device_id = ${b.bind(deviceId)} and mode = ${b.bind(mode)}`,
+      `select ${this.profileColumns()} from game_profiles
+       where device_id = ${b.bind(deviceId)} and game = ${b.bind(game)} and mode = ${b.bind(mode)}`,
       b.params,
     );
 
@@ -367,21 +374,26 @@ export class SqlStore implements Store {
     return row === undefined ? null : this.toProfileRow(row);
   }
 
-  async getProfile(deviceId: string, mode: RunMode = DEFAULT_RUN_MODE): Promise<ProfileRow | null> {
-    return this.loadProfile(this.driver, deviceId, mode);
+  async getProfile(
+    deviceId: string,
+    mode: RunMode = DEFAULT_RUN_MODE,
+    game: RunGame = DEFAULT_RUN_GAME,
+  ): Promise<ProfileRow | null> {
+    return this.loadProfile(this.driver, deviceId, mode, game);
   }
 
   async topProfiles(
     category: BoardCategory,
     limit: number,
     mode: RunMode | null = null,
+    game: RunGame = DEFAULT_RUN_GAME,
   ): Promise<ProfileRow[]> {
     const b = new Binder(this.dialect);
-    const filter = mode === null ? '' : ` and mode = ${b.bind(mode)}`;
+    const filter = `${mode === null ? '' : ` and mode = ${b.bind(mode)}`}`;
 
     const { rows } = await this.driver.query(
-      `select ${this.profileColumns()} from profile_modes
-       where best_score > 0${filter}
+      `select ${this.profileColumns()} from game_profiles
+       where best_score > 0 and game = ${b.bind(game)}${filter}
        order by ${this.dialect.boardOrder(category)}
        limit ${b.bind(Math.max(0, limit))}`,
       b.params,
@@ -390,12 +402,16 @@ export class SqlStore implements Store {
     return (rows as Row[]).map((row) => this.toProfileRow(row));
   }
 
-  async countProfiles(mode: RunMode | null = null): Promise<number> {
+  async countProfiles(
+    mode: RunMode | null = null,
+    game: RunGame = DEFAULT_RUN_GAME,
+  ): Promise<number> {
     const b = new Binder(this.dialect);
-    const filter = mode === null ? '' : ` and mode = ${b.bind(mode)}`;
+    const filter = `${mode === null ? '' : ` and mode = ${b.bind(mode)}`}`;
 
     const { rows } = await this.driver.query(
-      `select ${this.dialect.countInt('count(*)')} as n from profile_modes where best_score > 0${filter}`,
+      `select ${this.dialect.countInt('count(*)')} as n from game_profiles
+       where best_score > 0 and game = ${b.bind(game)}${filter}`,
       b.params,
     );
 
@@ -405,7 +421,7 @@ export class SqlStore implements Store {
   async countPlayers(): Promise<number> {
     const { rows } = await this.driver.query(
       `select ${this.dialect.countInt('count(distinct device_id)')} as n
-       from profile_modes where best_score > 0`,
+       from game_profiles where best_score > 0`,
     );
 
     return this.dialect.readNumber((rows as Row[])[0]?.['n']);
@@ -428,6 +444,7 @@ export class SqlStore implements Store {
         : [{ column: 'best_score', value: probe.score, desc: true }]),
       { column: 'best_at', value: probe.atMs, desc: false, time: true },
       { column: 'device_id', value: probe.deviceId, desc: false },
+      { column: 'game', value: probe.game ?? DEFAULT_RUN_GAME, desc: false },
       { column: 'mode', value: probe.mode ?? DEFAULT_RUN_MODE, desc: false },
     ];
 
@@ -462,14 +479,15 @@ export class SqlStore implements Store {
     probe: RankProbe,
     category: BoardCategory,
     mode: RunMode | null = null,
+    game: RunGame = probe.game ?? DEFAULT_RUN_GAME,
   ): Promise<number> {
     const b = new Binder(this.dialect);
     const ahead = this.aheadOf(category, b, probe);
-    const filter = mode === null ? '' : ` and mode = ${b.bind(mode)}`;
+    const filter = `${mode === null ? '' : ` and mode = ${b.bind(mode)}`}`;
 
     const { rows } = await this.driver.query(
-      `select ${this.dialect.countInt('count(*)')} as n from profile_modes
-       where best_score > 0 and (${ahead})${filter}`,
+      `select ${this.dialect.countInt('count(*)')} as n from game_profiles
+       where best_score > 0 and (${ahead}) and game = ${b.bind(game)}${filter}`,
       b.params,
     );
 

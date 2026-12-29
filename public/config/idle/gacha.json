@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "rates": { "3": 3, "2": 17, "1": 80 },
+  "srPity": 10,
+  "srMinRarity": 2,
+  "designatedPity": 50,
+  "designatedRarity": 3,
+  "rangePity": 20,
+  "rangeSize": 5
+}

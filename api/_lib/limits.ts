@@ -8,6 +8,7 @@
  */
 
 import { MAX_RUN_MS, MIN_RUN_MS } from './env.js';
+import type { RunGame } from './games.js';
 
 /**
  * 三個上界常數，直接取自遊戲配置：最短投放間隔（`levels*.json → settings.dropCooldownMs`）、
@@ -50,8 +51,19 @@ const PASS: RationalityVerdict = { verified: true };
  * 檢查一筆提交是否合理；`reason` 是給開發者看的代碼，會存進 `scores.rejected`。
  * Checks whether a submission is plausible; `reason` is a developer-facing code stored in
  * `scores.rejected`.
+ *
+ * `game` 決定哪一套欄位語意：合併遊戲看單局（冷卻限制投放數、時長下限）；城市是累積存檔，
+ * 看整座城市的總人口與累計樓層（見 `checkCityRationality`）。不傳時沿用合併遊戲，舊呼叫端不變。
+ * `game` picks the field semantics: merge is per-run (cooldown caps drops, run length has a lower
+ * bound); the city is a cumulative save, so it is judged on total population and cumulative
+ * floors (see `checkCityRationality`). Omitting it keeps the merge rules for existing callers.
  */
-export function checkRationality(input: RationalityInput): RationalityVerdict {
+export function checkRationality(
+  input: RationalityInput,
+  game: RunGame = 'merge',
+): RationalityVerdict {
+  if (game === 'citybloxx') return checkCityRationality(input);
+
   const { score, merges, drops, maxCombo, durationMs } = input;
 
   if (durationMs < MIN_RUN_MS) return { verified: false, reason: 'run_too_short' };
@@ -68,6 +80,41 @@ export function checkRationality(input: RationalityInput): RationalityVerdict {
 
   if (merges === 0 && score > 0) return { verified: false, reason: 'score_without_merges' };
   if (merges === 0) return PASS;
+
+  const ceiling = merges * MAX_LEVEL_SCORE * MAX_MULTIPLIER;
+  if (score > ceiling) return { verified: false, reason: 'score_above_ceiling' };
+
+  return PASS;
+}
+
+/**
+ * 城市（累積存檔）的合理性檢查。
+ * Rationality check for the cumulative city save.
+ *
+ * 與合併遊戲的差別有兩個，且都是城市本身的性質：
+ * - 沒有「時長下限」：城市可能上次就蓋好了，這次開頁才上載，工作階段不到 5 秒也合理；
+ *   憑證時刻的上界檢查（`checkClaimedDuration`）照樣在處理常式裡先跑。
+ * - 沒有「投放數受冷卻限制」：城市送的是全城累計樓層，不是這一局新放的幾個方塊，
+ *   拿單局冷卻去對它只會把正常的老城市全部退回。
+ * `score` 是城市總人口，`merges` 是全城樓層，`maxCombo` 是全城 PERFECT 層數。
+ * It differs from merge in two ways, both inherent to the city:
+ * - No run-length floor: the city may already exist from a previous visit and only be uploaded
+ *   now, so a session under 5 seconds is legitimate; the token-time upper bound still runs first
+ *   in the handler (`checkClaimedDuration`).
+ * - No cooldown cap on drops: the payload carries the city's cumulative floors, not the blocks
+ *   dropped this run, so a run cooldown would reject every established city.
+ * `score` is total city population, `merges` total floors, `maxCombo` total PERFECT floors.
+ */
+export function checkCityRationality(input: RationalityInput): RationalityVerdict {
+  const { score, merges, drops, maxCombo, durationMs } = input;
+
+  if (durationMs < 0 || durationMs > MAX_RUN_MS) return { verified: false, reason: 'run_too_long' };
+
+  if (drops < 1 || merges < 1) return { verified: false, reason: 'no_floors' };
+  if (merges > drops) return { verified: false, reason: 'merges_exceed_drops' };
+  if (maxCombo > merges) return { verified: false, reason: 'combo_exceeds_merges' };
+
+  if (score < 0) return { verified: false, reason: 'negative_score' };
 
   const ceiling = merges * MAX_LEVEL_SCORE * MAX_MULTIPLIER;
   if (score > ceiling) return { verified: false, reason: 'score_above_ceiling' };

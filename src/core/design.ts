@@ -37,10 +37,10 @@ export const LAYOUT_RECTS = {
   /** ⑤ SKILL LIST 面板（`1408:2694`）。 */
   skill: { x: 64, y: 375, width: 435, height: 641 },
   /**
-   * 返回鍵（`1408:2092`）：與 SCORE 面板完全重疊，設計稿本身看不到它；只作紀錄，不渲染。
-   * Back button: its rect sits exactly under the SCORE panel, so the mock never renders it; recorded, not drawn.
+   * 返回選單（`1408:2092`）：沿用左上角但改為 96×96，與音樂鍵同一個圓形膠囊大小，畫在 SCORE 面板之上。
+   * Back to the menu (`1408:2092`): same top-left spot at 96×96, matching the music toggle's circular pill, drawn above the SCORE panel.
    */
-  back: { x: 64, y: 64, width: 128, height: 128 },
+  back: { x: 64, y: 64, width: 96, height: 96 },
   /** ⑥ 容器（`1408:2110`，含透視偏移的完整包圍盒）。 */
   container: { x: 627, y: 140, width: 667, height: 845 },
   /** ③ NEXT 卡（`1408:2236`）。 */
@@ -59,8 +59,25 @@ export const LAYOUT_RECTS = {
 } as const satisfies Record<string, Rect>;
 
 /**
- * 供 `ui/layout.ts` 定位用的區域鍵（不含只作紀錄的 `back`）。
- * Region keys for `ui/layout.ts` (excluding the record-only `back`).
+ * 選單畫面的幾何：標題、圖示表與格子尺寸，同樣是 1920×1080 畫布上的絕對座標。
+ * Menu geometry: the title, the tile table and the tile size — absolute coordinates on the same 1920×1080 canvas.
+ *
+ * 表是「圖示在上、遊戲名在下」，一格 320×380：手機把畫布縮到三成後仍有 ~110px，是可靠的觸控目標。
+ * The table is art above and name below, one tile 320×380: even at a third of the scale on a phone
+ * that is ~110px, a reliable tap target.
+ */
+export const MENU_RECTS = {
+  /** 標題：安全框內整行，字級與對齊由 `styles/menu.css` 決定。 */
+  title: { x: SAFE_INSET, y: 112, width: DESIGN_WIDTH - SAFE_INSET * 2, height: 72 } satisfies Rect,
+  /** 四格並排：4 × 320 ＋ 3 × 72 ＝ 1496，置中 ⇒ x ＝ (1920 − 1496) / 2 ＝ 212。 */
+  grid: { x: 212, y: 300, width: 1496, height: 380 } satisfies Rect,
+  tile: { width: 320, height: 380 },
+  gap: 72,
+} as const;
+
+/**
+ * 供 `ui/layout.ts` 定位用的區域鍵（不含 `back`：它是常駐介面而非七個區域之一）。
+ * Region keys for `ui/layout.ts` (excluding `back`, which is chrome rather than one of the seven regions).
  */
 export type LayoutKey = Exclude<keyof typeof LAYOUT_RECTS, 'back'>;
 

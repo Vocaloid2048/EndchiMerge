@@ -55,6 +55,20 @@ export const ICON_NAMES = [
    * The skill bar's fallback glyph: the help icon stands in when no id matches.
    */
   'help',
+  /**
+   * 「返回選單」的左向箭頭（常駐介面，不屬於技能欄或工具列）。
+   * The back-to-menu chevron (chrome, not part of the skill bar or the toolbar).
+   */
+  'back',
+  /** 城市技能欄：護盾（免死金牌）。 */
+  /** City skill bar: a shield (immunity). */
+  'shield',
+  /** 城市技能欄：對齊三層。 */
+  /** City skill bar: align three floors. */
+  'align',
+  /** 城市技能欄：補充機會（加號）。 */
+  /** City skill bar: extra chance (plus). */
+  'bonus',
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
@@ -103,6 +117,19 @@ const ICON_PATHS: Record<IconName, string> = {
   /* 技能說明：圓圈裡的一個 i。 */
   /* Skill guide: an "i" inside a circle. */
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.8v0.1"/>',
+  /* 返回選單：單一左向箭頭。 */
+  /* Back to menu: one left chevron. */
+  back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+  /* 免死金牌：護盾。 */
+  /* Immunity: a shield. */
+  shield: '<path d="M12 4l7 2.8v5.4c0 3.8-2.9 6.2-7 7.8-4.1-1.6-7-4-7-7.8V6.8z"/>',
+  /* 校正三層：三條對齊線。 */
+  /* Fix three floors: three aligned bars. */
+  align:
+    '<path d="M5 7h14"/><path d="M5 12h14"/><path d="M5 17h14"/><path d="M12 4v16"/>',
+  /* 補充機會：圓圈裡的加號。 */
+  /* Extra chance: a plus in a circle. */
+  bonus: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8"/><path d="M8 12h8"/>',
 };
 
 /**

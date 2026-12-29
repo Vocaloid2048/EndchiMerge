@@ -71,6 +71,7 @@ describe('SqlStore — 真的資料庫 / a real database', () => {
       await driver.query(`delete from scores where device_id = ${dialect.ph(1)}`, [device]);
       await driver.query(`delete from requests where device_id = ${dialect.ph(1)}`, [device]);
       await driver.query(`delete from profiles where device_id = ${dialect.ph(1)}`, [device]);
+      await driver.query(`delete from game_profiles where device_id = ${dialect.ph(1)}`, [device]);
     }
 
     for (const device of devices) {
@@ -334,6 +335,42 @@ describe('SqlStore — 真的資料庫 / a real database', () => {
     for (const column of ['user_agent', 'accept_language', 'origin', 'referer', 'country', 'region', 'city', 'headers']) {
       expect(first).not.toHaveProperty(column);
     }
+  });
+
+  it('keeps each game and mode on its own profile row', async () => {
+    const device = deviceId('games');
+
+    await store.saveScore(score(device, { game: 'merge', score: 900 }));
+    await store.saveScore(score(device, { game: 'citybloxx', score: 75_000 }));
+    await store.saveScore(
+      score(device, { game: 'citybloxx', mode: 'traditional', score: 42_000 }),
+    );
+
+    expect((await store.getProfile(device, 'new', 'merge'))?.bestScore).toBe(900);
+    expect((await store.getProfile(device, 'new', 'citybloxx'))?.bestScore).toBe(75_000);
+    expect((await store.getProfile(device, 'traditional', 'citybloxx'))?.bestScore).toBe(42_000);
+    expect(await store.countProfiles(null, 'citybloxx')).toBeGreaterThanOrEqual(2);
+    expect(await store.countProfiles(null, 'merge')).toBeGreaterThanOrEqual(1);
+
+    const mergeBoard = await store.topProfiles('score', 100, null, 'merge');
+    expect(mergeBoard.some((row) => row.deviceId === device)).toBe(true);
+    expect(mergeBoard.every((row) => row.game === 'merge')).toBe(true);
+
+    const cityBoard = await store.topProfiles('score', 100, null, 'citybloxx');
+    expect(cityBoard.filter((row) => row.deviceId === device).map((row) => row.bestScore)).toEqual([
+      75_000, 42_000,
+    ]);
+
+    const rank = await store.rankOf(
+      probe(device, { game: 'citybloxx', score: 75_000 }),
+      'score',
+      null,
+      'citybloxx',
+    );
+    expect(rank).toBeGreaterThan(0);
+    expect(
+      await store.rankOf(probe(device, { game: 'merge', score: 900 }), 'score', 'new', 'merge'),
+    ).toBeGreaterThan(0);
   });
 
   /* ── 交易的原子性 ──────────────────────────────────────────────────────── */

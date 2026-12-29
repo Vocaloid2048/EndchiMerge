@@ -1,34 +1,18 @@
 /**
- * 首次的發布詢問彈窗：顯示名稱與分享同意只在首次開榜時問一次，之後到設定裡改。
- * The one-off publish prompt: the display name and sharing consent are asked once on the first board open, edited in settings afterwards.
- *
- * 「問過一次」很寬鬆：勾了同意、按「之後再說」、按 Esc、點背景，四者都算問過。
- * "Asked once" is deliberately lenient: ticking consent, "later", Esc and a backdrop click all count as asked.
- *
- * 這個彈窗沒有儲存鍵：欄位改完即套用，「回答」的方式就是把同意打開（那一刻 `setSharing(true)` 已上載）。
- * The popup has no save key: fields apply on their own, and answering means turning consent on (`setSharing(true)` has already uploaded by then).
+ * 首次開啟排行榜的登入引導彈窗：改以 Google 登入取代手動輸入名稱，
+ * 登入成功後沿用原本的 `setDisplayName` + `setSharing(true)` 自動上載並開啟排行榜。
+ * First-open leaderboard prompt: replaces manual name input with Google Sign-In,
+ * then reuses the existing `setDisplayName` + `setSharing(true)` upload flow and opens the board.
  */
 
+import { getAuthState, signInWithGoogle, subscribeAuth, type AuthUser } from '../game/auth';
 import type { LeaderboardSource } from '../game/leaderboard';
 import { i18nAriaLabel, i18nText } from '../i18n';
 import { appendChildren, el } from './dom';
-import { createPublishFields } from './publishFields';
 
 export interface PublishPromptOptions {
-  /**
-   * 掛載點；通常是 `layout.root`（同時也是縮放畫布）。
-   * Where it mounts; usually `layout.root` (also the scaled stage).
-   */
   host: HTMLElement;
-  /**
-   * 設定來源。
-   * The settings source.
-   */
   source: LeaderboardSource;
-  /**
-   * 儲存成功之後呼叫；`main.ts` 用它接著開榜，讓玩家立刻看到自己。
-   * Called after a successful save; `main.ts` uses it to open the board so the player sees himself immediately.
-   */
   onSaved?: () => void;
 }
 
@@ -51,43 +35,60 @@ export function createPublishPrompt(options: PublishPromptOptions): PublishPromp
   const title = el('h2', 'publish-prompt__title');
   i18nText(title, 'publishPrompt.title');
 
-  /*
-   * 「之後要修改可以到設定」：這一組欄位是玩家設定，設定 popup 已上線，這句成立。
-   * The "edit it later in settings" line: these fields are player settings and the settings popup is live, so the sentence holds.
-   */
-  const message = el('p', 'publish-prompt__message');
-  i18nText(message, 'publishPrompt.message');
+  const message = el('p', 'publish-prompt__message', '使用 Google 帳號登入後，將自動綁定你的顯示名稱並同步最高成績至排行榜。');
 
-  /*
-   * 這個彈窗的「回答」就是把同意打開：欄位改完即套用，第二次按鍵是多餘的；
-   * 同意的那一刻 `setSharing(true)` 已經上載過了，這裡只負責收窗與開榜。
-   * The answer to this popup is turning consent on: fields apply on their own and a second press would be redundant; `setSharing(true)` has already uploaded, so this only closes the popup and opens the board.
-   */
-  const fields = createPublishFields({
-    source,
-    onApply: (change): void => {
-      if (change.field !== 'sharing' || !change.sharing) return;
+  const statusNote = el('p', 'publish-prompt__status');
+  statusNote.hidden = true;
 
-      source.finishPublishPrompt();
-      close();
-      onSaved?.();
-    },
-  });
+  const signInBtn = el('button', 'publish-prompt__google', '使用 Google 帳號登入並開啟排行榜');
+  signInBtn.type = 'button';
 
   const skip = el('button', 'publish-prompt__skip');
   skip.type = 'button';
   i18nText(skip, 'publishPrompt.skip');
 
   const actions = el('div', 'publish-prompt__actions');
-  appendChildren(actions, skip);
+  appendChildren(actions, signInBtn, skip);
 
   const card = el('div', 'publish-prompt__card');
-  appendChildren(card, title, message, fields.element, actions);
+  appendChildren(card, title, message, statusNote, actions);
 
   root.append(card);
   options.host.append(root);
 
   let previouslyFocused: HTMLElement | null = null;
+  let unsubscribeAuth: (() => void) | null = null;
+
+  function applyUserAndOpen(user: AuthUser): void {
+    source.setDisplayName(user.displayName);
+    if (!source.sharing) {
+      source.setSharing(true);
+    }
+    source.finishPublishPrompt();
+    close();
+    onSaved?.();
+  }
+
+  function renderAuthStatus(): void {
+    const auth = getAuthState();
+    signInBtn.disabled = auth.status === 'signing_in';
+    signInBtn.textContent = auth.status === 'signing_in' ? '登入中…' : '使用 Google 帳號登入並開啟排行榜';
+    if (auth.error !== null) {
+      statusNote.textContent = auth.error;
+      statusNote.hidden = false;
+    } else if (auth.status === 'unconfigured') {
+      statusNote.textContent = '尚未設定 VITE_FIREBASE_* 環境變數。';
+      statusNote.hidden = false;
+    } else {
+      statusNote.hidden = true;
+    }
+  }
+
+  const onSignInClick = (): void => {
+    void signInWithGoogle().then((user): void => {
+      if (user !== null) applyUserAndOpen(user);
+    });
+  };
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') {
@@ -100,10 +101,6 @@ export function createPublishPrompt(options: PublishPromptOptions): PublishPromp
     if (event.target === root) dismiss();
   };
 
-  /**
-   * 婉拒：分享維持關閉、榜保持空的，只是記下「問過了」。
-   * Declines: sharing stays off and the board empty; only "asked" is recorded.
-   */
   function dismiss(): void {
     source.finishPublishPrompt();
     close();
@@ -115,42 +112,52 @@ export function createPublishPrompt(options: PublishPromptOptions): PublishPromp
 
   function close(): void {
     if (root.hidden) return;
-
+    unsubscribeAuth?.();
+    unsubscribeAuth = null;
     root.hidden = true;
     document.removeEventListener('keydown', onKeyDown, true);
     root.removeEventListener('pointerdown', onBackdropPointerDown);
-
     previouslyFocused?.focus();
     previouslyFocused = null;
   }
 
   function open(): void {
+    const current = getAuthState();
+    if (current.status === 'signed_in' && current.user !== null) {
+      applyUserAndOpen(current.user);
+
+      return;
+    }
     if (!root.hidden) return;
 
-    previouslyFocused =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    /* 開窗是唯一同步欄位的時機（見 `ui/publishFields.ts` 的 `sync()`）。 */
-    fields.sync();
+    previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    renderAuthStatus();
     root.hidden = false;
     document.addEventListener('keydown', onKeyDown, true);
     root.addEventListener('pointerdown', onBackdropPointerDown);
-
-    fields.focus();
+    unsubscribeAuth = subscribeAuth((next): void => {
+      if (next.status === 'signed_in' && next.user !== null) {
+        applyUserAndOpen(next.user);
+      } else {
+        renderAuthStatus();
+      }
+    });
+    signInBtn.focus();
   }
 
+  signInBtn.addEventListener('click', onSignInClick);
   skip.addEventListener('click', onSkipClick);
 
   return {
     get visible(): boolean {
       return !root.hidden;
     },
-
     open,
     close,
-
     dispose(): void {
+      signInBtn.removeEventListener('click', onSignInClick);
       skip.removeEventListener('click', onSkipClick);
-      fields.dispose();
+      unsubscribeAuth?.();
       close();
       document.removeEventListener('keydown', onKeyDown, true);
       root.remove();

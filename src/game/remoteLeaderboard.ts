@@ -96,6 +96,11 @@ export interface RemoteLeaderboardOptions {
    */
   mode?: ModeId;
   /**
+   * 榜所屬的遊戲；不填就不送，伺服器當作方團團大作戰（既有 merge 頁面的行為不變）。
+   * Which game the board belongs to; omitted sends nothing and the server assumes merge (merge's existing behaviour is unchanged).
+   */
+  game?: 'merge' | 'citybloxx';
+  /**
    * 注入 `fetch`；測試用。
    * Injects `fetch` (tests).
    */
@@ -235,6 +240,7 @@ export function createRemoteLeaderboard(
   const version = options.version ?? '';
   const timeoutMs = Math.max(1, Math.trunc(options.timeoutMs ?? DEFAULT_TIMEOUT_MS));
   const runMode = options.mode ?? DEFAULT_MODE;
+  const game = options.game;
 
   const player = createPlayerRecord({
     store: options.store,
@@ -339,6 +345,7 @@ export function createRemoteLeaderboard(
         deviceId: player.playerId,
         /* 伺服器按這個篩選決定列哪幾列（`all` 就是兩個模式一起列）。 */
         mode,
+        ...(game === undefined ? {} : { game }),
       });
 
       const { status, data } = await send(`/api/leaderboard?${query.toString()}`, { method: 'GET' });
@@ -388,6 +395,8 @@ export function createRemoteLeaderboard(
     minting = true;
 
     void (async () => {
+      let minted = false;
+
       try {
         const { status, data } = await send('/api/run/start', {
           method: 'POST',
@@ -401,17 +410,26 @@ export function createRemoteLeaderboard(
         if (status !== 200 || runId === null || signed === null) {
           console.warn(`[leaderboard] could not start a run (${String(status)})`);
           token = null;
-
-          return;
+        } else {
+          token = { runId, token: signed };
+          minted = true;
         }
-
-        token = { runId, token: signed };
       } catch {
         /* 離線：這一局不會被上載；下一個 `beginRun()` 會再試一次。 */
+        /* Offline: this run cannot be uploaded; the next `beginRun()` tries again. */
         token = null;
       } finally {
         minting = false;
       }
+
+      /*
+       * 憑證是非同步鑄造的：開局之後、憑證回來之前就刷新過的成績（城市的 `record()` 與
+       * `beginRun()` 幾乎同時發生）在這裡補送一次，否則那一筆要等下一次刷新才有機會出門。
+       * The token is minted asynchronously: an improvement recorded after beginRun but before the
+       * token arrived (the city records almost at the same moment as it begins a run) is uploaded
+       * here, or it would wait for the next improvement before it could ever leave.
+       */
+      if (minted && improved && latestRun !== null && player.sharing) sync();
     })();
   }
 
@@ -443,6 +461,7 @@ export function createRemoteLeaderboard(
       /* 這一局是哪個模式：伺服器據此寫進 `scores.mode`，並更新那個模式的 profile。 */
       /* Which mode this run belongs to: the server records it in `scores.mode` and updates that mode's profile. */
       mode: run.mode ?? runMode,
+      ...(game === undefined ? {} : { game }),
     };
 
     uploading = true;

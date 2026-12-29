@@ -1,7 +1,9 @@
 /**
- * 遊戲說明彈窗（工具列的「?」）：玩法、製作緣由、作者（頭像／徽章／連結）、音樂署名、版權聲明五段。
- * The help popup (the toolbar's "?"): five sections — how to play, why it exists, the author
- * (avatar, badges, links), the music credit and the copyright notice.
+ * 遊戲說明彈窗（工具列的「?」）：開頭段落（預設玩法＋製作緣由，可由呼叫端替換）、作者（頭像／徽章／連結）、
+ * 音樂署名、版權聲明。合併遊戲沿用預設；城市帶入自己的玩法章節（不含製作緣由）。
+ * The help popup (the toolbar's "?"): leading sections (play + origin by default, replaceable by the
+ * caller), the author (avatar, badges, links), the music credit and the copyright notice. The merge
+ * game keeps the defaults; the city passes its own how-to chapters (no origin).
  *
  * 文字全部掛 i18n 標記，語系一換由 `main.ts` 的 `applyTo()` 一次改掉，這裡不必訂閱任何東西；
  * 段落一段一個 `<p>`，行距與段距靠 CSS。
@@ -97,12 +99,27 @@ function buildIcon(mark: string): SVGSVGElement {
   return svg;
 }
 
+/**
+ * 說明彈窗開頭的一段：標題鍵 ＋ 內文段落鍵；作者、音樂署名、版權聲明由彈窗固定接在後面。
+ * One leading section of the help popup: a heading key plus body paragraph keys; the author,
+ * music credit and copyright sections are always appended after them by the popup.
+ */
+export interface HelpSectionSpec {
+  readonly headingKey: MessageKey;
+  readonly bodyKeys: readonly MessageKey[];
+}
+
 export interface HelpOptions {
   /**
    * 掛載點；通常是 `layout.root`（同時也是縮放畫布）。
    * Where it mounts; usually `layout.root` (also the scaled stage).
    */
   host: HTMLElement;
+  /**
+   * 開頭段落；預設是合併遊戲的「玩法＋製作緣由」，城市帶入自己的玩法章節。
+   * Leading sections; defaults to the merge game's play + origin, while the city passes its own how-to chapters.
+   */
+  readonly sections?: readonly HelpSectionSpec[];
 }
 
 export interface HelpView {
@@ -288,22 +305,19 @@ export function createHelp(options: HelpOptions): HelpView {
 
   const body = el('div', 'help__body');
 
-  /* ① 玩法 */
-  const play = buildSection('help.play.heading', [
-    'help.play.body1',
-    'help.play.body2',
-    'help.play.body3',
-    'help.play.body4',
-  ]);
+  const loadedSections: readonly HelpSectionSpec[] = options.sections ?? [
+    {
+      headingKey: 'help.play.heading',
+      bodyKeys: ['help.play.body1', 'help.play.body2', 'help.play.body3', 'help.play.body4'],
+    },
+    {
+      headingKey: 'help.origin.heading',
+      bodyKeys: ['help.origin.body1', 'help.origin.body2', 'help.origin.body3'],
+    },
+  ];
+  const leadSections = loadedSections.map((entry) => buildSection(entry.headingKey, entry.bodyKeys));
 
-  /* ② 製作緣由 */
-  const origin = buildSection('help.origin.heading', [
-    'help.origin.body1',
-    'help.origin.body2',
-    'help.origin.body3',
-  ]);
-
-  /* ③ 作者 —— 頭像、署名、徽章，然後是兩個主要出口 */
+  /* 作者 —— 頭像、署名、徽章，然後是兩個主要出口 */
   const authorHeading = el('h3', 'help__heading');
   i18nText(authorHeading, 'help.author.heading');
 
@@ -330,16 +344,16 @@ export function createHelp(options: HelpOptions): HelpView {
   const author = el('section', 'help__section');
   appendChildren(author, authorHeading, buildAuthorBlock(), links);
 
-  /* ④ 音樂署名 */
+  /* 音樂署名 */
   const music = buildMusicSection();
 
-  /* ⑤ 版權聲明 */
+  /* 版權聲明 */
   const copyright = buildSection('help.copyright.heading', [
     'help.copyright.body1',
     'help.copyright.body2',
   ]);
 
-  appendChildren(body, play, origin, author, music, copyright);
+  appendChildren(body, ...leadSections, author, music, copyright);
 
   const card = el('div', 'help__card');
   appendChildren(card, header, body);

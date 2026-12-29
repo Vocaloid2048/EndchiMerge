@@ -221,8 +221,8 @@ export const mysqlDialect: Dialect = {
    */
   insertScore: () => `insert into scores (
        run_id, device_id, display_name, score, duration_ms, merges, drops, max_combo,
-       version, verified, rejected, created_at, mode
-     ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       version, verified, rejected, created_at, mode, game
+     ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      on duplicate key update run_id = run_id`,
 
   /*
@@ -244,19 +244,19 @@ export const mysqlDialect: Dialect = {
    * ⚠️ 欄位順序是**正確性**的一部分：`best_duration_ms` 與 `best_at` 必須排在 `best_score` 之前，因為它們要拿**舊的** `best_score` 比較（見 `Dialect.upsertProfile`）。
    * ⚠️ Column order is part of **correctness**: `best_duration_ms` and `best_at` must come before `best_score`, since they compare against the **old** `best_score` (see `Dialect.upsertProfile`).
    */
-  upsertProfile: () => `insert into \`profile_modes\` (
-       device_id, mode, display_name, user_tag, best_score, best_duration_ms, best_max_combo,
+  upsertProfile: () => `insert into \`game_profiles\` (
+       device_id, game, mode, display_name, user_tag, best_score, best_duration_ms, best_max_combo,
        best_merges, best_at, created_at, updated_at
-     ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, utc_timestamp(3), utc_timestamp(3))
+     ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, utc_timestamp(3), utc_timestamp(3))
      on duplicate key update
-       display_name = if(values(display_name) = '', profile_modes.display_name, values(display_name)),
+       display_name = if(values(display_name) = '', game_profiles.display_name, values(display_name)),
        user_tag = values(user_tag),
-       best_duration_ms = if(values(best_score) > profile_modes.best_score,
-                               values(best_duration_ms), profile_modes.best_duration_ms),
-       best_at = if(values(best_score) > profile_modes.best_score, values(best_at), profile_modes.best_at),
-       best_score = greatest(profile_modes.best_score, values(best_score)),
-       best_max_combo = greatest(profile_modes.best_max_combo, values(best_max_combo)),
-       best_merges = greatest(profile_modes.best_merges, values(best_merges)),
+       best_duration_ms = if(values(best_score) > game_profiles.best_score,
+                               values(best_duration_ms), game_profiles.best_duration_ms),
+       best_at = if(values(best_score) > game_profiles.best_score, values(best_at), game_profiles.best_at),
+       best_score = greatest(game_profiles.best_score, values(best_score)),
+       best_max_combo = greatest(game_profiles.best_max_combo, values(best_max_combo)),
+       best_merges = greatest(game_profiles.best_merges, values(best_merges)),
        updated_at = utc_timestamp(3)`,
 
   /*
@@ -303,6 +303,29 @@ export const mysqlDialect: Dialect = {
        primary key (\`device_id\`, \`mode\`),
        key \`profile_modes_board_idx\` (\`mode\`, \`best_score\` desc, \`best_at\` asc)
      ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_bin`,
+    /*
+     * 遊戲 × 模式的成績表：一位玩家在每個遊戲的每個模式各一列。舊的 `profile_modes` 只留作遷移來源，
+     * 下面的回填把它整張搬成 `game = 'merge'`；新寫入一律落這裡。
+     * The per-game, per-mode score table: one row per player per game and mode. The old
+     * `profile_modes` stays only as a migration source, copied below as `game = 'merge'`; all new
+     * writes land here.
+     */
+    `create table if not exists \`game_profiles\` (
+       \`device_id\`        varchar(64)  not null,
+       \`game\`             varchar(16)  not null default 'merge',
+       \`mode\`             varchar(16)  not null default 'new',
+       \`display_name\`     varchar(64)  not null default '',
+       \`user_tag\`         varchar(4)   not null default '',
+       \`best_score\`       int          not null default 0,
+       \`best_max_combo\`   int          not null default 0,
+       \`best_merges\`      int          not null default 0,
+       \`best_duration_ms\` int          not null default 0,
+       \`best_at\`          datetime(3)  null,
+       \`created_at\`       datetime(3)  not null default utc_timestamp(3),
+       \`updated_at\`       datetime(3)  not null default utc_timestamp(3),
+       primary key (\`device_id\`, \`game\`, \`mode\`),
+       key \`game_profiles_board_idx\` (\`game\`, \`mode\`, \`best_score\` desc, \`best_at\` asc)
+     ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_bin`,
     `create table if not exists \`scores\` (
        \`run_id\`       char(36)     not null,
        \`device_id\`    varchar(64)  not null,
@@ -316,6 +339,7 @@ export const mysqlDialect: Dialect = {
        \`verified\`     tinyint(1)   not null default 1,
        \`rejected\`     varchar(64)  null,
        \`mode\`         varchar(16)  not null default 'new',
+       \`game\`         varchar(16)  not null default 'merge',
        \`created_at\`   datetime(3)  not null default utc_timestamp(3),
        primary key (\`run_id\`),
        key \`scores_device_idx\` (\`device_id\`, \`created_at\` desc),
@@ -374,6 +398,19 @@ export const mysqlDialect: Dialect = {
             p.\`best_duration_ms\`, p.\`best_max_combo\`, p.\`best_merges\`, p.\`best_at\`
      from \`profiles\` p
      where p.\`best_score\` > 0
+     on duplicate key update \`device_id\` = \`device_id\``,
+
+    /* 遊戲：`scores` 補欄位；舊庫的 `profile_modes` 整張搬成方團團大作戰。`on duplicate key update` 讓重跑無害。
+     * Game: `scores` gains the column, and an old database's `profile_modes` is copied over as
+     * merge. `on duplicate key update` makes a re-run harmless. */
+    `alter table \`scores\` add column \`game\` varchar(16) not null default 'merge'`,
+    `insert into \`game_profiles\` (
+       \`device_id\`, \`game\`, \`mode\`, \`display_name\`, \`user_tag\`, \`best_score\`,
+       \`best_duration_ms\`, \`best_max_combo\`, \`best_merges\`, \`best_at\`
+     )
+     select \`device_id\`, 'merge', \`mode\`, \`display_name\`, \`user_tag\`, \`best_score\`,
+            \`best_duration_ms\`, \`best_max_combo\`, \`best_merges\`, \`best_at\`
+     from \`profile_modes\`
      on duplicate key update \`device_id\` = \`device_id\``,
   ],
 

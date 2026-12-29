@@ -77,6 +77,30 @@ create table if not exists profile_modes (
 create index if not exists profile_modes_board_idx
   on profile_modes (mode, best_score desc, best_at asc);
 
+-- ── 遊戲 × 模式的成績表 ─────────────────────────────────────────────────────
+-- 一位玩家在每個遊戲的每個模式各一列。舊的 `profile_modes` 只留作遷移來源，下面的回填把它整張
+-- 搬成 `game = 'merge'`；新寫入一律落這裡（`game` 是 `merge` 或 `citybloxx`）。
+-- One row per player per game and mode. The old `profile_modes` stays only as a migration source,
+-- copied below as `game = 'merge'`; all new writes land here (`game` is `merge` or `citybloxx`).
+create table if not exists game_profiles (
+  device_id        text        not null,
+  game             text        not null default 'merge',
+  mode             text        not null default 'new',
+  display_name     text        not null default '',
+  user_tag         varchar(4)  not null default '',
+  best_score       integer     not null default 0,
+  best_max_combo   integer     not null default 0,
+  best_merges      integer     not null default 0,
+  best_duration_ms integer     not null default 0,
+  best_at          timestamptz,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
+  primary key (device_id, game, mode)
+);
+
+create index if not exists game_profiles_board_idx
+  on game_profiles (game, mode, best_score desc, best_at asc);
+
 -- ── 每一局 ──────────────────────────────────────────────────────────────────
 -- 一次提交一列。`run_id` 唯一 —— 這是**冪等**的來源：網路重試送同一局不會重複計分，
 -- 而重放一個舊的 `run_id` 只會拿回同一個裁決。
@@ -116,6 +140,8 @@ create table if not exists scores (
   rejected     text,
   -- 這一局是哪個模式；榜與 profile 都按它分開。
   mode         text        not null default 'new',
+  -- 這一局是哪個遊戲；榜與 profile 都按它分開（舊版沒有這個欄位，補欄位後全數當 merge）。
+  game         text        not null default 'merge',
   created_at   timestamptz not null default now()
 );
 
@@ -191,3 +217,17 @@ select p.device_id, 'new', p.display_name, p.user_tag, p.best_score, p.best_dura
 from profiles p
 where p.best_score > 0
 on conflict (device_id, mode) do nothing;
+
+-- 遊戲：`scores` 補欄位；舊庫的 `profile_modes` 整張搬成方團團大作戰。`on conflict do nothing` 讓重跑無害。
+-- Game: `scores` gains the column, and an old database's `profile_modes` is copied over as merge.
+-- `on conflict do nothing` makes a re-run harmless.
+alter table scores add column if not exists game text not null default 'merge';
+
+insert into game_profiles (
+  device_id, game, mode, display_name, user_tag, best_score, best_duration_ms, best_max_combo,
+  best_merges, best_at
+)
+select device_id, 'merge', mode, display_name, user_tag, best_score, best_duration_ms,
+       best_max_combo, best_merges, best_at
+from profile_modes
+on conflict (device_id, game, mode) do nothing;

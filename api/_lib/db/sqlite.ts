@@ -185,8 +185,8 @@ export const sqliteDialect: Dialect = {
    */
   insertScore: () => `insert into scores (
        run_id, device_id, display_name, score, duration_ms, merges, drops, max_combo,
-       version, verified, rejected, created_at, mode
-     ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       version, verified, rejected, created_at, mode, game
+     ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      on conflict (run_id) do nothing
      returning run_id`,
 
@@ -209,21 +209,21 @@ export const sqliteDialect: Dialect = {
    * `now()` → `NOW_MS`); `excluded` is always "the row about to be inserted", independent of
    * assignment order — MySQL's column-order trap does not exist here.
    */
-  upsertProfile: () => `insert into profile_modes (
-       device_id, mode, display_name, user_tag, best_score, best_duration_ms, best_max_combo,
+  upsertProfile: () => `insert into game_profiles (
+       device_id, game, mode, display_name, user_tag, best_score, best_duration_ms, best_max_combo,
        best_merges, best_at, created_at, updated_at
-     ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ${NOW_MS}, ${NOW_MS})
-     on conflict (device_id, mode) do update set
+     ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${NOW_MS}, ${NOW_MS})
+     on conflict (device_id, game, mode) do update set
        display_name = case when excluded.display_name = ''
-                           then profile_modes.display_name else excluded.display_name end,
+                           then game_profiles.display_name else excluded.display_name end,
        user_tag = excluded.user_tag,
-       best_duration_ms = case when excluded.best_score > profile_modes.best_score
-                               then excluded.best_duration_ms else profile_modes.best_duration_ms end,
-       best_at = case when excluded.best_score > profile_modes.best_score
-                      then excluded.best_at else profile_modes.best_at end,
-       best_score = max(profile_modes.best_score, excluded.best_score),
-       best_max_combo = max(profile_modes.best_max_combo, excluded.best_max_combo),
-       best_merges = max(profile_modes.best_merges, excluded.best_merges),
+       best_duration_ms = case when excluded.best_score > game_profiles.best_score
+                               then excluded.best_duration_ms else game_profiles.best_duration_ms end,
+       best_at = case when excluded.best_score > game_profiles.best_score
+                      then excluded.best_at else game_profiles.best_at end,
+       best_score = max(game_profiles.best_score, excluded.best_score),
+       best_max_combo = max(game_profiles.best_max_combo, excluded.best_max_combo),
+       best_merges = max(game_profiles.best_merges, excluded.best_merges),
        updated_at = ${NOW_MS}`,
 
   /*
@@ -269,6 +269,29 @@ export const sqliteDialect: Dialect = {
        primary key (device_id, mode)
      )`,
     `create index if not exists profile_modes_board_idx on profile_modes (mode, best_score desc, best_at asc)`,
+    /*
+     * 遊戲 × 模式的成績表：一位玩家在每個遊戲的每個模式各一列。舊的 `profile_modes` 只留作遷移來源，
+     * 下面的回填把它整張搬成 `game = 'merge'`；新寫入一律落這裡。
+     * The per-game, per-mode score table: one row per player per game and mode. The old
+     * `profile_modes` stays only as a migration source, copied below as `game = 'merge'`; all new
+     * writes land here.
+     */
+    `create table if not exists game_profiles (
+       device_id        text    not null,
+       game             text    not null default 'merge',
+       mode             text    not null default 'new',
+       display_name     text    not null default '',
+       user_tag         text    not null default '',
+       best_score       integer not null default 0,
+       best_max_combo   integer not null default 0,
+       best_merges      integer not null default 0,
+       best_duration_ms integer not null default 0,
+       best_at          integer,
+       created_at       integer not null default (${NOW_MS}),
+       updated_at       integer not null default (${NOW_MS}),
+       primary key (device_id, game, mode)
+     )`,
+    `create index if not exists game_profiles_board_idx on game_profiles (game, mode, best_score desc, best_at asc)`,
     `create table if not exists scores (
        run_id       text    primary key,
        device_id    text    not null,
@@ -282,6 +305,7 @@ export const sqliteDialect: Dialect = {
        verified     integer not null default 1,
        rejected     text,
        mode         text    not null default 'new',
+       game         text    not null default 'merge',
        created_at   integer not null default (${NOW_MS})
      )`,
     `create index if not exists scores_device_idx on scores (device_id, created_at desc)`,
@@ -337,6 +361,18 @@ export const sqliteDialect: Dialect = {
             p.best_max_combo, p.best_merges, p.best_at
      from profiles p
      where p.best_score > 0`,
+
+    /* 遊戲：`scores` 補欄位；舊庫的 `profile_modes` 整張搬成方團團大作戰。`insert or ignore` 讓重跑無害。
+     * Game: `scores` gains the column, and an old database's `profile_modes` is copied over as
+     * merge. `insert or ignore` makes a re-run harmless. */
+    `alter table scores add column game text not null default 'merge'`,
+    `insert or ignore into game_profiles (
+       device_id, game, mode, display_name, user_tag, best_score, best_duration_ms, best_max_combo,
+       best_merges, best_at
+     )
+     select device_id, 'merge', mode, display_name, user_tag, best_score, best_duration_ms,
+            best_max_combo, best_merges, best_at
+     from profile_modes`,
   ],
 
   /*

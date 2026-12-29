@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "weapons": [
+    { "kind": "weapon", "id": "w_ember", "name": "熾焰短刃", "atkPctBase": 0.26 },
+    { "kind": "weapon", "id": "w_frost", "name": "霜息刃", "atkPctBase": 0.25 },
+    { "kind": "weapon", "id": "w_thunder", "name": "雷鳴杖", "atkPctBase": 0.24 },
+    { "kind": "weapon", "id": "w_storm", "name": "嵐羽扇", "atkPctBase": 0.23 },
+    { "kind": "weapon", "id": "w_tide", "name": "潮汐珠", "atkPctBase": 0.22 },
+    { "kind": "weapon", "id": "w_stone", "name": "巖守盾劍", "atkPctBase": 0.24 },
+    { "kind": "weapon", "id": "w_dawn", "name": "晨曦法典", "atkPctBase": 0.23 },
+    { "kind": "weapon", "id": "w_shade", "name": "黯影鐮", "atkPctBase": 0.27 },
+    { "kind": "weapon", "id": "w_star", "name": "星屑杖", "atkPctBase": 0.24 },
+    { "kind": "weapon", "id": "w_moon", "name": "月痕刃", "atkPctBase": 0.25 }
+  ],
+  "accessories": [
+    { "kind": "accessory", "id": "acc_ember_head", "name": "熾心頭冠", "slot": "head", "setId": "set_ember", "main": { "flat": { "stat": "atk", "base": 12 }, "pct": { "stat": "atkPct", "base": 0.03 } } },
+    { "kind": "accessory", "id": "acc_ember_body", "name": "熾心鎧甲", "slot": "body", "setId": "set_ember", "main": { "flat": { "stat": "hp", "base": 120 }, "pct": { "stat": "hpPct", "base": 0.03 } } },
+    { "kind": "accessory", "id": "acc_ember_legs", "name": "熾心護腿", "slot": "legs", "setId": "set_ember", "main": { "flat": { "stat": "def", "base": 8 }, "pct": { "stat": "defPct", "base": 0.03 } } },
+    { "kind": "accessory", "id": "acc_ember_boots", "name": "熾心戰靴", "slot": "boots", "setId": "set_ember", "main": { "flat": { "stat": "atkSpeed", "base": 4 }, "pct": { "stat": "atkSpeedPct", "base": 0.02 } } },
+
+    { "kind": "accessory", "id": "acc_tide_head", "name": "潮息頭冠", "slot": "head", "setId": "set_tide", "main": { "flat": { "stat": "atk", "base": 12 }, "pct": { "stat": "atkPct", "base": 0.03 } } },
+    { "kind": "accessory", "id": "acc_tide_body", "name": "潮息鎧甲", "slot": "body", "setId": "set_tide", "main": { "flat": { "stat": "hp", "base": 120 }, "pct": { "stat": "hpPct", "base": 0.03 } } },
+    { "kind": "accessory", "id": "acc_tide_legs", "name": "潮息護腿", "slot": "legs", "setId": "set_tide", "main": { "flat": { "stat": "def", "base": 8 }, "pct": { "stat": "defPct", "base": 0.03 } } },
+    { "kind": "accessory", "id": "acc_tide_boots", "name": "潮息戰靴", "slot": "boots", "setId": "set_tide", "main": { "flat": { "stat": "atkSpeed", "base": 4 }, "pct": { "stat": "atkSpeedPct", "base": 0.02 } } },
+
+    { "kind": "accessory", "id": "acc_stone_head", "name": "磐石頭冠", "slot": "head", "setId": "set_stone", "main": { "flat": { "stat": "atk", "base": 12 }, "pct": { "stat": "atkPct", "base": 0.03 } } },
+    { "kind": "accessory", "id": "acc_stone_body", "name": "磐石鎧甲", "slot": "body", "setId": "set_stone", "main": { "flat": { "stat": "hp", "base": 120 }, "pct": { "stat": "hpPct", "base": 0.03 } } },
+    { "kind": "accessory", "id": "acc_stone_legs", "name": "磐石護腿", "slot": "legs", "setId": "set_stone", "main": { "flat": { "stat": "def", "base": 8 }, "pct": { "stat": "defPct", "base": 0.03 } } },
+    { "kind": "accessory", "id": "acc_stone_boots", "name": "磐石戰靴", "slot": "boots", "setId": "set_stone", "main": { "flat": { "stat": "atkSpeed", "base": 4 }, "pct": { "stat": "atkSpeedPct", "base": 0.02 } } },
+
+    { "kind": "accessory", "id": "acc_star_head", "name": "星輝頭冠", "slot": "head", "setId": "set_star", "main": { "flat": { "stat": "atk", "base": 12 }, "pct": { "stat": "atkPct", "base": 0.03 } } },
+    { "kind": "accessory", "id": "acc_star_body", "name": "星輝鎧甲", "slot": "body", "setId": "set_star", "main": { "flat": { "stat": "hp", "base": 120 }, "pct": { "stat": "hpPct", "base": 0.03 } } },
+    { "kind": "accessory", "id": "acc_star_legs", "name": "星輝護腿", "slot": "legs", "setId": "set_star", "main": { "flat": { "stat": "def", "base": 8 }, "pct": { "stat": "defPct", "base": 0.03 } } },
+    { "kind": "accessory", "id": "acc_star_boots", "name": "星輝戰靴", "slot": "boots", "setId": "set_star", "main": { "flat": { "stat": "atkSpeed", "base": 4 }, "pct": { "stat": "atkSpeedPct", "base": 0.02 } } }
+  ],
+  "affixes": [
+    { "stat": "atkPct", "weight": 10, "min": 0.03, "max": 0.08 },
+    { "stat": "hpPct", "weight": 10, "min": 0.03, "max": 0.08 },
+    { "stat": "defPct", "weight": 8, "min": 0.03, "max": 0.08 },
+    { "stat": "skillDmg", "weight": 8, "min": 0.03, "max": 0.07 },
+    { "stat": "ultCharge", "weight": 6, "min": 0.04, "max": 0.1 },
+    { "stat": "atkSpeedPct", "weight": 6, "min": 0.03, "max": 0.07 },
+    { "stat": "breakBonus", "weight": 4, "min": 0.03, "max": 0.08 },
+    { "stat": "startEnergy", "weight": 4, "min": 4, "max": 10 },
+    { "stat": "offlineBonus", "weight": 2, "min": 0.03, "max": 0.08 },
+    { "stat": "healBonus", "weight": 5, "min": 0.03, "max": 0.08 }
+  ],
+  "craft": { "materialBase": 30, "goldBase": 200 },
+  "dismantle": { "materialBase": 5, "perTenLevels": 1 }
+}

@@ -1,20 +1,27 @@
 import './styles/main.css';
+import { bootCity } from './city/boot';
 import { attachDropInput } from './core/input';
-import { loadConfig } from './core/configLoader';
+import { loadBranding, loadConfig } from './core/configLoader';
 import { resolveLocalizedName } from './core/localizedName';
+import { gameHref, parseRoute } from './core/route';
 import type { AllConfig } from './core/types';
+import { getAuthState, initAuthListener, loadCloudProgress, saveCloudProgress } from './game/auth';
+import { GAME_CATALOG } from './game/gameCatalog';
 import { FrameLoop } from './game/loop';
 import type { LeaderboardSource } from './game/leaderboard';
-import { createLocalStore } from './game/localStore';
+import { createLocalStore, type LocalStore } from './game/localStore';
+import { clearMergeSave, loadMergeSave, writeMergeSave } from './game/mergeSave';
 import { modeDefinition, modeKeys, type ModeId } from './game/mode';
 import { createPreferencesStore, type PreferencesStore } from './game/preferences';
 import { createProgressStore, type ProgressStore } from './game/progress';
 import { createRemoteLeaderboard } from './game/remoteLeaderboard';
 import { GameSession } from './game/session';
 import { i18n } from './i18n';
+import { bootIdle } from './idle/boot';
 import { SpriteLoader } from './render/spriteLoader';
 import { buildSilhouetteCache } from './render/silhouetteLoader';
 import { Viewport } from './render/viewport';
+import { attachBackToMenu } from './ui/backToMenu';
 import { hook } from './ui/dom';
 import { createGameOver, type GameOverView } from './ui/gameOver';
 import { createHelp, type HelpView } from './ui/help';
@@ -22,22 +29,23 @@ import { Hud } from './ui/hud';
 import { createLayout, type Layout } from './ui/layout';
 import { createLeaderboard, type LeaderboardView } from './ui/leaderboard';
 import { createMeltingList, type MeltingList } from './ui/meltingList';
+import { createHomeSettings } from './ui/homeSettings';
+import { createMenu } from './ui/menu';
 import { createMobileGate, type MobileGate } from './ui/mobileGate';
 import { createMusicToggle, type MusicToggle } from './ui/music';
 import { createNotice } from './ui/notice';
 import { createPublishPrompt, type PublishPromptView } from './ui/publishPrompt';
 import { attachRestartConfirm } from './ui/restartButton';
-import { attachStageScale } from './ui/scale';
-import { createSettings, type SettingsView } from './ui/settings';
+import { attachStageScale } from './ui/scale';import { createSettings, type SettingsView } from './ui/settings';
 import { createSkillBar, type SkillBar } from './ui/skillBar';
 import { createSkillGuide } from './ui/skillGuide';
 import { createSkillHint, type SkillHint } from './ui/skillHint';
 import { createSpMeter, type SpMeter } from './ui/spMeter';
 
 /**
- * 應用程式入口：只做組裝 —— 載入配置與素材、建立版面與視埠，再串起各模組，不含任何遊戲邏輯。
- * Application entry point: pure assembly — it loads config and assets, builds the layout and the
- * viewport, and wires the modules together; no game logic lives here.
+ * 應用程式入口：只做分流 —— 選單，或某一個遊戲。共用層（儲存、偏好、語系、手機把關）在此建一次。
+ * Application entry point: routing only — the menu, or one game. Shared layers (storage,
+ * preferences, locale, mobile gate) are built once here.
  */
 
 /**
@@ -94,18 +102,105 @@ async function bootstrap(): Promise<void> {
   const preferences = createPreferencesStore({ store: localStore });
   i18n.setLocale(preferences.locale);
   i18n.setDocumentLang();
+  initAuthListener();
+
+  const route = parseRoute(window.location.search);
+
+  /*
+   * 城市手機直向照玩（PC 另有橫向版面），不套用合成遊戲的「請橫放」閘門。
+   * The city plays upright on phones and has its own landscape layout on PC, so it skips the merge game's rotate gate.
+   */
+  if (route.kind === 'game' && route.id === 'citybloxx') {
+    await bootCity({ host, preferences });
+
+    return;
+  }
+
+  /*
+   * 分流：`?game=` 決定進哪一個遊戲，沒有參數（或指向未推出的遊戲）就是選單。
+   * 只有方團團大作戰（`merge`）要求橫向遊玩，選單與掛機皆支援直向／響應式。
+   */
+  if (route.kind === 'menu') {
+    await bootMenu({ host, preferences });
+
+    return;
+  }
+
+  if (route.id === 'idle') {
+    await bootIdle({ host, preferences });
+
+    return;
+  }
+
+  const mobileGate = createMobileGate({ host });
+  await bootGame({ host, preferences, localStore, mobileGate });
+}
+
+/**
+ * 選單畫面：只抓品牌資訊（名稱與非官方聲明），不建等級表、素材、物理或排行榜。
+ * The menu screen: it fetches branding only (names and the unofficial notice) — no levels, assets,
+ * physics or leaderboard.
+ *
+ * @param options 宿主節點 / The host element.
+ */
+async function bootMenu(options: { host: HTMLElement; preferences: PreferencesStore }): Promise<void> {
+  const branding = await loadBranding();
+
+  document.title = `${branding.gameName} ${branding.gameNameZh}`;
+
+  let syncMusicBtn: (() => void) | null = null;
+  const homeSettings = createHomeSettings({
+    host: options.host,
+    preferences: options.preferences,
+    onMusicChanged: (): void => syncMusicBtn?.(),
+  });
+  const menu = createMenu({
+    host: options.host,
+    games: GAME_CATALOG,
+    onSelect: (id): void => {
+      window.location.assign(gameHref(id));
+    },
+    onOpenSettings: (): void => homeSettings.open(),
+  });
+
+  const music = createMusicToggle({
+    button: menu.musicButton,
+    src: `${import.meta.env.BASE_URL}assets/music/take-a-walk.mp3`,
+    muted: options.preferences.musicMuted,
+    onMutedChange: (muted): void => options.preferences.setMusicMuted(muted),
+  });
+  syncMusicBtn = (): void => {
+    if (music.muted !== options.preferences.musicMuted) {
+      menu.musicButton.click();
+    }
+  };
+
+  /* 非官方聲明在選單與遊戲都要在（法定緩衝），兩邊共用同一個建立器。
+     The unofficial notice belongs on the menu as much as in the game (a legal buffer); both use
+     the same builder. */
+  menu.notice.append(createNotice({ zh: branding.noticeZh, en: branding.notice }));
+}
+
+/**
+ * 遊戲畫面：目前的完整裝配（版面 → 配置 → 素材 → 物理 → HUD → 排行榜 → 迴圈）。
+ * The game screen: the full assembly as it stands (layout → config → assets → physics → HUD →
+ * leaderboard → loop).
+ *
+ * @param options 宿主、偏好與手機把關（後兩者由 `bootstrap()` 建立後傳入） / Host, preferences and
+ *   the mobile gate, the latter two built by `bootstrap()`.
+ */
+async function bootGame(options: {
+  host: HTMLElement;
+  preferences: PreferencesStore;
+  localStore: LocalStore;
+  mobileGate: MobileGate;
+}): Promise<void> {
+  const { host, preferences, localStore, mobileGate } = options;
 
   /* 先建版面：即使配置或素材全部失敗，玩家至少看得到骨架與非官方聲明。
      Build the layout first: even if all config/assets fail, the player still sees the skeleton and
      the notice. */
   const layout = createLayout(host);
-
-  /*
-   * 手機把關要掛在**畫布外**：它得用真實像素蓋滿整個視窗，而不是跟著 1920×1080 一起縮到三成。
-   * The mobile gate mounts **outside the canvas**: it has to fill the viewport in real pixels rather
-   * than shrink to a third along with the 1920×1080 stage.
-   */
-  const mobileGate = createMobileGate({ host });
 
   /*
    * 背景音樂：默認播放，音符鍵靜音。它不屬於任何區域，所以與配置、素材、物理都無關 ——
@@ -201,6 +296,16 @@ async function bootstrap(): Promise<void> {
   let gameOver: GameOverView | null = null;
 
   const session = new GameSession({ config, unlocks: progress, silhouettes });
+  const savedMergeRun = loadMergeSave(mode);
+  if (savedMergeRun !== null) {
+    session.restoreRunSnapshot(savedMergeRun);
+  } else if (getAuthState().status === 'signed_in') {
+    void loadCloudProgress<import('./game/mergeSave').MergeRunSnapshot>('merge').then((cloud) => {
+      if (cloud !== null && session.totalDrops === 0 && session.score === 0) {
+        session.restoreRunSnapshot(cloud);
+      }
+    });
+  }
   const hud = new Hud({ layout, sprites, levels: config.levels.levels });
 
   /*
@@ -308,11 +413,9 @@ async function bootstrap(): Promise<void> {
     store: localStore,
     baseUrl: import.meta.env.VITE_API_BASE_URL ?? '',
     version: __APP_VERSION__,
-    /* 回報的模式就是這一頁開局的那一個；本機紀錄也按模式分開，兩邊才對得上。 */
-    /* The reported mode is the one this page started with; the local record is per mode too, so
-       the two agree. */
     mode,
     keys: { profile: modeStores.profile },
+    playerId: getAuthState().user?.uid,
   });
 
   /*
@@ -464,9 +567,25 @@ async function bootstrap(): Promise<void> {
    * 重設進行中的一局：結算覆蓋層的「再玩一次」與工具列的重新開始共用這一條路。
    * Reset the run in progress: the overlay's "play again" and the toolbar's restart share this path.
    */
+  const saveMergeProgress = (): void => {
+    if (session.isOver) {
+      clearMergeSave(mode);
+
+      return;
+    }
+    if (session.totalDrops > 0 || session.score > 0) {
+      const snapshot = session.exportRunSnapshot();
+      writeMergeSave(mode, snapshot);
+      if (getAuthState().status === 'signed_in') {
+        void saveCloudProgress('merge', snapshot);
+      }
+    }
+  };
+
   const restartRun = (): void => {
     /* 先記再上載，最後才重設：`reset()` 會把這一局的成績清掉。
        Record, upload, then reset — `reset()` clears this run's numbers. */
+    clearMergeSave(mode);
     recordRun();
     syncRun();
     session.reset();
@@ -492,9 +611,38 @@ async function bootstrap(): Promise<void> {
    * The two exits for "leaving before the run is over": `pagehide` covers close, reload and
    * navigation; `visibilitychange → hidden` covers being backgrounded.
    */
-  window.addEventListener('pagehide', syncRun);
+  window.addEventListener('pagehide', (): void => {
+    saveMergeProgress();
+    syncRun();
+  });
   document.addEventListener('visibilitychange', (): void => {
-    if (document.visibilityState === 'hidden') syncRun();
+    if (document.visibilityState === 'hidden') {
+      saveMergeProgress();
+      syncRun();
+    }
+  });
+
+  /*
+   * 返回選單（版面左上角）：未開局直接回去；已開局先彈確認，確認鈕鎖五秒（與切換模式同一個門檻）。
+   * 「開局」由這個遊戲自己定義：合成玩法是「投放過至少一顆」—— 分數、合成數都只可能出現在它之後。
+   * 確認後先記錄並上載，再回到不帶 `?game=` 的路徑 —— 那條路徑就是選單。上一頁的歷史紀錄
+   * 不歸我們管，所以只用 `assign()` 而不是 `back()`。
+   * Back to the menu (top-left of the layout): an untouched run leaves at once; a started one gets a
+   * confirmation locked for five seconds (the same bar as a mode switch). "Started" is the game's
+   * own definition: the merge game counts drops, since scores and merges cannot precede the first
+   * one. On confirmation the run is recorded and uploaded, then the path with no `?game=` — the
+   * menu — is assigned. The history stack is not ours to drive, so `assign()` rather than `back()`.
+   */
+  attachBackToMenu({
+    button: layout.chrome.back,
+    host: layout.root,
+    hasStarted: (): boolean => session.totalDrops > 0,
+    onLeave: (): void => {
+      saveMergeProgress();
+      recordRun();
+      syncRun();
+      window.location.assign(window.location.pathname);
+    },
   });
 
   /**
@@ -690,6 +838,7 @@ async function bootstrap(): Promise<void> {
 
       if (current.isOver && !shownGameOver) {
         shownGameOver = true;
+        clearMergeSave(mode);
         /* 這一局到此為止：先上載，再彈結算。 */
         syncRun();
         gameOver?.show({

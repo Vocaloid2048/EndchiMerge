@@ -84,3 +84,26 @@
   outline: 3px solid var(--color-fg);
   outline-offset: 3px;
 }
+
+.publish-prompt__google {
+  padding: 12px 24px;
+  border: 1px solid rgba(249, 255, 81, 0.85);
+  border-radius: 999px;
+  background: rgba(249, 255, 81, 0.2);
+  color: #f9ff51;
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.publish-prompt__google:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.publish-prompt__status {
+  margin: 0;
+  color: #ff8a6b;
+  font-size: 18px;
+}

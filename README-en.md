@@ -36,6 +36,16 @@ Please note: this project is not affiliated with Hypergryph or Gryphline. *Endch
 
 This project is completely free, with no in-app purchases and no ads, and is not monetised in any form. Without 夜芷冰's consent, the “方團團” (Endchi) assets may not be used for commercial profit or for any purpose that damages the reputation of any party (for assets contributed by other community members, please obtain their consent first).
 
+## <span style="color:#569CD6">🗂️ Game menu</span>
+
+The site opens on a menu: one tile per game (art above, name below). Press a tile to enter; the back button at the game's top-left corner returns here.
+
+- `?game=merge` opens EndchiMerge directly; no parameter means the menu. Switching always reloads — the level table, the physics world and the leaderboard token are built only at the moment a game is entered.
+- Backing out of a started run (at least one drop) asks first, with the confirm button locked for five seconds; a run with no drop leaves at once. Cancelling stays in the run with its state intact.
+- Endchi City saves after every build step, so its back button returns to the menu at once.
+- Games that are not out yet (Three in a Row) are marked "Coming soon" and disabled on the menu; Endchi City opens directly at `?game=citybloxx` and Endchi: Reunion Expedition at `?game=idle` (the expedition is a P3 local-save prototype with an illustrated battle stage and animated boss fights, auto stage clearing and auto boss runs, a "cancel" that keeps farming mobs when a boss is too strong, a deterministic per-minute yield readout and an attribute icon row, offline settlement, a four-per-row character grid with sorting and a dropdown filter plus quick team building, character growth and worn gear, gacha, gear, a compendium of characters, bosses and achievements, and a tech tree; Firebase sign-in and cloud saves await P2).
+- Adding a game means one row in `src/game/gameCatalog.ts` plus one boot branch in `src/main.ts`; see `docs/menu.md`. Menu art is composed from the character portraits by `npm run menu-art`.
+
 ## <span style="color:#569CD6">🎮 How to play</span>
 Click the dumpling hanging above or press Space to drop it! When two identical dumplings touch, they merge into the next level — the goal is to unlock higher levels and rack up a higher score.
 
@@ -69,6 +79,48 @@ If the stack grows too tall and crosses the warning line, you have 5 seconds to 
 > The skill table is defined in JSON too — the number of skills is not hard-coded, and the SP cap defaults to 3 (settable to any integer from 1 to 10).
 > A skill is charged only when its effect **actually runs**: nothing is charged while picking, and cancelling refunds nothing. **Dropping is
 > blocked** while a skill is active (including while a target is being picked).
+
+## <span style="color:#569CD6">🏙️ Endchi City</span>
+
+A stacking city-builder on a 16×16 grid (`?game=citybloxx`): pick a plot and a building type, then stack dumplings floor by floor at the construction site. Total city population is your score, and reaching population milestones unlocks better building types. See [`docs/citybloxx.md`](docs/citybloxx.md) for the full rules (Chinese) and architecture notes.
+
+### Basics
+
+- **Grid**: 16×16 plots. Select an empty plot → choose an unlocked building type → enter the site. Select a built plot to Rebuild or Move it.
+- **Construction site**: click the screen (or press Space) while the crane swings to drop a block; it inherits the crane's horizontal velocity and flies in a parabola to the tower top, where only the central rounded square counts as the collision core.
+- **Verdicts**: landings near the centre score better (PERFECT / GOOD / crooked); offsets accumulate lean, and too much brings the tower down. Any first floor landing on the ±300 foundation pad is always PERFECT (100% accuracy) and keeps its actual landing x (no centring); later floors aim from there. As lean builds, the blocks tremble and redden, and the balance meter shows how close the tower is to falling (stability %; on phones it floats beside the site, on desktop it spans full width below population with larger type). Each building has 3 chances — a miss spends one, and running out or collapsing fails the build.
+- **Completion**: reach the type's floor count (the Skyscraper is endless — press Finish to settle). An all-PERFECT tower gets an extra population bonus.
+
+### Plot bonuses and building types
+
+- **Eight ring zones**: multipliers from the centre outwards are ×4.0 / ×3.5 / ×3.0 / ×2.5 / ×2.0 / ×1.5 / ×1.0 / ×1.0.
+- **Population formula**: `Σ floor accuracy × floors^0.5 × type base × (1 + PERFECT count / 5) × ring multiplier × (all-PERFECT ? 1.2 : 1)`.
+- **Unlock thresholds** (based on peak city population, never downgraded):
+
+| Type | Floors | Unlocks at | Centre all-PERFECT population |
+| --- | ---: | ---: | ---: |
+| Apartment | 10 | 0 | 1,002 |
+| Residential | 20 | 2,000 | 4,991 |
+| Tower | 30 | 8,000 | 20,014 |
+| High-rise | 40 | 20,000 | 37,431 |
+| Skyscraper | Endless | 50,000 | 302,400 at 100 floors |
+
+- Each plot always shows four dumplings drawn deterministically from the roster by a coordinate hash; floors cycle through their portraits.
+
+### Modes, skills and management
+
+| Mode | Skills | Crane movement |
+| --- | --- | --- |
+| Traditional | None | Pendulum only |
+| New (default) | 1 skill point every 5 floors (current build only): Immunity (10 s with no chance loss and no collapse), Fix three floors (latest 3 floors become PERFECT), Extra chance (+1 chance, up to 5, then refill) | Switch between pendulum and side-to-side |
+
+- **Rebuild**: rebuild the same type on the same plot; when done, a comparison dialog lets you keep the old building or replace it. Failure or keeping the old one leaves it untouched.
+- **Move**: every 5 build attempts (success or failure) earns 1 move token; spend one to move a building to any empty plot, with population recalculated using the new plot's ring.
+- **Reset entire city**: the light-red top-bar button asks for confirmation, then clears every building, all population and all move tokens (cannot be undone).
+- **Leaderboard**: the trophy button in the top-right row beside "?", settings and music (same spot on the board and the construction screen) opens the city leaderboard (all-time Top 100 ranked by city population). The first open asks for a display name and sharing consent; both can be changed later in settings. The city has its own board (`game=citybloxx`), kept apart from EndchiMerge.
+- **Zoom & pan**: mouse wheel / two-finger zoom (1×–3×) and drag-to-pan on the grid; zoom is locked while building.
+- **Settings & help**: the gear switches game mode, crane movement, landing preview assist and language (Traditional Chinese / Simplified Chinese / Cantonese / English / Japanese); the "?" opens the full game guide. Progress is saved locally in `localStorage`; a mode change applies to the next building.
+- Supports `prefers-reduced-motion` (no wobble, tremble, pulse, flash or collapse animation; warning tint and meter readings remain), keyboard controls (Space/Enter to drop, Esc to close dialogs) and screen-reader labels; phones use an upright layout and PCs get a separate landscape layout (desktop applies from 900×500; the stage scales uniformly at a fixed aspect without stretching — wide viewports letterbox at the sides, and narrowing the window shrinks those side margins first before scaling down). The mobile layout enlarges the board-card and site text, shows the crane switch hint, opens up the bottom spacing, and disables the blue tap highlight and text selection. The desktop crane toggle is centred with a short switch hint.
 
 ## 🤔 Why this exists
 After finishing that web event I still wanted more — it felt like it was missing a bit of fun. I wondered whether adding some new skills, settings and characters would make it more enjoyable.
