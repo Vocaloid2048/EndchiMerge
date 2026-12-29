@@ -4,7 +4,7 @@
  */
 
 import type { IdleConfig } from '../data/config';
-import type { AllyUnitInput } from './combat';
+import { enemyAiPatternForStage, simulateBattle, type AllyUnitInput } from './combat';
 import { compendiumBonuses, compendiumCompleted, compendiumFragmentReward, type CompendiumContext } from './compendium';
 import { rollBossDrops, type BossDrops } from './drops';
 import {
@@ -22,12 +22,14 @@ import {
 } from './equipment';
 import { emptyGachaState, pullMany, setDesignated as setDesignatedPool, setRange as setRangePool, type GachaPool, type PullOutcome } from './gacha';
 import {
+  bossStatsForStage,
   chapterOfStage,
   clampElapsedSeconds,
   isBossStage,
   mobsForStage,
   offlineCapHours,
   simulateStage,
+  stageEnemyMultiplier,
   stageClearReward,
   stageInChapter,
   type StageSimResult,
@@ -571,20 +573,77 @@ export function pushNormalStage(save: IdleSave, config: IdleConfig, now: number)
   return applyStageClear(base, config, info, sim.result, createRng(seed), now);
 }
 
-/** 挑戰目前的首領關；非首領關或主線已清回 `null`。 / Challenges the current boss stage; `null` when the next stage is not a boss or the main line is done. */
+/** 挑戰目前的首領關（直接對戰首領，避免因前置小怪暗中判負）；非首領關或主線已清回 `null`。 / Challenges the current boss stage directly against the boss. */
 export function challengeBossStage(save: IdleSave, config: IdleConfig, now: number): StageOutcome | null {
   const info = nextStageInfo(save, config);
-  if (info.mainCleared || !info.boss) return null;
-  const sim = simulateCurrentStage(save, config);
-  if (sim === null) return null;
+  if (info.mainCleared || !info.boss || info.bossDef === null) return null;
+  const team = teamViews(save, config);
+  if (team.length === 0) return null;
+  const prestige = prestigeTotalsOf(save, config);
+  const bossStats = bossStatsForStage(info.stage, config.stages, config.balance, prestige.enemyMult);
+  const bossDef = info.bossDef;
+  const shield = bossDef.shield === null ? null : { hp: bossStats.hp * bossDef.shield.hpFactor, attributes: bossDef.shield.attributes };
+  const battle = {
+    ...config.balance.battle,
+    enemyDefenseK:
+      config.balance.battle.enemyDefenseK *
+      stageEnemyMultiplier(info.stage, config.stages, prestige.enemyMult) *
+      config.stages.bossFactor,
+  };
   const seed = bumpSeed(save.seed);
+  const allies: AllyUnitInput[] = team.map((view, slot) => {
+    const activeSkill = config.skills.skills.find((s) => s.id === view.character.activeSkillId) ?? config.skills.skills[0]!;
+    const ultimateSkill = config.skills.skills.find((s) => s.id === view.character.ultimateSkillId) ?? config.skills.skills[0]!;
+    return {
+      id: view.character.id,
+      name: view.character.name,
+      attribute: view.character.attribute,
+      slot,
+      stats: view.stats,
+      activeSkill,
+      ultimateSkill,
+    };
+  });
+  const bossResult = simulateBattle({
+    allies,
+    enemies: [
+      {
+        id: bossDef.id,
+        name: bossDef.name,
+        attribute: bossDef.attribute,
+        hp: bossStats.hp,
+        atk: bossStats.atk,
+        def: bossStats.def,
+        isBoss: true,
+        aiPattern: enemyAiPatternForStage(info.stage),
+        shield,
+        controlImmune: bossDef.controlImmune,
+        enrageRound: bossDef.enrageRound,
+        pattern: bossDef.pattern,
+      },
+    ],
+    attributes: config.attributes,
+    battle,
+    attributeDamageBonus: compendiumBonuses(compendiumStateOf(save), compendiumCtxOf(config), config.balance).attributeDamageBonus,
+    seed,
+  });
+  const simResult = {
+    won: bossResult.won,
+    mobs: info.mobs,
+    mobsCleared: info.mobs,
+    rounds: bossResult.rounds,
+    seconds: bossResult.rounds * config.balance.offline.roundSeconds,
+    bossResult,
+    mobResults: [],
+    mobHpMax: 0,
+  };
   const base: IdleSave = { ...save, seed, lastSeenAt: now };
 
-  if (!sim.result.won) {
-    return { save: base, info, result: sim.result, won: false, reward: null, drops: null, chapterFirstClear: false, weaponTemplateId: null, giftedCharIds: [] };
+  if (!simResult.won) {
+    return { save: base, info, result: simResult, won: false, reward: null, drops: null, chapterFirstClear: false, weaponTemplateId: null, giftedCharIds: [] };
   }
 
-  return applyStageClear(base, config, info, sim.result, createRng(seed), now);
+  return applyStageClear(base, config, info, simResult, createRng(seed), now);
 }
 
 /**
@@ -651,7 +710,7 @@ export function yieldPerMinute(save: IdleSave, config: IdleConfig): IdleYieldPer
     gold: Math.round(plan.reward.gold * perMinute),
     exp: Math.round(plan.reward.exp * perMinute),
     essence: Math.round(plan.reward.essence * perMinute),
-    universalFragments: Math.round(plan.reward.universalFragments * perMinute),
+    universalFragments: plan.reward.universalFragments * perMinute,
   };
 }
 

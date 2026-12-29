@@ -273,13 +273,21 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
   }
 
   function visualFromPlayback(state: Playback, won: boolean): VisualState {
+    const ratio = state.outcome?.result.bossResult?.bossHpLeftRatio;
+    const lossHp =
+      won
+        ? 0
+        : ratio !== undefined && ratio > 0
+          ? Math.max(1, Math.round(state.bossHpMax * ratio))
+          : Math.max(1, state.bossHp);
+
     return {
       allyHp: [...state.allyHp],
       allyEnergy: [...state.allyEnergy],
       allyAlive: [...state.allyAlive],
-      bossHp: won ? 0 : state.bossHp,
+      bossHp: won ? 0 : lossHp,
       bossShield: won ? 0 : state.bossShield,
-      bossAlive: won ? false : state.bossAlive,
+      bossAlive: !won,
       chargeLeft: null,
       chargeMax: 2,
     };
@@ -288,38 +296,77 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
   function preparePlayback(outcome: StageOutcome): Playback | null {
     const bossResult = outcome.result.bossResult;
     const info = outcome.info;
-    if (bossResult === null || info.bossDef === null) return null;
     const save = ctx.getSave();
     const team = teamViews(save, config);
     const prestige = prestigeTotalsOf(save, config);
-    const stats = bossStatsForStage(info.stage, config.stages, config.balance, prestige.enemyMult);
-    const shieldMax = info.bossDef.shield === null ? 0 : stats.hp * info.bossDef.shield.hpFactor;
+    const fallbackLog =
+      outcome.result.mobResults.length > 0
+        ? outcome.result.mobResults[0] ?? null
+        : null;
+    const log = bossResult ?? fallbackLog;
+    if (log === null || log.events.length === 0) return null;
+
+    if (bossResult !== null && info.bossDef !== null) {
+      const stats = bossStatsForStage(info.stage, config.stages, config.balance, prestige.enemyMult);
+      const shieldMax = info.bossDef.shield === null ? 0 : stats.hp * info.bossDef.shield.hpFactor;
+
+      return {
+        outcome,
+        info,
+        rounds: groupRounds(bossResult.events),
+        index: 0,
+        bossName: bossName(info.bossDef.id, info.bossDef.name),
+        bossHpMax: stats.hp,
+        shieldMax,
+        allyNames: team.map((view) => view.character.name),
+        allyAttrs: team.map((view) => view.character.attribute),
+        allyMaxHp: team.map((view) => view.stats.hp),
+        allyHp: team.map((view) => view.stats.hp),
+        allyEnergy: team.map((view) => Math.max(0, Math.min(100, view.stats.startEnergy))),
+        allyAlive: team.map(() => true),
+        bossHp: stats.hp,
+        bossShield: shieldMax,
+        bossAlive: true,
+        chargeLeft: null,
+        chargeMax: 2,
+        timer: null,
+        speed: save.settings.speed,
+        kind: 'boss',
+        mobName: '',
+        mobHpMax: 0,
+        mobsLeft: 0,
+      };
+    }
+
+    const mobStats = mobStatsForStage(info.stage, config.stages, config.balance, prestige.enemyMult);
+    const mobAttr = config.bosses.bosses.find((b) => b.chapter === info.chapter)?.attribute ?? 'flame';
+    const mobLabel = localMobName(attrName(config, mobAttr));
 
     return {
       outcome,
       info,
-      rounds: groupRounds(bossResult.events),
+      rounds: groupRounds(log.events),
       index: 0,
-      bossName: info.bossDef.name,
-      bossHpMax: stats.hp,
-      shieldMax,
+      bossName: mobLabel,
+      bossHpMax: mobStats.hp,
+      shieldMax: 0,
       allyNames: team.map((view) => view.character.name),
       allyAttrs: team.map((view) => view.character.attribute),
       allyMaxHp: team.map((view) => view.stats.hp),
       allyHp: team.map((view) => view.stats.hp),
       allyEnergy: team.map((view) => Math.max(0, Math.min(100, view.stats.startEnergy))),
       allyAlive: team.map(() => true),
-      bossHp: stats.hp,
-      bossShield: shieldMax,
+      bossHp: mobStats.hp,
+      bossShield: 0,
       bossAlive: true,
       chargeLeft: null,
       chargeMax: 2,
       timer: null,
       speed: save.settings.speed,
-      kind: 'boss',
-      mobName: '',
-      mobHpMax: 0,
-      mobsLeft: 0,
+      kind: 'mob',
+      mobName: mobLabel,
+      mobHpMax: mobStats.hp,
+      mobsLeft: 1,
     };
   }
 
@@ -686,7 +733,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
 
   function finishPlayback(state: Playback): void {
     if (state.timer !== null) window.clearTimeout(state.timer);
-    if (state.kind === 'mob') {
+    if (state.kind === 'mob' && state.outcome === null) {
       if (playback === state) playback = null;
       const resolve = montageResolve;
       montageResolve = null;
@@ -733,15 +780,9 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     busy = false;
     resultView = null;
     resultVisual = null;
-    const bossResult = outcome.result.bossResult;
-    const animate = bossResult !== null && bossResult.events.length > 0 && (manual || !prefersReducedMotion());
-    if (!animate) {
-      finishFight(outcome);
-
-      return;
-    }
     const prepared = preparePlayback(outcome);
-    if (prepared === null) {
+    const animate = prepared !== null && (manual || !prefersReducedMotion());
+    if (!animate || prepared === null) {
       finishFight(outcome);
 
       return;
@@ -1068,7 +1109,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       bossBtnLabelRef = bossLabel;
       tools.append(bossButton);
     }
-    if (mode === 'playback') {
+    if (mode === 'playback' || playing !== null) {
       const skipButton = el('button', 'idle-btn idle-btn--sm idle-stage__skip', t('idle.battle.skip'));
       skipButton.type = 'button';
       skipButton.addEventListener('click', (): void => {
@@ -1084,7 +1125,13 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     const mobileYield = el('div', 'idle-battle__yieldfloat');
     const addYieldChip = (kind: 'gold' | 'exp' | 'essence' | 'fragments', value: number): void => {
       const chip = el('span', 'idle-battle__yieldchip');
-      chip.append(resourceIcon(kind), el('span', undefined, `${num(value)}/${t('idle.battle.perMinute')}`));
+      const label =
+        kind === 'fragments'
+          ? value >= 0.01
+            ? `${(1 / value).toFixed(1)}${t('idle.battle.perMinute')}/1`
+            : '—'
+          : `${num(value)}/${t('idle.battle.perMinute')}`;
+      chip.append(resourceIcon(kind), el('span', undefined, label));
       mobileYield.append(chip);
     };
     addYieldChip('gold', plan.gold);
@@ -1196,7 +1243,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       bossUnit.append(pop, art, plate);
       enemiesHost.append(bossUnit);
       boss = { name: bName, unit: bossUnit, sprite: img, pop };
-    } else if (mode === 'skirmish') {
+    } else if (mode === 'skirmish' || mode === 'result') {
       /* 小怪戰：只留一隻正在打的怪，附血條與浮動數字層。 / Mob skirmish: one mob on stage with an HP bar and a floating-number layer. */
       const slot = el('div', 'idle-mobwrap idle-mobwrap--fight');
       const pop = el('div', 'idle-mobwrap__pop');
@@ -1318,10 +1365,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
   function buildResultOverlay(outcome: StageOutcome): HTMLElement {
     const overlay = el('div', 'idle-stage__result');
     const card = el('div', `idle-resultcard ${outcome.won ? 'idle-resultcard--win' : 'idle-resultcard--lose'}`);
-    card.append(el('div', 'idle-resultcard__kicker', outcome.won ? 'VICTORY' : 'DEFEAT'));
     card.append(el('div', 'idle-resultcard__title', outcome.won ? t('idle.battle.victory') : t('idle.battle.defeat')));
-    const bossName = outcome.info.bossDef?.name ?? '';
-    if (bossName !== '') card.append(el('div', 'idle-resultcard__sub', bossName));
 
     const reward = outcome.reward;
     const chips = el('div', 'idle-rewards');

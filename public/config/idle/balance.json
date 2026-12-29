@@ -8,7 +8,7 @@
   "battle": {
     "critRate": 0.1,
     "critDamage": 1.5,
-    "roundLimit": 30,
+    "roundLimit": 999,
     "enrageRound": 15,
     "enragePerRound": 0.15,
     "defenseK": 50,

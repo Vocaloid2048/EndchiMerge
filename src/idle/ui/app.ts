@@ -284,7 +284,13 @@ export function createIdleApp(options: IdleAppOptions): void {
     yieldRow(resourceIcon('gold'), t('idle.res.gold'), plan.gold);
     yieldRow(resourceIcon('exp'), t('idle.res.exp'), plan.exp);
     yieldRow(resourceIcon('essence'), t('idle.res.essence'), plan.essence);
-    yieldRow(resourceIcon('fragments'), t('idle.res.fragments'), plan.universalFragments);
+    const shardRow = el('div', 'idle-side__yieldrow');
+    const shardText =
+      plan.universalFragments >= 0.01
+        ? `${(1 / plan.universalFragments).toFixed(1)} ${t('idle.battle.perMinute')} / 1`
+        : '—';
+    shardRow.append(resourceIcon('fragments'), el('span', 'idle-side__yieldlabel', t('idle.res.fragments')), el('span', 'idle-side__yieldvalue', shardText));
+    yieldRows.append(shardRow);
     yieldCard.append(yieldRows);
     side.append(yieldCard);
 

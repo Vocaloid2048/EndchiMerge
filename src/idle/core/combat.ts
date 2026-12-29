@@ -479,12 +479,12 @@ function performAllyAction(
   ally.energy = Math.min(100, ally.energy + battle.energyPerAction * ultChargeFactor(ally));
 }
 
-function pickAllyTarget(allies: readonly AllyRuntime[], pattern: EnemyAiPattern = 'aggro', rng?: Rng): AllyRuntime | undefined {
+function pickAllyTarget(allies: readonly AllyRuntime[], pattern: EnemyAiPattern = 'random', rng?: Rng): AllyRuntime | undefined {
   const living = aliveAllies(allies);
-  const taunting = living.filter((ally) => ally.tauntRounds > 0);
-
-  if (taunting.length > 0) return taunting[0];
   if (living.length === 0) return undefined;
+
+  const taunting = living.filter((ally) => ally.tauntRounds > 0);
+  if (taunting.length > 0 && (rng === undefined || rng.next() < 0.7)) return taunting[0];
   if (pattern === 'front') {
     let front = living[0];
     for (const ally of living) {
