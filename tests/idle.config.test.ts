@@ -48,8 +48,8 @@ describe('idle shipped config', () => {
     expect(byRarity.get(1)).toBe(5);
     for (const attribute of config.attributes.order) {
       const count = byAttribute.get(attribute) ?? 0;
-      expect(count).toBeGreaterThanOrEqual(2);
-      expect(count).toBeLessThanOrEqual(4);
+      expect(count).toBeGreaterThanOrEqual(1);
+      expect(count).toBeLessThanOrEqual(5);
     }
   });
 

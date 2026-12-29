@@ -55,19 +55,21 @@ export function stageEnemyAtkMultiplier(stage: number, stages: StageConfig, extr
   return Math.pow(stages.atkPerChapterMult, chapter - 1) * inChapter * chapterAdjustOf(chapter, stages) * extraMult;
 }
 
-/** 普通敵人（小怪）數值。 / Normal enemy (mob) numbers. */
+/** 普通敵人（小怪）數值（第 10 關後防禦額外提升）。 / Normal enemy (mob) numbers with extra DEF scaling after stage 10. */
 export function mobStatsForStage(stage: number, stages: StageConfig, balance: BalanceConfig, extraMult = 1): EnemyNumbers {
   const mult = stageEnemyMultiplier(stage, stages, extraMult);
+  const postTenDef = stage > 10 ? 1 + (stage - 10) * 0.08 : 1;
 
-  return { hp: balance.enemyBase.hp * mult, atk: balance.enemyBase.atk * stageEnemyAtkMultiplier(stage, stages, extraMult), def: balance.enemyBase.def * mult };
+  return { hp: balance.enemyBase.hp * mult, atk: balance.enemyBase.atk * stageEnemyAtkMultiplier(stage, stages, extraMult), def: balance.enemyBase.def * mult * postTenDef };
 }
 
-/** Boss 數值（小怪基準 × bossFactor）與護盾血量。 / Boss numbers (mob base × bossFactor) plus shield HP. */
+/** Boss 數值（小怪基準 × bossFactor；第 10 關後防禦額外提升）。 / Boss numbers (mob base × bossFactor) with extra DEF scaling after stage 10. */
 export function bossStatsForStage(stage: number, stages: StageConfig, balance: BalanceConfig, extraMult = 1): EnemyNumbers {
   const mult = stageEnemyMultiplier(stage, stages, extraMult) * stages.bossFactor;
   const atk = balance.enemyBase.atk * stageEnemyAtkMultiplier(stage, stages, extraMult) * stages.bossFactor;
+  const postTenDef = stage > 10 ? 1 + (stage - 10) * 0.08 : 1;
 
-  return { hp: balance.enemyBase.hp * mult, atk, def: balance.enemyBase.def * mult };
+  return { hp: balance.enemyBase.hp * mult, atk, def: balance.enemyBase.def * mult * postTenDef };
 }
 
 /** 找該章節的 Boss；超出章數時用最後一隻。 / Looks up the chapter's boss; past the last chapter falls back to the last boss. */

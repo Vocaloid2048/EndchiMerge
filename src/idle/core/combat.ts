@@ -575,8 +575,12 @@ function runBossAction(
   }
 
   if (enemy.pattern.length === 0) {
-    const target = pickAllyTarget(allies, enemy.input.aiPattern ?? 'aggro', ctx.rng);
-    if (target !== undefined) enemyAttack(ctx, enemy, target, 1);
+    const hits = enemy.input.def >= 20 && ctx.rng.next() < 0.35 ? 2 : 1;
+    for (let h = 0; h < hits; h += 1) {
+      const target = pickAllyTarget(allies, enemy.input.aiPattern ?? 'aggro', ctx.rng);
+      if (target === undefined) break;
+      enemyAttack(ctx, enemy, target, h === 0 ? 1 : 0.75);
+    }
 
     return;
   }
