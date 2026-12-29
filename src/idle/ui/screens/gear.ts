@@ -10,7 +10,7 @@ import { craftEquipment, type IdleSave } from '../../core/player';
 import type { SlotId } from '../../core/types';
 import type { IdleConfig } from '../../data/config';
 import type { IdleUiContext } from '../context';
-import { itemMods, itemName, modsText, num, slotName } from '../format';
+import { itemMods, itemName, modsText, num, setName, slotName, templateName } from '../format';
 import { buildGearActions, collectOwned, type OwnedEntry } from '../gearpanel';
 import { gearIcon, resourceIcon, slotIcon } from '../icons';
 
@@ -36,7 +36,7 @@ function buildItemRow(ctx: IdleUiContext, save: IdleSave, entry: OwnedEntry): HT
   const setDef = acc === undefined ? undefined : config.sets.sets.find((s) => s.id === acc.setId);
   appendChildren(info, titleRow, el('div', 'idle-muted idle-item__mods', modsText(itemMods(config, item))));
   if (setDef !== undefined) {
-    info.append(el('div', 'idle-muted idle-item__set', `${setDef.name}：2件 ${modsText(setDef.twoPiece)}・4件 ${modsText(setDef.fourPiece)}`));
+    info.append(el('div', 'idle-muted idle-item__set', `${setName(setDef.id, setDef.name)}: 2pc ${modsText(setDef.twoPiece)}・4pc ${modsText(setDef.fourPiece)}`));
   }
   body.append(info, buildGearActions(ctx, save, item, null));
   row.append(icon, body);
@@ -45,14 +45,17 @@ function buildItemRow(ctx: IdleUiContext, save: IdleSave, entry: OwnedEntry): HT
 }
 
 function craftTemplates(config: IdleConfig, slot: SlotId): { id: string; label: string; setName?: string }[] {
-  if (slot === 'weapon') return config.equipment.weapons.map((weapon) => ({ id: weapon.id, label: weapon.name }));
+  if (slot === 'weapon') return config.equipment.weapons.map((weapon) => ({ id: weapon.id, label: templateName(config, weapon.id) }));
 
   return config.equipment.accessories
     .filter((entry) => entry.slot === slot)
     .map((entry) => ({
       id: entry.id,
-      label: entry.name,
-      setName: config.sets.sets.find((s) => s.id === entry.setId)?.name,
+      label: templateName(config, entry.id),
+      setName: (() => {
+        const s = config.sets.sets.find((st) => st.id === entry.setId);
+        return s === undefined ? undefined : setName(s.id, s.name);
+      })(),
     }));
 }
 
@@ -66,8 +69,8 @@ function buildPreview(config: IdleConfig, slot: SlotId, templateId: string | nul
     const weapon = config.equipment.weapons.find((w) => w.id === templateId);
     if (weapon !== undefined) {
       textWrap.append(
-        el('div', 'idle-forge__previewname', weapon.name),
-        el('div', 'idle-forge__previewmain', `主詞條：${modsText([{ stat: 'atkPct', value: weapon.atkPctBase }])}`),
+        el('div', 'idle-forge__previewname', templateName(config, weapon.id)),
+        el('div', 'idle-forge__previewmain', t('idle.forge.mainStat', { mods: modsText([{ stat: 'atkPct', value: weapon.atkPctBase }]) })),
       );
     }
   } else {
@@ -75,11 +78,11 @@ function buildPreview(config: IdleConfig, slot: SlotId, templateId: string | nul
     if (acc !== undefined) {
       const setDef = config.sets.sets.find((s) => s.id === acc.setId);
       textWrap.append(
-        el('div', 'idle-forge__previewname', acc.name),
-        el('div', 'idle-forge__previewmain', `主詞條：${modsText([{ stat: acc.main.pct.stat, value: acc.main.pct.base }])}`),
+        el('div', 'idle-forge__previewname', templateName(config, acc.id)),
+        el('div', 'idle-forge__previewmain', t('idle.forge.mainStat', { mods: modsText([{ stat: acc.main.pct.stat, value: acc.main.pct.base }]) })),
       );
       if (setDef !== undefined) {
-        textWrap.append(el('div', 'idle-item__set', `${setDef.name}：2件 ${modsText(setDef.twoPiece)}・4件 ${modsText(setDef.fourPiece)}`));
+        textWrap.append(el('div', 'idle-item__set', `${setName(setDef.id, setDef.name)}: 2pc ${modsText(setDef.twoPiece)}・4pc ${modsText(setDef.fourPiece)}`));
       }
     }
   }
@@ -148,7 +151,7 @@ function buildCraftCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
     const result = craftEquipment(ctx.getSave(), target, config);
     if (result !== null) {
       ctx.commit(result.save);
-      ctx.toast(`已鍛造：${itemName(config, result.item)}`);
+      ctx.toast(t('idle.forge.crafted', { name: itemName(config, result.item) }));
     }
   });
   card.append(costRow, button);
@@ -170,9 +173,9 @@ export function renderGear(ctx: IdleUiContext): HTMLElement {
 
   const layout = el('div', 'idle-gear__layout');
   const listCard = el('div', 'idle-card idle-gear__listcard');
-  listCard.append(el('h3', 'idle-card__title', `備用背包（${String(spare.length)}）`));
+  listCard.append(el('h3', 'idle-card__title', t('idle.forge.spareTitle', { count: spare.length })));
   if (spare.length === 0) {
-    listCard.append(el('p', 'idle-muted', '背包目前沒有未穿戴的裝備。'));
+    listCard.append(el('p', 'idle-muted', t('idle.forge.spareEmpty')));
   } else {
     const list = el('div', 'idle-gear__list');
     for (const entry of spare) list.append(buildItemRow(ctx, save, entry));

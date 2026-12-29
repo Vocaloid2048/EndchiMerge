@@ -10,6 +10,7 @@ import { combatPower } from '../core/stats';
 import type { AttributeId, CharacterDef, OwnedCharacter } from '../core/types';
 import type { IdleUiContext } from './context';
 import { attrName, portraitUrl, rarityClass } from './format';
+import { localCharName } from './i18nData';
 import { attrIcon } from './icons';
 
 export type CharSortKey = 'power' | 'level' | 'rarity' | 'unlock';
@@ -286,7 +287,7 @@ function buildCell(ctx: IdleUiContext, options: CharGridOptions, entry: CharGrid
   const frame = el('div', `idle-charframe idle-charframe--r${String(character.rarity)} idle-charframe--cgrid`);
   const img = el('img', 'idle-charframe__img');
   img.src = portraitUrl(character.portrait);
-  img.alt = character.name;
+  img.alt = localCharName(character.id, character.name);
   img.decoding = 'async';
   img.draggable = false;
   frame.append(img);
@@ -297,7 +298,7 @@ function buildCell(ctx: IdleUiContext, options: CharGridOptions, entry: CharGrid
   attrBadge.title = attrName(ctx.config, character.attribute);
 
   const footer = el('div', 'idle-cgrid__footer');
-  const name = el('span', `idle-cgrid__name ${rarityClass(character.rarity)}`, character.name);
+  const name = el('span', `idle-cgrid__name ${rarityClass(character.rarity)}`, localCharName(character.id, character.name));
   const level = el('span', 'idle-cgrid__level');
   level.title = `Lv.${String(owned.level)}`;
   level.append(el('span', 'idle-cgrid__lvlabel', 'Lv.'), el('span', 'idle-cgrid__lvnum', String(owned.level)));

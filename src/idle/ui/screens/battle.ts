@@ -31,7 +31,8 @@ import {
 import type { AttributeId, SlotId } from '../../core/types';
 import type { IdleConfig } from '../../data/config';
 import type { IdleUiContext } from '../context';
-import { attrName, charName, num, portraitUrl, templateName } from '../format';
+import { attrName, bossName, charName, num, portraitUrl, templateName } from '../format';
+import { localMobName, localPotionName } from '../i18nData';
 import { attrIcon, resourceIcon, slotIcon, uiIcon } from '../icons';
 import { attrBadge, attributePalette, bossArtUrl, buildMobSprite, buildParticles, chapterBgUrl } from '../scene';
 
@@ -634,7 +635,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
           },
           false,
         );
-        if (dropped !== null) ctx.toast(`獲得：${dropped.name} ×1`);
+        if (dropped !== null) ctx.toast(t('idle.battle.potionDrop', { name: localPotionName(dropped.id, dropped.name) }));
         if (arenaRefs !== null) {
           applyMobVisual(arenaRefs, state, false, true);
         }
@@ -1046,7 +1047,8 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     if (bossDef !== null) {
       const hud = el('div', 'idle-bossbar');
       const nameRow = el('div', 'idle-bossbar__name');
-      nameRow.append(attrIcon(bossDef.attribute), el('span', 'idle-bossbar__title', bossDef.name), el('span', 'idle-bossbar__attr', attrName(config, bossDef.attribute)));
+      const bName = bossName(bossDef.id, bossDef.name);
+      nameRow.append(attrIcon(bossDef.attribute), el('span', 'idle-bossbar__title', bName));
       const hp = buildTrack('idle-track--hp', true);
       const shield = buildTrack('idle-track--shield', true);
       shield.track.hidden = shieldMax <= 0;
@@ -1080,13 +1082,13 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       const floatWrap = el('div', 'idle-unit__float');
       const img = el('img', 'idle-unit__sprite');
       img.src = portraitUrl(view.character.portrait);
-      img.alt = view.character.name;
+      img.alt = charName(config, view.character.id);
       img.decoding = 'async';
       img.draggable = false;
       floatWrap.append(img);
       art.append(shadow, floatWrap);
       const plate = el('div', 'idle-unit__plate');
-      plate.append(el('span', 'idle-unit__name', view.character.name), el('span', 'idle-unit__lv', `Lv.${String(view.owned.level)}`));
+      plate.append(el('span', 'idle-unit__name', charName(config, view.character.id)), el('span', 'idle-unit__lv', `Lv.${String(view.owned.level)}`));
       const attrChip = el('span', 'idle-unit__attr');
       attrChip.append(attrIcon(view.character.attribute));
       attrChip.title = attrName(config, view.character.attribute);
@@ -1134,11 +1136,12 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       });
       floatWrap.append(img);
       art.append(shadow, fallback, floatWrap);
+      const bName = bossName(bossDef.id, bossDef.name);
       const plate = el('div', 'idle-boss__plate');
-      plate.append(attrBadge(bossDef.attribute, bossDef.name));
+      plate.append(attrBadge(bossDef.attribute, bName));
       bossUnit.append(pop, art, plate);
       enemiesHost.append(bossUnit);
-      boss = { name: bossDef.name, unit: bossUnit, sprite: img, pop };
+      boss = { name: bName, unit: bossUnit, sprite: img, pop };
     } else if (mode === 'skirmish') {
       /* 小怪戰：只留一隻正在打的怪，附血條與浮動數字層。 / Mob skirmish: one mob on stage with an HP bar and a floating-number layer. */
       const slot = el('div', 'idle-mobwrap idle-mobwrap--fight');
@@ -1151,7 +1154,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       const mobPlate = el('div', 'idle-mob__plate');
       mobPlate.append(
         attrIcon(stageAttr),
-        el('span', 'idle-mob__name', `${attrName(config, stageAttr)}魔物`),
+        el('span', 'idle-mob__name', localMobName(attrName(config, stageAttr))),
         el('span', 'idle-mob__lv', `Lv.${String(info.stage)}`),
       );
       slot.append(pop, mob, hpBar, mobPlate);
@@ -1177,7 +1180,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       const mobPlate = el('div', 'idle-mob__plate');
       mobPlate.append(
         attrIcon(stageAttr),
-        el('span', 'idle-mob__name', `${attrName(config, stageAttr)}魔物`),
+        el('span', 'idle-mob__name', localMobName(attrName(config, stageAttr))),
         el('span', 'idle-mob__lv', `Lv.${String(info.stage)}`),
       );
       mobCountEl = el('div', 'idle-mobcount', `×${String(info.mobs)}`);
@@ -1341,7 +1344,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       const mobStat = mobStatsForStage(info.stage, config.stages, config.balance, prestigeTotalsOf(save, config).enemyMult);
       const reqPower = Math.max(1, Math.round(mobStat.hp * 1.6 + mobStat.atk * 3.2));
       const winRate = Math.min(100, Math.max(0, Math.round((curPower / reqPower) * 100)));
-      titleText = `${t('idle.battle.powerBlocked')} · 戰力 ${num(curPower)}/${num(reqPower)} · 勝率 ${String(winRate)}%`;
+      titleText = `${t('idle.battle.powerBlocked')} · ${t('idle.battle.powerRatio', { cur: num(curPower), req: num(reqPower) })} · ${t('idle.battle.winRate', { rate: winRate })}`;
     }
     const titleEl = el('h2', 'idle-screen__title idle-battle__titletext', titleText);
     titleBlock.append(titleEl);
@@ -1416,18 +1419,18 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
 
       const summaryRow = el('div', 'idle-battle__blockedrow');
       summaryRow.append(
-        el('span', 'idle-muted', `第 ${String(info.stage)} 關`),
-        el('span', undefined, `目前戰力 ${num(curPower)} / 建議 ${num(reqPower)}`),
-        el('span', 'idle-battle__winrate', `預估勝率 ${String(winRate)}%`),
-        el('span', 'idle-muted', `藥水：小${String(potionCount(save, 'small'))} 中${String(potionCount(save, 'medium'))} 大${String(potionCount(save, 'large'))}`),
+        el('span', 'idle-muted', t('idle.offline.stageVal', { stage: info.stage })),
+        el('span', undefined, t('idle.battle.curPowerReq', { cur: num(curPower), req: num(reqPower) })),
+        el('span', 'idle-battle__winrate', t('idle.battle.estWinRate', { rate: winRate })),
+        el('span', 'idle-muted', t('idle.battle.potionsHeld', { small: potionCount(save, 'small'), medium: potionCount(save, 'medium'), large: potionCount(save, 'large') })),
       );
 
       const ctrlRow = el('div', 'idle-battle__blockedctrls');
       const rateLabel = el('label', 'idle-battle__ratelabel');
-      rateLabel.append(el('span', 'idle-muted', '自動推進勝率門檻：'));
+      rateLabel.append(el('span', 'idle-muted', t('idle.battle.minWinRate')));
       const rateSelect = el('select', 'idle-select idle-battle__rateselect');
       for (const opt of [0, 30, 50, 80, 100]) {
-        const option = el('option', undefined, opt === 0 ? '任意' : `${String(opt)}%`);
+        const option = el('option', undefined, opt === 0 ? t('idle.battle.anyRate') : `${String(opt)}%`);
         option.value = String(opt);
         option.selected = opt === minRate;
         rateSelect.append(option);
@@ -1437,7 +1440,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       });
       rateLabel.append(rateSelect);
 
-      const forceBtn = el('button', 'idle-btn idle-btn--sm idle-btn--primary', '依然挑戰');
+      const forceBtn = el('button', 'idle-btn idle-btn--sm idle-btn--primary', t('idle.battle.forceChallenge'));
       forceBtn.type = 'button';
       forceBtn.addEventListener('click', (): void => {
         powerBlocked = false;

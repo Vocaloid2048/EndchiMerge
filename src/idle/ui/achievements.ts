@@ -8,6 +8,7 @@ import { appendChildren, el } from '../../ui/dom';
 import { achievementsState, claimAchievement, type IdleSave } from '../core/player';
 import type { IdleUiContext } from './context';
 import { num } from './format';
+import { localAchievementDesc, localAchievementName } from './i18nData';
 import { resourceIcon, uiIcon } from './icons';
 
 /**
@@ -35,8 +36,8 @@ export function buildAchievementList(ctx: IdleUiContext, save: IdleSave): HTMLEl
     }
     appendChildren(
       info,
-      el('div', 'idle-achievement__name', entry.def.name),
-      el('div', 'idle-muted', entry.def.description),
+      el('div', 'idle-achievement__name', localAchievementName(entry.def.id, entry.def.name)),
+      el('div', 'idle-muted', localAchievementDesc(entry.def.id, entry.def.description)),
       rewardRow,
     );
     row.append(icon, info);

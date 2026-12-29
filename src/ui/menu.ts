@@ -8,7 +8,7 @@
 
 import { getAuthState, signInWithGoogle, subscribeAuth } from '../game/auth';
 import type { GameEntry, GameId } from '../game/gameCatalog';
-import { i18nText } from '../i18n';
+import { i18nAriaLabel, i18nText, t, type MessageKey } from '../i18n';
 import { applyDesignTokens } from './designTokens';
 import { el } from './dom';
 
@@ -26,10 +26,10 @@ export interface MenuOptions {
   onOpenSettings?: () => void;
 }
 
-const GAME_META: Partial<Record<GameId, { readonly tag: string; readonly desc: string }>> = {
-  idle: { tag: '放置 RPG', desc: '組建四人小隊自動推關、挑戰首領、收集角色與鍛造神裝。' },
-  merge: { tag: '益智合成', desc: '投放方團團物理碰撞合成，觸發連鎖倍率與技能衝擊最高分！' },
-  citybloxx: { tag: '城市建設', desc: '堆疊住宅與地標建築，打造屬於你的繁華團團方城市。' },
+const GAME_META: Partial<Record<GameId, { readonly tagKey: MessageKey; readonly descKey: MessageKey }>> = {
+  idle: { tagKey: 'menu.tag.idle', descKey: 'menu.desc.idle' },
+  merge: { tagKey: 'menu.tag.merge', descKey: 'menu.desc.merge' },
+  citybloxx: { tagKey: 'menu.tag.citybloxx', descKey: 'menu.desc.citybloxx' },
 };
 
 function buildAmbient(): HTMLElement {
@@ -55,13 +55,25 @@ function buildHero(entry: GameEntry, onSelect: (id: GameId) => void): HTMLElemen
 
   const info = el('div', 'menu__hero-info');
   const badgeRow = el('div', 'menu__hero-badges');
-  badgeRow.append(el('span', 'menu__badge menu__badge--gold', '★ 精選主打'));
-  if (meta !== undefined) badgeRow.append(el('span', 'menu__badge', meta.tag));
+  const featuredBadge = el('span', 'menu__badge menu__badge--gold');
+  i18nText(featuredBadge, 'menu.featured');
+  badgeRow.append(featuredBadge);
+  if (meta !== undefined) {
+    const tag = el('span', 'menu__badge');
+    i18nText(tag, meta.tagKey);
+    badgeRow.append(tag);
+  }
   const name = el('h2', 'menu__hero-title');
   i18nText(name, entry.nameKey);
   info.append(badgeRow, name);
-  if (meta !== undefined) info.append(el('p', 'menu__hero-desc', meta.desc));
-  info.append(el('span', 'menu__hero-cta', '立即遊玩 →'));
+  if (meta !== undefined) {
+    const desc = el('p', 'menu__hero-desc');
+    i18nText(desc, meta.descKey);
+    info.append(desc);
+  }
+  const cta = el('span', 'menu__hero-cta');
+  i18nText(cta, 'menu.playNow');
+  info.append(cta);
 
   const art = el('div', 'menu__hero-art');
   const img = el('img', 'menu__art-image');
@@ -100,11 +112,19 @@ function buildTile(entry: GameEntry, onSelect: (id: GameId) => void): HTMLButton
   art.append(image);
 
   const text = el('div', 'menu__tile-text');
-  if (meta !== undefined) text.append(el('span', 'menu__badge', meta.tag));
+  if (meta !== undefined) {
+    const tag = el('span', 'menu__badge');
+    i18nText(tag, meta.tagKey);
+    text.append(tag);
+  }
   const name = el('span', 'menu__name');
   i18nText(name, entry.nameKey);
   text.append(name);
-  if (meta !== undefined) text.append(el('p', 'menu__desc', meta.desc));
+  if (meta !== undefined) {
+    const desc = el('p', 'menu__desc');
+    i18nText(desc, meta.descKey);
+    text.append(desc);
+  }
 
   tile.append(art, text);
 
@@ -146,7 +166,7 @@ export function createMenu(options: MenuOptions): MenuView {
       }
       accountPill.append(el('span', 'menu__account-name', auth.user.displayName));
     } else {
-      accountPill.append(el('span', 'menu__account-name', '登入'));
+      accountPill.append(el('span', 'menu__account-name', t('menu.login')));
     }
   };
   renderAccountPill();
@@ -163,10 +183,10 @@ export function createMenu(options: MenuOptions): MenuView {
 
   const musicButton = el('button', 'panel menu__icon-btn', '♪');
   musicButton.type = 'button';
-  musicButton.setAttribute('aria-label', '背景音樂');
+  i18nAriaLabel(musicButton, 'menu.music');
   actions.append(musicButton);
   if (options.onOpenSettings !== undefined) {
-    const settingsBtn = el('button', 'panel menu__settings-btn', '⚙ 設定');
+    const settingsBtn = el('button', 'panel menu__settings-btn', `⚙ ${t('menu.settings')}`);
     settingsBtn.type = 'button';
     settingsBtn.addEventListener('click', options.onOpenSettings);
     actions.append(settingsBtn);

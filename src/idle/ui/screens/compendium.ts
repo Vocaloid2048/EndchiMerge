@@ -9,9 +9,9 @@ import { claimCompendium, compendiumCtxOf, compendiumStateOf, compendiumSummary,
 import { compendiumCompleted } from '../../core/compendium';
 import type { IdleUiContext } from '../context';
 import { buildAchievementList } from '../achievements';
-import { attrName, modsText, pct, portraitUrl } from '../format';
+import { bossName, charName, modsText, pct, portraitUrl, setName, templateName } from '../format';
 import { attrIcon, gearIcon, resourceIcon, slotIcon } from '../icons';
-import { attrBadge, bossArtUrl } from '../scene';
+import { bossArtUrl } from '../scene';
 
 type CompendiumTab = 'characters' | 'bosses' | 'accessories' | 'weapons' | 'achievements';
 
@@ -26,7 +26,7 @@ function buildCharactersCard(ctx: IdleUiContext, save: IdleSave, completedGroups
     const owned = group.filter((entry) => save.ledger.owned[entry.id] !== undefined);
     const row = el('div', 'idle-book');
     const line = el('div', 'idle-book__head');
-    line.append(attrBadge(attribute, attrName(config, attribute)), el('span', 'idle-muted', t('idle.compendium.progress', { done: owned.length, total: group.length })));
+    line.append(attrIcon(attribute), el('span', 'idle-muted', t('idle.compendium.progress', { done: owned.length, total: group.length })));
     if (completedGroups.includes(attribute)) {
       line.append(el('span', 'idle-chip idle-chip--good', t('idle.compendium.bonus', { text: pct(config.balance.compendium.characterGroupDamageBonus) })));
     }
@@ -36,10 +36,10 @@ function buildCharactersCard(ctx: IdleUiContext, save: IdleSave, completedGroups
       const frame = el('div', `idle-charframe idle-charframe--r${String(character.rarity)} idle-charframe--book${locked ? ' idle-charframe--locked' : ''}`);
       const img = el('img', 'idle-charframe__img');
       img.src = portraitUrl(character.portrait);
-      img.alt = character.name;
+      img.alt = charName(config, character.id);
       img.decoding = 'async';
       img.draggable = false;
-      frame.title = character.name;
+      frame.title = charName(config, character.id);
       frame.append(img);
       icons.append(frame);
     }
@@ -63,8 +63,9 @@ function buildBossCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
     fallback.hidden = true;
     fallback.append(attrIcon(boss.attribute));
     const img = el('img', 'idle-bosscard__img');
+    const bName = bossName(boss.id, boss.name);
     img.src = bossArtUrl(boss.id);
-    img.alt = boss.name;
+    img.alt = bName;
     img.decoding = 'async';
     img.draggable = false;
     img.addEventListener('error', (): void => {
@@ -73,8 +74,8 @@ function buildBossCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
     });
     art.append(fallback, img);
     const nameRow = el('div', 'idle-bosscard__name');
-    nameRow.append(attrIcon(boss.attribute), document.createTextNode(boss.name));
-    cell.append(art, nameRow, el('span', 'idle-muted', `${attrName(config, boss.attribute)} · ${registered ? '✓' : '—'}`));
+    nameRow.append(attrIcon(boss.attribute), document.createTextNode(bName));
+    cell.append(art, nameRow, el('span', 'idle-muted', registered ? '✓' : '—'));
     grid.append(cell);
   }
   card.append(grid);
@@ -92,7 +93,7 @@ function buildAccessoryCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
     const row = el('div', 'idle-book');
     const head = el('div', 'idle-book__head');
     head.append(
-      el('span', 'idle-book__name', set.name),
+      el('span', 'idle-book__name', setName(set.id, set.name)),
       el('span', 'idle-muted', t('idle.compendium.setPieces', { done: collected.length, total: pieces.length })),
     );
     row.append(head);
@@ -102,7 +103,7 @@ function buildAccessoryCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
       const cell = el('div', `idle-setpiece${has ? ' idle-setpiece--has' : ''}`);
       const icon = el('span', 'idle-setpiece__icon');
       icon.append(slotIcon(piece.slot));
-      cell.append(icon, el('span', 'idle-setpiece__name', `${has ? '✓ ' : ''}${piece.name}`));
+      cell.append(icon, el('span', 'idle-setpiece__name', `${has ? '✓ ' : ''}${templateName(config, piece.id)}`));
       pieceRow.append(cell);
     }
     row.append(pieceRow);
@@ -130,7 +131,7 @@ function buildWeaponsCard(ctx: IdleUiContext, save: IdleSave): HTMLElement {
     icon.append(gearIcon(weapon.id, 'weapon'));
     cell.append(
       icon,
-      el('span', 'idle-setpiece__name', `${has ? '✓ ' : ''}${weapon.name}（${modsText([{ stat: 'atkPct', value: weapon.atkPctBase }])}）`),
+      el('span', 'idle-setpiece__name', `${has ? '✓ ' : ''}${templateName(config, weapon.id)} (${modsText([{ stat: 'atkPct', value: weapon.atkPctBase }])})`),
     );
     row.append(cell);
   }

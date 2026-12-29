@@ -9,7 +9,7 @@ import { memberView, quickTeam, squadPower, TEAM_SIZE, type IdleSave } from '../
 import { combatPower } from '../../core/stats';
 import type { IdleUiContext } from '../context';
 import { renderCharGrid } from '../chargrid';
-import { attrName, num, portraitUrl, rarityClass } from '../format';
+import { attrName, charName, num, portraitUrl, rarityClass } from '../format';
 import { attrIcon, uiIcon } from '../icons';
 import { evaluateResonance, RAINBOW_START_ENERGY, RAINBOW_ULT_CHARGE, SAME_ELEMENT_ATK_BONUS } from '../../core/resonance';
 
@@ -92,13 +92,13 @@ function buildSlot(ctx: IdleUiContext, save: IdleSave, slot: number): HTMLElemen
     const frame = el('div', `idle-charframe idle-charframe--r${String(view.character.rarity)} idle-charframe--teamslot`);
     const img = el('img', 'idle-charframe__img');
     img.src = portraitUrl(view.character.portrait);
-    img.alt = view.character.name;
+    img.alt = charName(config, view.character.id);
     img.decoding = 'async';
     img.draggable = false;
     frame.append(img);
     const plate = el('div', 'idle-teamslot__plate');
     const nameRow = el('div', 'idle-teamslot__name');
-    nameRow.append(attrIcon(view.character.attribute), el('span', `idle-teamslot__charname ${rarityClass(view.character.rarity)}`, view.character.name), el('span', 'idle-teamslot__lv', `Lv.${String(view.owned.level)}`));
+    nameRow.append(attrIcon(view.character.attribute), el('span', `idle-teamslot__charname ${rarityClass(view.character.rarity)}`, charName(config, view.character.id)), el('span', 'idle-teamslot__lv', `Lv.${String(view.owned.level)}`));
     const metaRow = el('div', 'idle-teamslot__meta');
     metaRow.append(
       el('span', 'idle-teamslot__power', `${t('idle.power')} ${num(combatPower(view.stats))}`),

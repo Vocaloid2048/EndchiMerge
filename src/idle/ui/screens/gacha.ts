@@ -17,10 +17,11 @@ import { createRng } from '../../core/rng';
 import type { CharacterDef } from '../../core/types';
 import type { IdleConfig } from '../../data/config';
 import type { IdleUiContext } from '../context';
-import { attrName, charName, portraitUrl, rarityClass, stars } from '../format';
+import { charName, portraitUrl, rarityClass, stars } from '../format';
+import { localPickTitle, localSilverPalaceText } from '../i18nData';
 import { ATTRIBUTE_PALETTE, attrIcon, resourceIcon } from '../icons';
 
-let mode: 'designated' | 'range' = 'designated';
+let mode: 'designated' | 'range' | 'silver_palace' = 'designated';
 let rangeDraft: string[] = [];
 let lastOutcomes: GachaPullOutcome[] = [];
 
@@ -46,8 +47,8 @@ function characterButton(
   img.draggable = false;
   frame.append(img);
   const meta = el('span', 'idle-gacha-card__meta');
-  meta.append(attrIcon(character.attribute), document.createTextNode(` ${stars(character.rarity)} · ${attrName(config, character.attribute)}`));
-  appendChildren(button, frame, el('span', `idle-gacha-card__name ${rarityClass(character.rarity)}`, character.name), meta);
+  meta.append(attrIcon(character.attribute), document.createTextNode(` ${stars(character.rarity)}`));
+  appendChildren(button, frame, el('span', `idle-gacha-card__name ${rarityClass(character.rarity)}`, charName(config, character.id)), meta);
   button.addEventListener('click', onClick);
 
   return button;
@@ -103,7 +104,7 @@ function openRevealModal(ctx: IdleUiContext, outcomes: readonly GachaPullOutcome
   });
 
   ctx.openModal({
-    title: outcomes.length > 1 ? `十連祈願結果` : `祈願結果`,
+    title: t(outcomes.length > 1 ? 'idle.gacha.revealTen' : 'idle.gacha.revealSingle'),
     body,
     actions: [{ label: t('common.close'), primary: true }],
   });
@@ -124,25 +125,37 @@ function buildBanner(ctx: IdleUiContext, ready: boolean): HTMLElement {
   const save = ctx.getSave();
   const gacha = save.gacha;
   const featured =
-    mode === 'designated'
-      ? config.characters.characters.find((c) => c.id === gacha.designatedCharId) ??
-        config.characters.characters.find((c) => c.rarity >= config.gacha.designatedRarity)
-      : config.characters.characters.find((c) => c.id === gacha.rangeIds[0]);
+    mode === 'silver_palace'
+      ? config.characters.characters.find((c) => c.origin === '白銀之城' && c.rarity >= config.gacha.designatedRarity) ??
+        config.characters.characters.find((c) => c.origin === '白銀之城')
+      : mode === 'designated'
+        ? config.characters.characters.find((c) => c.id === gacha.designatedCharId && c.id !== 'admin' && c.origin !== '白銀之城') ??
+          config.characters.characters.find((c) => c.id !== 'admin' && c.origin !== '白銀之城' && c.rarity >= config.gacha.designatedRarity)
+        : config.characters.characters.find((c) => c.id === gacha.rangeIds[0]);
 
   const banner = el('div', 'idle-wish-banner');
   if (featured !== undefined) {
     banner.style.setProperty('--wish-attr', ATTRIBUTE_PALETTE[featured.attribute].main);
   }
   const info = el('div', 'idle-wish-banner__info');
+  const badgeText =
+    mode === 'silver_palace'
+      ? localSilverPalaceText('badge')
+      : t(mode === 'designated' ? 'idle.gacha.badgeDesignated' : 'idle.gacha.badgeRange');
+  const titleText =
+    featured !== undefined
+      ? charName(config, featured.id)
+      : mode === 'silver_palace'
+        ? localSilverPalaceText('tab')
+        : localPickTitle(mode);
   info.append(
-    el('span', 'idle-wish-banner__badge', mode === 'designated' ? 'UP! 指定祈願' : '範圍祈願'),
-    el('h3', 'idle-wish-banner__title', featured !== undefined ? featured.name : mode === 'designated' ? '請選擇指定 3★' : '請選擇 5 位角色'),
+    el('span', 'idle-wish-banner__badge', badgeText),
+    el('h3', 'idle-wish-banner__title', titleText),
   );
   if (featured !== undefined) {
     const meta = el('div', 'idle-wish-banner__meta');
     meta.append(
       attrIcon(featured.attribute),
-      el('span', undefined, attrName(config, featured.attribute)),
       el('span', `idle-wish-banner__stars ${rarityClass(featured.rarity)}`, stars(featured.rarity)),
     );
     info.append(meta);
@@ -175,7 +188,7 @@ function buildBanner(ctx: IdleUiContext, ready: boolean): HTMLElement {
     button.addEventListener('click', (): void => {
       const current = ctx.getSave();
       if (!ready) {
-        ctx.toast(t(mode === 'designated' ? 'idle.gacha.needDesignated' : 'idle.gacha.needRange'));
+        ctx.toast(t(mode === 'range' ? 'idle.gacha.needRange' : 'idle.gacha.needDesignated'));
         return;
       }
       if (current.wallet.tickets < count) {
@@ -207,19 +220,19 @@ function buildBanner(ctx: IdleUiContext, ready: boolean): HTMLElement {
 
 function buildHistoryCard(config: IdleConfig, history: readonly GachaHistoryEntry[]): HTMLElement {
   const details = el('details', 'idle-card idle-wish-history');
-  const summary = el('summary', 'idle-card__title idle-fold__summary', `抽卡記錄（最近 ${String(history.length)} 筆）`);
+  const summary = el('summary', 'idle-card__title idle-fold__summary', t('idle.gacha.historyTitle', { count: history.length }));
   details.append(summary);
 
   const body = el('div', 'idle-wish-history__body');
   if (history.length === 0) {
-    body.append(el('p', 'idle-muted', '目前尚無抽卡記錄。'));
+    body.append(el('p', 'idle-muted', t('idle.gacha.historyEmpty')));
   } else {
     for (const entry of history.slice(0, 30)) {
       const row = el('div', 'idle-wish-history__row');
       row.append(
         el('span', `idle-wish-history__stars ${rarityClass(entry.rarity)}`, stars(entry.rarity)),
         el('span', `idle-wish-history__name ${rarityClass(entry.rarity)}`, charName(config, entry.characterId)),
-        el('span', 'idle-muted idle-wish-history__pool', entry.pool === 'designated' ? '指定池' : '範圍池'),
+        el('span', 'idle-muted idle-wish-history__pool', entry.pool === 'silver_palace' ? localSilverPalaceText('tab') : t(entry.pool === 'designated' ? 'idle.gacha.poolDesignated' : 'idle.gacha.poolRange')),
         el('span', 'idle-muted idle-wish-history__time', formatTime(entry.at)),
       );
       body.append(row);
@@ -244,8 +257,14 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
   screen.append(head);
 
   const tabs = el('div', 'idle-tabs idle-wish-tabs');
-  for (const kind of ['designated', 'range'] as const) {
-    const button = el('button', `idle-tab${mode === kind ? ' idle-tab--active' : ''}`, kind === 'designated' ? t('idle.gacha.designated') : t('idle.gacha.range'));
+  for (const kind of ['designated', 'range', 'silver_palace'] as const) {
+    const label =
+      kind === 'silver_palace'
+        ? localSilverPalaceText('tab')
+        : kind === 'designated'
+          ? t('idle.gacha.designated')
+          : t('idle.gacha.range');
+    const button = el('button', `idle-tab${mode === kind ? ' idle-tab--active' : ''}`, label);
     button.type = 'button';
     button.addEventListener('click', (): void => {
       mode = kind;
@@ -255,15 +274,28 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
   }
   screen.append(tabs);
 
-  const ready = mode === 'designated' ? gacha.designatedCharId !== null : gacha.rangeIds.length > 0;
+  const ready =
+    mode === 'silver_palace'
+      ? true
+      : mode === 'designated'
+        ? gacha.designatedCharId !== null
+        : gacha.rangeIds.length > 0;
   screen.append(buildBanner(ctx, ready));
 
   const poolCard = el('div', 'idle-card');
-  if (mode === 'designated') {
+  if (mode === 'silver_palace') {
+    poolCard.append(el('p', 'idle-muted', localSilverPalaceText('desc')));
+    const grid = el('div', 'idle-gacha-grid');
+    for (const character of config.characters.characters) {
+      if (character.origin !== '白銀之城') continue;
+      grid.append(characterButton(config, character, true, (): void => undefined));
+    }
+    poolCard.append(grid);
+  } else if (mode === 'designated') {
     poolCard.append(el('p', 'idle-muted', t('idle.gacha.pickDesignated', { pity: config.gacha.designatedPity })));
     const grid = el('div', 'idle-gacha-grid');
     for (const character of config.characters.characters) {
-      if (character.rarity < config.gacha.designatedRarity) continue;
+      if (character.id === 'admin' || character.origin === '白銀之城' || character.rarity < config.gacha.designatedRarity) continue;
       grid.append(
         characterButton(config, character, gacha.designatedCharId === character.id, (): void => {
           const next = setDesignatedChar(ctx.getSave(), character.id, config);
@@ -294,6 +326,7 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
     poolCard.append(infoRow);
     const grid = el('div', 'idle-gacha-grid idle-gacha-grid--all');
     for (const character of config.characters.characters) {
+      if (character.id === 'admin') continue;
       grid.append(
         characterButton(
           config,

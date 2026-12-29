@@ -75,7 +75,7 @@ export interface ShopState {
 export interface GachaHistoryEntry {
   readonly characterId: string;
   readonly rarity: 1 | 2 | 3;
-  readonly pool: 'designated' | 'range';
+  readonly pool: 'designated' | 'range' | 'silver_palace';
   readonly at: number;
 }
 
@@ -820,24 +820,30 @@ export function settleOffline(save: IdleSave, config: IdleConfig, now: number): 
   };
 }
 
-/** 抽卡（指定池／範圍池），扣券、套用角色／命座帳本；券不足或未選名單回 `null`。 / Pulls the designated or range pool, spending tickets and updating the ledger. */
+/** 抽卡（指定池／範圍池／白銀之城專屬池），排除管理員，扣券、套用角色／命座帳本。 / Pulls gacha pools (excluding admin). */
 export function pullGacha(
   save: IdleSave,
   config: IdleConfig,
-  kind: 'designated' | 'range',
+  kind: 'designated' | 'range' | 'silver_palace',
   count: number,
   rng: Rng,
 ): { save: IdleSave; outcomes: GachaPullOutcome[] } | null {
   if (count <= 0 || save.wallet.tickets < count) return null;
-  const roster = config.characters.characters.map((entry) => ({ id: entry.id, rarity: entry.rarity }));
+  const nonAdmin = config.characters.characters.filter((entry) => entry.id !== 'admin');
   let pool: GachaPool;
 
-  if (kind === 'designated') {
+  if (kind === 'silver_palace') {
+    const silverRoster = nonAdmin.filter((entry) => entry.origin === '白銀之城').map((entry) => ({ id: entry.id, rarity: entry.rarity }));
+    const silverThree = nonAdmin.find((entry) => entry.origin === '白銀之城' && entry.rarity >= config.gacha.designatedRarity)?.id ?? null;
+    pool = { kind: 'designated', roster: silverRoster, chosenId: silverThree };
+  } else if (kind === 'designated') {
+    const designatedRoster = nonAdmin.filter((entry) => entry.origin !== '白銀之城').map((entry) => ({ id: entry.id, rarity: entry.rarity }));
     if (save.gacha.designatedCharId === null) return null;
-    pool = { kind: 'designated', roster, chosenId: save.gacha.designatedCharId };
+    pool = { kind: 'designated', roster: designatedRoster, chosenId: save.gacha.designatedCharId };
   } else {
+    const rangeRoster = nonAdmin.map((entry) => ({ id: entry.id, rarity: entry.rarity }));
     if (save.gacha.rangeIds.length === 0) return null;
-    pool = { kind: 'range', roster, rangeIds: save.gacha.rangeIds };
+    pool = { kind: 'range', roster: rangeRoster, rangeIds: save.gacha.rangeIds };
   }
   const result = pullMany(save.gacha, pool, config.gacha, rng, count);
   let ledger = save.ledger;
@@ -862,18 +868,18 @@ export function pullGacha(
   };
 }
 
-/** 改指定池角色（須為指定稀有度以上）。 / Sets the designated-pool character (must meet the designated rarity). */
+/** 改指定池角色（須為非管理員、非白銀之城的指定稀有度以上角色）。 / Sets the designated-pool 3★ (excludes admin & Silver Palace). */
 export function setDesignatedChar(save: IdleSave, charId: string, config: IdleConfig): IdleSave | null {
   const character = config.characters.characters.find((entry) => entry.id === charId);
-  if (character === undefined || character.rarity < config.gacha.designatedRarity) return null;
+  if (character === undefined || character.id === 'admin' || character.origin === '白銀之城' || character.rarity < config.gacha.designatedRarity) return null;
 
   return { ...save, gacha: setDesignatedPool(save.gacha, charId) };
 }
 
-/** 改範圍池名單（須為指定人數、不重複）。 / Sets the range-pool list (exact size, no duplicates). */
+/** 改範圍池名單（須為指定人數、不重複、不含管理員）。 / Sets the range-pool list (excludes admin). */
 export function setRangeChars(save: IdleSave, ids: readonly string[], config: IdleConfig): IdleSave | null {
   if (ids.length !== config.gacha.rangeSize || new Set(ids).size !== ids.length) return null;
-  if (!ids.every((id) => config.characters.characters.some((entry) => entry.id === id))) return null;
+  if (!ids.every((id) => id !== 'admin' && config.characters.characters.some((entry) => entry.id === id))) return null;
 
   return { ...save, gacha: setRangePool(save.gacha, ids) };
 }

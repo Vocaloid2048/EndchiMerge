@@ -30,7 +30,8 @@ import type { CombatStats } from '../../core/stats';
 import type { CharacterDef, EquipmentItem, ModStat, Role, SkillDef, StatMod } from '../../core/types';
 import type { IdleUiContext } from '../context';
 import { renderCharGrid } from '../chargrid';
-import { attrName, itemMods, itemName, modText, modsText, num, pct, portraitUrl, rarityClass, skillName, slotName, statValue, stars } from '../format';
+import { attrName, charName, itemMods, itemName, modText, modsText, num, passiveName, pct, portraitUrl, rarityClass, setName, skillName, slotName, statValue, stars } from '../format';
+import { localSetBonusLabel } from '../i18nData';
 import { openSlotGearPicker } from '../gearpanel';
 import { ATTRIBUTE_PALETTE, attrIcon, gearIcon, slotIcon, tabIcon, uiIcon } from '../icons';
 import { attrBadge } from '../scene';
@@ -120,7 +121,7 @@ function describeSkill(skill: SkillDef | undefined): string {
         break;
     }
   }
-  const cd = skill.cooldown > 0 ? `（冷卻 ${String(skill.cooldown)}）` : '';
+  const cd = skill.cooldown > 0 ? t('idle.roster.cooldown', { cd: skill.cooldown }) : '';
 
   return `${parts.join('・')}${cd}`;
 }
@@ -143,7 +144,7 @@ function buildHero(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLElem
 
   const nameRow = el('div', 'idle-roster__namerow');
   nameRow.append(
-    el('h3', `idle-roster__name ${rarityClass(character.rarity)}`, character.name),
+    el('h3', `idle-roster__name ${rarityClass(character.rarity)}`, charName(config, character.id)),
     el('span', 'idle-roster__stars', stars(character.rarity)),
   );
   const chips = el('div', 'idle-roster__chips');
@@ -251,9 +252,9 @@ function buildModLines(config: IdleUiContext['config'], item: EquipmentItem, rol
     const isMax = def !== undefined && def.max > 0 && mod.value >= def.max * 0.999;
     line.textContent = modText(mod);
     if (isMax) {
-      line.append(document.createTextNode(' '), el('span', 'idle-gmodal__max', '頂'));
+      line.append(document.createTextNode(' '), el('span', 'idle-gmodal__max', t('idle.roster.maxTag')));
     } else if (def !== undefined && def.max > 0) {
-      line.append(document.createTextNode(`（最高 ${statValue(mod.stat, def.max)}）`));
+      line.append(document.createTextNode(t('idle.roster.cap', { max: statValue(mod.stat, def.max) })));
     }
     subWrap.append(line);
   }
@@ -277,7 +278,7 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
     if (cardItem !== null) {
       const score = scoreGearForRole(config, cardItem, role);
       const tier = score >= 120 ? ' idle-gscore--max' : score >= 100 ? ' idle-gscore--great' : '';
-      const badge = el('span', `idle-gscore${tier}`, `${String(score)}分`);
+      const badge = el('span', `idle-gscore${tier}`, t('idle.roster.scoreUnit', { score }));
       badge.title = score >= 120 ? '大畢業' : score >= 100 ? '小畢業' : '裝備評分';
       head.append(badge);
     }
@@ -338,14 +339,14 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
           const titleRow = el('div', 'idle-gmodal__titlerow');
           titleRow.append(
             el('span', 'idle-gmodal__name', itemName(config, latestItem)),
-            el('span', 'idle-gmodal__worn', '裝備中'),
-            el('span', `idle-gscore${tier}`, `${String(score)}分`),
+            el('span', 'idle-gmodal__worn', t('idle.roster.equipped')),
+            el('span', `idle-gscore${tier}`, t('idle.roster.scoreUnit', { score })),
           );
           headInfo.append(
             titleRow,
             el('div', 'idle-muted idle-gmodal__meta', `${slotName(slot)} · Lv.${String(latestItem.level)} / 20`),
           );
-          const swapBtn = el('button', 'idle-btn idle-btn--sm idle-gmodal__swap', '更換');
+          const swapBtn = el('button', 'idle-btn idle-btn--sm idle-gmodal__swap', t('idle.roster.swap'));
           swapBtn.type = 'button';
           swapBtn.addEventListener('click', (): void => {
             ctx.closeModal();
@@ -361,7 +362,7 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
           if (singleMain !== undefined) {
             const mainBox = el('div', 'idle-gmodal__main');
             mainBox.append(
-              el('span', 'idle-gmodal__maintag', '主詞條'),
+              el('span', 'idle-gmodal__maintag', t('idle.roster.mainStat')),
               el('span', 'idle-gmodal__mainval', modText(singleMain)),
             );
             modalBody.append(mainBox);
@@ -379,13 +380,13 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
               el('span', `idle-gmodal__subval${matched ? ' idle-roster__gmodline--match' : ''}`, modText(sub)),
             );
             if (isMax) {
-              textWrap.append(el('span', 'idle-gmodal__max', '頂'));
+              textWrap.append(el('span', 'idle-gmodal__max', t('idle.roster.maxTag')));
             } else if (def !== undefined && def.max > 0) {
-              textWrap.append(el('span', 'idle-muted idle-gmodal__cap', `（最高 ${statValue(sub.stat, def.max)}）`));
+              textWrap.append(el('span', 'idle-muted idle-gmodal__cap', t('idle.roster.cap', { max: statValue(sub.stat, def.max) })));
             }
             const lockSub = el('button', `idle-gmodal__sublock${sub.locked === true ? ' idle-gmodal__sublock--on' : ''}`, sub.locked === true ? '🔒' : '🔓');
             lockSub.type = 'button';
-            lockSub.title = sub.locked === true ? '已鎖定此詞條' : '鎖定此詞條';
+            lockSub.title = t(sub.locked === true ? 'idle.roster.unlockAffix' : 'idle.roster.lockAffix');
             lockSub.addEventListener('click', (): void => {
               const next = toggleSubstatLock(ctx.getSave(), latestItem.uid, idx, config);
               if (next !== null) {
@@ -399,15 +400,15 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
           modalBody.append(subsWrap);
 
           // 重鑄與強化選單（取消突破，直接升到 Lv.20）
-          modalBody.append(el('div', 'idle-gmodal__section', '重鑄選單'));
+          modalBody.append(el('div', 'idle-gmodal__section', t('idle.roster.reforgeMenu')));
           const menuBox = el('div', 'idle-gmodal__menu');
 
           const rerollBtn = el('button', 'idle-gmodal__menubtn');
           rerollBtn.type = 'button';
           rerollBtn.disabled = rerollPrice === null || latestSave.wallet.universalFragments < rerollPrice;
           rerollBtn.append(
-            el('div', 'idle-gmodal__menutitle', '重鑄'),
-            el('span', 'idle-gmodal__menucost', rerollPrice === null ? '已全鎖定' : `${String(rerollPrice)} 碎片`),
+            el('div', 'idle-gmodal__menutitle', t('idle.roster.reroll')),
+            el('span', 'idle-gmodal__menucost', rerollPrice === null ? t('idle.roster.allLocked') : t('idle.roster.shardsCost', { cost: rerollPrice })),
           );
           rerollBtn.addEventListener('click', (): void => {
             const current = ctx.getSave();
@@ -464,7 +465,7 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
 
           // 底部：鎖定 + 卸下
           const foot = el('div', 'idle-gmodal__foot');
-          const protectBtn = el('button', `idle-btn idle-btn--sm${latestItem.locked === true ? ' idle-btn--primary' : ''}`, latestItem.locked === true ? '🔒 已鎖定' : '🔓 鎖定');
+          const protectBtn = el('button', `idle-btn idle-btn--sm${latestItem.locked === true ? ' idle-btn--primary' : ''}`, t(latestItem.locked === true ? 'idle.roster.locked' : 'idle.roster.lock'));
           protectBtn.type = 'button';
           protectBtn.addEventListener('click', (): void => {
             const next = toggleEquipmentLock(ctx.getSave(), latestItem.uid);
@@ -473,7 +474,7 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
               renderModal();
             }
           });
-          const unequipBtn = el('button', 'idle-btn idle-btn--sm', '卸下');
+          const unequipBtn = el('button', 'idle-btn idle-btn--sm', t('idle.roster.unequip'));
           unequipBtn.type = 'button';
           unequipBtn.addEventListener('click', (): void => {
             const next = unequipItem(ctx.getSave(), charId, slot);
@@ -494,12 +495,12 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
         renderModal();
       });
       const cardActions = el('div', 'idle-actions idle-actions--tight idle-roster__gcardactions');
-      const detailBtn = el('button', 'idle-btn idle-btn--sm idle-btn--primary', '詳情');
+      const detailBtn = el('button', 'idle-btn idle-btn--sm idle-btn--primary', t('idle.roster.detail'));
       detailBtn.type = 'button';
       detailBtn.addEventListener('click', (): void => {
         compactBtn.click();
       });
-      const unequipBtn = el('button', 'idle-btn idle-btn--sm', '卸下');
+      const unequipBtn = el('button', 'idle-btn idle-btn--sm', t('idle.roster.unequip'));
       unequipBtn.type = 'button';
       unequipBtn.addEventListener('click', (): void => {
         const next = unequipItem(ctx.getSave(), charId, slot);
@@ -508,7 +509,7 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
       cardActions.append(detailBtn, unequipBtn);
       cell.append(title, compactBtn, cardActions);
       title.style.cursor = 'pointer';
-      title.title = '點擊開啟詳情與重鑄';
+      title.title = t('idle.roster.detailTip');
       title.addEventListener('click', (): void => {
         compactBtn.click();
       });
@@ -559,7 +560,7 @@ function buildPanel(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLEle
   const ultSkill = config.skills.skills.find((s) => s.id === character.ultimateSkillId);
   addSkill(t('idle.roster.activeSkill'), skillName(config, character.activeSkillId), describeSkill(activeSkill));
   addSkill(t('idle.roster.ultimateSkill'), skillName(config, character.ultimateSkillId), describeSkill(ultSkill));
-  addSkill(t('idle.roster.passive'), character.passive.name, modsText(passiveMods));
+  addSkill(t('idle.roster.passive'), passiveName(character.id, character.passive.name), modsText(passiveMods));
   panel.append(skillsTitle, skills);
 
   const actions = el('div', 'idle-actions idle-roster__actions');
@@ -624,9 +625,9 @@ function buildSetEffects(ctx: IdleUiContext, save: IdleSave, charId: string): HT
     if (setDef === undefined) continue;
     const row = el('div', 'idle-roster__setrow');
     row.append(
-      el('div', 'idle-roster__sethead', `${setDef.name}（${String(count)} / 4）`),
-      el('div', `idle-roster__setline${count >= 2 ? ' idle-roster__setline--on' : ''}`, `2件套：${modsText(setDef.twoPiece)}`),
-      el('div', `idle-roster__setline${count >= 4 ? ' idle-roster__setline--on' : ''}`, `4件套：${modsText(setDef.fourPiece)}`),
+      el('div', 'idle-roster__sethead', `${setName(setDef.id, setDef.name)}（${String(count)} / 4）`),
+      el('div', `idle-roster__setline${count >= 2 ? ' idle-roster__setline--on' : ''}`, `${localSetBonusLabel(2)}${modsText(setDef.twoPiece)}`),
+      el('div', `idle-roster__setline${count >= 4 ? ' idle-roster__setline--on' : ''}`, `${localSetBonusLabel(4)}${modsText(setDef.fourPiece)}`),
     );
     box.append(row);
   }

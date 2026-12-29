@@ -8,6 +8,7 @@ import { accessoryMainMods, findAccessory, findTemplate, findWeapon, weaponAtkPc
 import { equipmentCatalogOf } from '../core/player';
 import type { AttributeId, EquipmentItem, ModStat, SlotId, StatMod } from '../core/types';
 import type { IdleConfig } from '../data/config';
+import { localAccessoryName, localBossName, localCharName, localPassiveName, localSetName, localSkillName, localWeaponName } from './i18nData';
 
 const PERCENT_STATS: ReadonlySet<ModStat> = new Set<ModStat>([
   'atkPct',
@@ -71,14 +72,33 @@ export function attrName(config: IdleConfig, id: AttributeId): string {
   return config.attributes.names[id] ?? id;
 }
 
-/** 角色名。 / Character name. */
+/** 角色名（依語系）。 / Localized character name. */
 export function charName(config: IdleConfig, id: string): string {
-  return config.characters.characters.find((entry) => entry.id === id)?.name ?? id;
+  const raw = config.characters.characters.find((entry) => entry.id === id)?.name ?? id;
+
+  return localCharName(id, raw);
 }
 
-/** 技能名。 / Skill name. */
+/** 首領名（依語系）。 / Localized boss name. */
+export function bossName(id: string, fallback: string): string {
+  return localBossName(id, fallback);
+}
+
+/** 技能名（依語系）。 / Localized skill name. */
 export function skillName(config: IdleConfig, id: string): string {
-  return config.skills.skills.find((entry) => entry.id === id)?.name ?? id;
+  const raw = config.skills.skills.find((entry) => entry.id === id)?.name ?? id;
+
+  return localSkillName(id, raw);
+}
+
+/** 被動名（依語系）。 / Localized passive name. */
+export function passiveName(charId: string, fallback: string): string {
+  return localPassiveName(charId, fallback);
+}
+
+/** 套裝名（依語系）。 / Localized set name. */
+export function setName(id: string, fallback: string): string {
+  return localSetName(id, fallback);
 }
 
 /** 裝備欄位名。 / Gear slot label. */
@@ -123,9 +143,12 @@ export function stars(rarity: number): string {
   return '★'.repeat(Math.max(0, Math.min(3, rarity)));
 }
 
-/** 裝備所屬模板名。 / Item template name. */
+/** 裝備所屬模板名（依語系）。 / Localized item template name. */
 export function templateName(config: IdleConfig, templateId: string): string {
-  return findTemplate(equipmentCatalogOf(config), templateId)?.name ?? templateId;
+  const tpl = findTemplate(equipmentCatalogOf(config), templateId);
+  if (tpl === undefined) return templateId;
+
+  return tpl.kind === 'weapon' ? localWeaponName(tpl.id, tpl.name) : localAccessoryName(tpl.id, tpl.name);
 }
 
 /** 裝備名。 / Item name. */

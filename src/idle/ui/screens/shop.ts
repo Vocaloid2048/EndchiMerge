@@ -19,6 +19,7 @@ import {
 } from '../../core/shop';
 import type { IdleUiContext } from '../context';
 import { num } from '../format';
+import { localCountdown, localShopDesc, localShopName } from '../i18nData';
 import { resourceIcon, uiIcon } from '../icons';
 
 function rewardIcon(offer: ShopOffer): HTMLElement {
@@ -60,7 +61,7 @@ export function renderShop(ctx: IdleUiContext): HTMLElement {
 
   const head = el('div', 'idle-screen__head');
   const resetBadge = el('span', 'idle-muted idle-shop__reset');
-  resetBadge.append(uiIcon('clock'), el('span', undefined, `週一 04:00（HKT）重置 · 剩餘 ${formatResetCountdown(msUntilNextShopReset(nowMs))}`));
+  resetBadge.append(uiIcon('clock'), el('span', undefined, t('idle.shop.resetBanner', { time: localCountdown(msUntilNextShopReset(nowMs)) })));
   appendChildren(head, el('h2', 'idle-screen__title', t('idle.shop.title')), resetBadge);
   screen.append(head);
 
@@ -79,15 +80,15 @@ export function renderShop(ctx: IdleUiContext): HTMLElement {
     const quotaText =
       offer.unlimited === true
         ? offer.reward.kind === 'potion'
-          ? `不限購 · 持有 ${String(potionCount(save, offer.reward.potionId))}`
-          : '不限購'
-        : `本週剩餘 ${String(remaining)} / ${String(offer.weeklyLimit)}`;
+          ? t('idle.shop.unlimitedOwned', { count: potionCount(save, offer.reward.potionId) })
+          : t('idle.shop.unlimited')
+        : t('idle.shop.weeklyRemaining', { left: remaining, limit: offer.weeklyLimit });
     metaRow.append(
       el('span', `idle-shopcard__quota${soldOut ? ' idle-shopcard__quota--empty' : ''}`, quotaText),
     );
     text.append(
-      el('div', 'idle-shopcard__name', offer.name),
-      el('div', 'idle-muted idle-shopcard__desc', offer.desc),
+      el('div', 'idle-shopcard__name', localShopName(offer.id, offer.name)),
+      el('div', 'idle-muted idle-shopcard__desc', localShopDesc(offer.id, offer.desc)),
       metaRow,
     );
     top.append(icon, text);
@@ -97,7 +98,7 @@ export function renderShop(ctx: IdleUiContext): HTMLElement {
     buy.type = 'button';
     buy.disabled = soldOut || !canAffordOffer(save, offer, nowMs);
     if (soldOut) {
-      buy.append(el('span', undefined, '本週已售罄'));
+      buy.append(el('span', undefined, t('idle.shop.soldOut')));
     } else {
       buy.append(resourceIcon(offer.currency), el('span', undefined, `${t('idle.shop.buy')}（${num(cost)}）`));
     }
@@ -110,7 +111,7 @@ export function renderShop(ctx: IdleUiContext): HTMLElement {
     });
 
     const maxCount = maxBuyableCount(save, offer.id, nowMs);
-    const buyMax = el('button', 'idle-btn idle-btn--sm idle-shopcard__btnmax', maxCount > 0 ? `一鍵購買 ×${String(maxCount)}` : '一鍵購買');
+    const buyMax = el('button', 'idle-btn idle-btn--sm idle-shopcard__btnmax', maxCount > 0 ? t('idle.shop.buyMaxCount', { count: maxCount }) : t('idle.shop.buyMax'));
     buyMax.type = 'button';
     buyMax.disabled = maxCount <= 0;
     buyMax.addEventListener('click', (): void => {

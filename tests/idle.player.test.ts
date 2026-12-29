@@ -340,7 +340,10 @@ describe('gacha', () => {
   });
 
   it('pulls the range pool after picking exactly five characters', () => {
-    const ids = config.characters.characters.slice(0, config.gacha.rangeSize).map((entry) => entry.id);
+    const ids = config.characters.characters
+      .filter((entry) => entry.id !== 'admin')
+      .slice(0, config.gacha.rangeSize)
+      .map((entry) => entry.id);
     expect(setRangeChars(freshSave(), ids.slice(0, 3), config)).toBeNull();
     expect(setRangeChars(freshSave(), [...ids.slice(0, 4), ids[0] as string], config)).toBeNull();
     const save = setRangeChars(freshSave(), ids, config);

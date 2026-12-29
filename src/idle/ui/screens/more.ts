@@ -60,7 +60,7 @@ export function renderMore(ctx: IdleUiContext): HTMLElement {
     });
     langGroup.append(pill);
   }
-  list.append(buildRow('語言', '介面顯示語言', langGroup, '預設依照你的裝置或瀏覽器語言自動選擇。'));
+  list.append(buildRow(t('idle.settings.langCat'), t('idle.settings.langSub'), langGroup, t('idle.settings.langNote')));
 
   // 2. Google 帳號（與首頁、merge、citybloxx 共用）
   const auth = getAuthState();
@@ -76,7 +76,7 @@ export function renderMore(ctx: IdleUiContext): HTMLElement {
     const meta = el('div', 'home-settings__usermeta');
     meta.append(el('div', 'home-settings__username', auth.user.displayName));
     if (auth.user.email !== null) meta.append(el('div', 'home-settings__useremail', auth.user.email));
-    const signOutBtn = el('button', 'home-settings__btn', '登出');
+    const signOutBtn = el('button', 'home-settings__btn', t('idle.settings.signOut'));
     signOutBtn.type = 'button';
     signOutBtn.addEventListener('click', (): void => {
       void signOutUser().then(() => ctx.rerender());
@@ -89,30 +89,30 @@ export function renderMore(ctx: IdleUiContext): HTMLElement {
     nickInput.type = 'text';
     nickInput.maxLength = 32;
     nickInput.value = auth.user.displayName;
-    nickInput.placeholder = '輸入新暱稱';
-    const saveNickBtn = el('button', 'home-settings__btn home-settings__btn--primary', '更改暱稱');
+    nickInput.placeholder = t('idle.settings.nickPlaceholder');
+    const saveNickBtn = el('button', 'home-settings__btn home-settings__btn--primary', t('idle.settings.rename'));
     saveNickBtn.type = 'button';
     saveNickBtn.addEventListener('click', (): void => {
       saveNickBtn.disabled = true;
       void updateUserNickname(nickInput.value).then((res): void => {
         saveNickBtn.disabled = false;
-        ctx.toast(res.ok ? '已更新暱稱（將套用至該帳戶所有記錄）。' : (res.error ?? '更新失敗'));
+        ctx.toast(res.ok ? t('idle.settings.renameOk') : (res.error ?? t('idle.settings.renameFail')));
         ctx.rerender();
       });
     });
     nickRow.append(nickInput, saveNickBtn);
     authControl.append(nickRow);
 
-    const delBtn = el('button', 'home-settings__btn home-settings__btn--danger', '刪除帳戶');
+    const delBtn = el('button', 'home-settings__btn home-settings__btn--danger', t('idle.settings.delete'));
     delBtn.type = 'button';
     delBtn.addEventListener('click', (): void => {
       ctx.openModal({
-        title: '刪除帳戶',
-        lines: ['確定要刪除帳戶並清除該帳戶所有資料嗎？此動作無法復原。'],
+        title: t('idle.settings.delete'),
+        lines: [t('idle.settings.deleteConfirm')],
         actions: [
           { label: t('common.cancel') },
           {
-            label: '刪除帳戶',
+            label: t('idle.settings.delete'),
             primary: true,
             onClick: (): void => {
               void deleteUserAccount().then(() => ctx.rerender());
@@ -125,7 +125,7 @@ export function renderMore(ctx: IdleUiContext): HTMLElement {
   } else {
     const signInBtn = el('button', 'home-settings__btn home-settings__btn--primary');
     signInBtn.type = 'button';
-    signInBtn.textContent = auth.status === 'signing_in' ? '登入中…' : '使用 Google 帳號登入';
+    signInBtn.textContent = t(auth.status === 'signing_in' ? 'idle.settings.signingIn' : 'idle.settings.signIn');
     signInBtn.disabled = auth.status === 'signing_in';
     signInBtn.addEventListener('click', (): void => {
       void signInWithGoogle().then(() => ctx.rerender());
@@ -133,32 +133,29 @@ export function renderMore(ctx: IdleUiContext): HTMLElement {
     authControl.append(signInBtn);
   }
   if (auth.error !== null) authControl.append(el('p', 'home-settings__error', auth.error));
-  const authNote =
-    auth.status === 'unconfigured'
-      ? '尚未設定 Firebase 環境變數（請在 .env 填入 VITE_FIREBASE_*）。'
-      : '登入後以 Google UID 取代匿名裝置 ID，三個遊戲共用同一帳號同步進度與排行榜。';
-  list.append(buildRow('帳號', 'Google 登入與雲端同步', authControl, authNote));
+  const authNote = t(auth.status === 'unconfigured' ? 'idle.settings.accountUnconfigured' : 'idle.settings.accountNote');
+  list.append(buildRow(t('idle.settings.accountCat'), t('idle.settings.accountSub'), authControl, authNote));
 
   // 3. 本機存檔重置（僅 localhost / 127.0.0.1 顯示）
   if (isLocalHost()) {
-    const resetBtn = el('button', 'home-settings__btn home-settings__btn--danger', '重置本機存檔');
+    const resetBtn = el('button', 'home-settings__btn home-settings__btn--danger', t('idle.settings.localBtn'));
     resetBtn.type = 'button';
     resetBtn.addEventListener('click', (): void => {
       ctx.openModal({
-        title: '重置本機存檔',
-        lines: ['只會清除本機瀏覽器中的 localStorage 遊戲存檔，不會影響你的 Google 帳戶與雲端資料。'],
+        title: t('idle.settings.localBtn'),
+        lines: [t('idle.settings.localConfirm')],
         actions: [
           { label: t('common.cancel') },
-          { label: '確認重置', primary: true, onClick: (): void => ctx.resetSave() },
+          { label: t('idle.settings.confirmReset'), primary: true, onClick: (): void => ctx.resetSave() },
         ],
       });
     });
     list.append(
       buildRow(
-        '本機存檔',
-        '開發測試工具（僅本機可見）',
+        t('idle.settings.localCat'),
+        t('idle.settings.localSub'),
         resetBtn,
-        '僅在 localhost / 127.0.0.1 顯示。允許重置本機存檔，不會影響 Google 帳戶。',
+        t('idle.settings.localNote'),
       ),
     );
   }
@@ -166,7 +163,7 @@ export function renderMore(ctx: IdleUiContext): HTMLElement {
   // 4. 非官方聲明
   const noticeWrap = el('div', 'home-settings__note');
   noticeWrap.append(createNotice({ zh: ctx.notice.zh, en: ctx.notice.en }));
-  list.append(buildRow('聲明', t('idle.more.noticeTitle'), noticeWrap));
+  list.append(buildRow(t('idle.settings.noticeCat'), t('idle.more.noticeTitle'), noticeWrap));
 
   card.append(list);
   screen.append(card);

@@ -10,6 +10,7 @@ import { isNodeAvailable } from '../../core/tech';
 import type { ModStat, TechBranch, TechNodeDef } from '../../core/types';
 import type { IdleUiContext } from '../context';
 import { statName, statValue } from '../format';
+import { localTechFilter } from '../i18nData';
 import { branchIcon, resourceIcon } from '../icons';
 
 const BRANCHES: readonly TechBranch[] = [
@@ -59,17 +60,12 @@ export function renderTech(ctx: IdleUiContext): HTMLElement {
   screen.append(head);
 
   const filters = el('div', 'idle-tabs idle-tech__filters');
-  const filterItems: readonly { id: TechFilter; label: string }[] = [
-    { id: 'all', label: '全部' },
-    { id: 'affordable', label: '可升級' },
-    { id: 'combat', label: '戰鬥' },
-    { id: 'idle', label: '掛機' },
-  ];
-  for (const item of filterItems) {
-    const btn = el('button', `idle-tab${activeFilter === item.id ? ' idle-tab--active' : ''}`, item.label);
+  const filterIds: readonly TechFilter[] = ['all', 'affordable', 'combat', 'idle'];
+  for (const id of filterIds) {
+    const btn = el('button', `idle-tab${activeFilter === id ? ' idle-tab--active' : ''}`, localTechFilter(id));
     btn.type = 'button';
     btn.addEventListener('click', (): void => {
-      activeFilter = item.id;
+      activeFilter = id;
       ctx.rerender();
     });
     filters.append(btn);

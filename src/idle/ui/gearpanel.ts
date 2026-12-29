@@ -105,7 +105,7 @@ export function openWearerPicker(ctx: IdleUiContext, item: EquipmentItem): void 
     const frame = el('div', `idle-charframe idle-charframe--r${String(character.rarity)} idle-charframe--pickrow`);
     const img = el('img', 'idle-charframe__img');
     img.src = portraitUrl(character.portrait);
-    img.alt = character.name;
+    img.alt = charName(ctx.config, character.id);
     img.decoding = 'async';
     img.draggable = false;
     frame.append(img);
@@ -205,7 +205,7 @@ export function buildGearActions(
   });
   row.append(reroll);
 
-  const lockBtn = el('button', `idle-btn idle-btn--sm${item.locked === true ? ' idle-btn--primary' : ''}`, item.locked === true ? '🔒 已鎖定' : '🔓 鎖定');
+  const lockBtn = el('button', `idle-btn idle-btn--sm${item.locked === true ? ' idle-btn--primary' : ''}`, t(item.locked === true ? 'idle.roster.locked' : 'idle.roster.lock'));
   lockBtn.type = 'button';
   lockBtn.addEventListener('click', (): void => {
     const next = toggleEquipmentLock(ctx.getSave(), item.uid);
@@ -246,7 +246,7 @@ export function wearerTag(ctx: IdleUiContext, wearerId: string | null): HTMLElem
   if (character !== undefined) {
     const img = el('img', 'idle-wearer__portrait');
     img.src = portraitUrl(character.portrait);
-    img.alt = character.name;
+    img.alt = charName(ctx.config, character.id);
     img.decoding = 'async';
     img.draggable = false;
     wearer.append(img);

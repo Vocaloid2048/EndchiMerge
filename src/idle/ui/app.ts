@@ -11,7 +11,8 @@ import type { IdleConfig } from '../data/config';
 import type { IdleSaveStore } from '../save/store';
 import { IDLE_TABS, type IdleTab, type IdleUiContext, type ModalOptions } from './context';
 import { buildAttrIcons } from './attricons';
-import { attrName, charName, duration as fmtDuration, fullNum, num, portraitUrl } from './format';
+import { bossName, charName, duration as fmtDuration, fullNum, num, portraitUrl } from './format';
+import { localAiPattern } from './i18nData';
 import { attrIcon, resourceIcon, tabIcon, uiIcon } from './icons';
 import { chapterBgUrl } from './scene';
 import { createMusicToggle } from '../../ui/music';
@@ -175,7 +176,7 @@ export function createIdleApp(options: IdleAppOptions): void {
 
     const brand = el('div', 'idle-brand');
     brand.append(el('span', 'idle-brand__name', t('game.idle.name')));
-    if (!preferences.locale.startsWith('zh')) brand.append(el('span', 'idle-brand__zh', '方團團：團圓遠征'));
+    if (!preferences.locale.startsWith('zh')) brand.append(el('span', 'idle-brand__zh', '團圓遠征'));
     const res = el('div', 'idle-res');
     addRes(res, 'gold', 'idle.res.gold', fullNum(save.wallet.gold));
     addRes(res, 'exp', 'idle.res.exp', fullNum(save.wallet.exp));
@@ -267,12 +268,12 @@ export function createIdleApp(options: IdleAppOptions): void {
       const row = el('div', 'idle-side__member');
       const img = el('img', 'idle-portrait idle-portrait--tiny');
       img.src = portraitUrl(view.character.portrait);
-      img.alt = view.character.name;
+      img.alt = charName(config, view.character.id);
       img.decoding = 'async';
       img.draggable = false;
       const textWrap = el('div', 'idle-side__membertext');
       const nameRow = el('span', 'idle-side__name');
-      nameRow.append(attrIcon(view.character.attribute), document.createTextNode(view.character.name));
+      nameRow.append(attrIcon(view.character.attribute), document.createTextNode(charName(config, view.character.id)));
       textWrap.append(nameRow, el('span', 'idle-muted', `Lv.${String(view.owned.level)} · ${t('idle.stat.atk')} ${num(view.stats.atk)}`));
       row.append(img, textWrap);
       list.append(row);
@@ -303,35 +304,29 @@ export function createIdleApp(options: IdleAppOptions): void {
     attrCard.append(buildAttrIcons(config, { active: teamAttrs, target: info.bossDef?.attribute ?? null }));
     side.append(attrCard);
 
-    const aiPatterns = [
-      { label: '最前方', tip: '建議前排放置坦克吸收傷害。' },
-      { label: '最高仇恨值', tip: '善用嘲諷技能保護輸出與治療。' },
-      { label: '隨機目標', tip: '建議配置全體治療或護盾維持血線。' },
-      { label: '全員攻擊', tip: '優先拉高全隊生命與防禦，避免減員。' },
-    ] as const;
-    const aiPattern = aiPatterns[(info.stage - 1) % aiPatterns.length] ?? aiPatterns[0];
+    const aiPattern = localAiPattern(info.stage - 1);
     const chapterBoss = config.bosses.bosses.find((b) => b.chapter === info.chapter);
     const enemyAttr = info.bossDef?.attribute ?? chapterBoss?.attribute ?? 'flame';
     const extraBuffs: string[] = [];
     if (info.bossDef !== null) {
-      if (info.bossDef.shield !== null) extraBuffs.push('屬性護盾');
-      if (info.bossDef.pattern.some((p) => p.type === 'charge')) extraBuffs.push('蓄力大招');
-      if (info.bossDef.pattern.some((p) => p.type === 'summon')) extraBuffs.push('召喚增援');
-      if (info.bossDef.controlImmune) extraBuffs.push('免疫控制');
-      if (info.bossDef.enrageRound !== null) extraBuffs.push(`狂暴（第 ${String(info.bossDef.enrageRound)} 回合）`);
+      if (info.bossDef.shield !== null) extraBuffs.push(t('idle.battle.buffShield'));
+      if (info.bossDef.pattern.some((p) => p.type === 'charge')) extraBuffs.push(t('idle.battle.buffCharge'));
+      if (info.bossDef.pattern.some((p) => p.type === 'summon')) extraBuffs.push(t('idle.battle.buffSummon'));
+      if (info.bossDef.controlImmune) extraBuffs.push(t('idle.battle.buffImmune'));
+      if (info.bossDef.enrageRound !== null) extraBuffs.push(t('idle.battle.buffEnrage', { round: info.bossDef.enrageRound }));
     }
-    if (saveNow.progress.loopCount > 0) extraBuffs.push(`周目強化 ×${String(saveNow.progress.loopCount + 1)}`);
+    if (saveNow.progress.loopCount > 0) extraBuffs.push(t('idle.battle.buffLoop', { mult: saveNow.progress.loopCount + 1 }));
     const intelCard = el('details', 'idle-card idle-sidecard idle-side__intel');
-    const intelSummary = el('summary', 'idle-card__title idle-side__intelsummary', `關卡情報 · 第 ${String(info.stage)} 關`);
+    const intelSummary = el('summary', 'idle-card__title idle-side__intelsummary', t('idle.battle.intelSummary', { stage: info.stage }));
     const intelBody = el('div', 'idle-side__intelbody');
     const attrRow = el('div', 'idle-side__intelrow idle-side__intelattr');
-    attrRow.append(el('span', 'idle-muted', info.bossDef !== null ? '首領屬性：' : '小怪屬性：'), attrIcon(enemyAttr), el('span', undefined, attrName(config, enemyAttr)));
+    attrRow.append(el('span', 'idle-muted', t(info.bossDef !== null ? 'idle.battle.intelBossAttr' : 'idle.battle.intelMobAttr')), attrIcon(enemyAttr));
     intelBody.append(
       attrRow,
-      el('div', 'idle-side__intelrow', `怪物行動：${aiPattern.label}`),
-      el('div', 'idle-muted idle-side__intelrow', info.bossDef !== null ? `首領：${info.bossDef.name}` : `敵方編制：小怪 ×${String(info.mobs)}`),
-      el('div', 'idle-muted idle-side__intelrow', `額外增益：${extraBuffs.length > 0 ? extraBuffs.join('・') : '無'}`),
-      el('div', 'idle-muted idle-side__inteltip', `建議：${aiPattern.tip}`),
+      el('div', 'idle-side__intelrow', t('idle.battle.intelAction', { label: aiPattern.label })),
+      el('div', 'idle-muted idle-side__intelrow', info.bossDef !== null ? t('idle.battle.intelBoss', { name: bossName(info.bossDef.id, info.bossDef.name) }) : t('idle.battle.intelMobs', { count: info.mobs })),
+      el('div', 'idle-muted idle-side__intelrow', t('idle.battle.intelBuffs', { buffs: extraBuffs.length > 0 ? extraBuffs.join('・') : t('idle.battle.intelNone') })),
+      el('div', 'idle-muted idle-side__inteltip', t('idle.battle.intelTip', { tip: aiPattern.tip })),
     );
     intelCard.append(intelSummary, intelBody);
     side.append(intelCard);
@@ -397,15 +392,15 @@ export function createIdleApp(options: IdleAppOptions): void {
       card.append(icon, el('span', 'idle-muted idle-offline__label', label), el('strong', 'idle-offline__val', value));
       meta.append(card);
     };
-    addMeta(uiIcon('clock'), '離線時長', `${fmtDuration(summary.elapsedSeconds)} / ${String(summary.capHours)}h`);
-    if (summary.stagesPushed > 0) addMeta(uiIcon('flag'), '推進至', `第 ${String(summary.highestCleared)} 關`);
-    if (summary.bossesCleared > 0) addMeta(uiIcon('crown'), '擊敗首領', `×${String(summary.bossesCleared)}`);
-    addMeta(uiIcon('trophy'), '掛機刷怪', `第 ${String(summary.farmStage)} 關`);
+    addMeta(uiIcon('clock'), t('idle.offline.duration'), `${fmtDuration(summary.elapsedSeconds)} / ${String(summary.capHours)}h`);
+    if (summary.stagesPushed > 0) addMeta(uiIcon('flag'), t('idle.offline.pushedTo'), t('idle.offline.stageVal', { stage: summary.highestCleared }));
+    if (summary.bossesCleared > 0) addMeta(uiIcon('crown'), t('idle.offline.bosses'), `×${String(summary.bossesCleared)}`);
+    addMeta(uiIcon('trophy'), t('idle.offline.farming'), t('idle.offline.stageVal', { stage: summary.farmStage }));
     wrap.append(meta);
 
     if (summary.giftedCharIds.length > 0) {
       const giftRow = el('div', 'idle-offline__gifts');
-      giftRow.append(el('span', 'idle-muted idle-offline__label', '贈送角色：'));
+      giftRow.append(el('span', 'idle-muted idle-offline__label', t('idle.offline.gifts')));
       for (const id of summary.giftedCharIds) {
         const chip = el('span', 'idle-offline__giftchip');
         const img = el('img', 'idle-portrait idle-portrait--tiny');

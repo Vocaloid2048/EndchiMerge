@@ -16,6 +16,7 @@ import {
 import { squadPower } from '../../core/player';
 import type { IdleUiContext } from '../context';
 import { num } from '../format';
+import { localCountdown, localDungeonDesc, localDungeonName, localTierLabel } from '../i18nData';
 import { resourceIcon, uiIcon } from '../icons';
 
 function formatCountdown(ms: number): string {
@@ -50,7 +51,7 @@ export function renderDungeon(ctx: IdleUiContext): HTMLElement {
   const resetBadge = el('span', 'idle-muted idle-shop__reset');
   resetBadge.append(
     uiIcon('clock'),
-    el('span', undefined, `每日 04:00（HKT）重置 · 剩餘 ${formatCountdown(msUntilNextDungeonReset(nowMs))} · 戰力 ${num(power)}`),
+    el('span', undefined, t('idle.dungeon.resetBanner', { time: localCountdown(msUntilNextDungeonReset(nowMs)), power: num(power) })),
   );
   appendChildren(head, el('h2', 'idle-screen__title', t('idle.dungeon.title')), resetBadge);
   screen.append(head);
@@ -66,9 +67,9 @@ export function renderDungeon(ctx: IdleUiContext): HTMLElement {
     icon.append(resourceIcon(dungeon.icon));
     const text = el('div', 'idle-shopcard__text');
     text.append(
-      el('div', 'idle-shopcard__name', dungeon.name),
-      el('div', 'idle-muted idle-shopcard__desc', dungeon.desc),
-      el('div', `idle-shopcard__quota${exhausted ? ' idle-shopcard__quota--empty' : ''}`, `今日剩餘 ${String(remaining)} / ${String(dungeon.dailyLimit)}`),
+      el('div', 'idle-shopcard__name', localDungeonName(dungeon.id, dungeon.name)),
+      el('div', 'idle-muted idle-shopcard__desc', localDungeonDesc(dungeon.id, dungeon.desc)),
+      el('div', `idle-shopcard__quota${exhausted ? ' idle-shopcard__quota--empty' : ''}`, t('idle.dungeon.dailyRemaining', { left: remaining, limit: dungeon.dailyLimit })),
     );
     top.append(icon, text);
 
@@ -78,11 +79,11 @@ export function renderDungeon(ctx: IdleUiContext): HTMLElement {
       const row = el('div', 'idle-dungeoncard__tier');
       const info = el('div', 'idle-dungeoncard__tierinfo');
       info.append(
-        el('div', 'idle-dungeoncard__tiername', `${tier.label} · 推薦戰力 ${num(tier.recPower)}`),
+        el('div', 'idle-dungeoncard__tiername', t('idle.dungeon.tierRec', { label: localTierLabel(tier.id, tier.label), power: num(tier.recPower) })),
         el('div', 'idle-muted idle-dungeoncard__tierreward', rewardSummary(tier.reward)),
       );
       const tierBtns = el('div', 'idle-dungeoncard__tierbtns');
-      const btn = el('button', `idle-btn idle-btn--sm${strongEnough ? ' idle-btn--primary' : ''}`, exhausted ? '今日已用完' : t('idle.dungeon.challenge'));
+      const btn = el('button', `idle-btn idle-btn--sm${strongEnough ? ' idle-btn--primary' : ''}`, exhausted ? t('idle.dungeon.exhausted') : t('idle.dungeon.challenge'));
       btn.type = 'button';
       btn.disabled = exhausted;
       btn.addEventListener('click', (): void => {
@@ -92,7 +93,7 @@ export function renderDungeon(ctx: IdleUiContext): HTMLElement {
           ctx.toast(result.message);
         }
       });
-      const sweepBtn = el('button', 'idle-btn idle-btn--sm', remaining > 0 ? `一鍵 ×${String(remaining)}` : '一鍵');
+      const sweepBtn = el('button', 'idle-btn idle-btn--sm', remaining > 0 ? t('idle.dungeon.sweepCount', { count: remaining }) : t('idle.dungeon.sweep'));
       sweepBtn.type = 'button';
       sweepBtn.disabled = exhausted || !strongEnough;
       sweepBtn.addEventListener('click', (): void => {
