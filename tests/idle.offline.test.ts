@@ -49,13 +49,14 @@ describe('stage pacing formulas', () => {
     expect(stageEnemyMultiplier(100, config.stages)).toBeGreaterThan(1000);
   });
 
-  it('scales stage rewards ×10 per chapter on top of the per-chapter mob-count step', () => {
+  it('scales stage rewards per chapter on top of the per-chapter mob-count step', () => {
     const first = stageClearReward(1, config.stages, config.balance, false);
     const next = stageClearReward(11, config.stages, config.balance, false);
     const mobGrowth = mobsForStage(11, config.stages) / mobsForStage(1, config.stages);
+    const chapterMult = config.balance.economy.rewards.rewardChapterMult;
 
-    expect(next.gold / first.gold).toBeCloseTo(10 * mobGrowth);
-    expect(next.exp / first.exp).toBeCloseTo(10 * mobGrowth);
+    expect(next.gold / first.gold).toBeCloseTo(chapterMult * mobGrowth);
+    expect(next.exp / first.exp).toBeCloseTo(chapterMult * mobGrowth);
     expect(stageClearReward(10, config.stages, config.balance, true).techPoints).toBeGreaterThan(0);
     expect(first.techPoints).toBe(0);
   });
@@ -82,14 +83,14 @@ describe('reference squad clears the main line', () => {
     }
   });
 
-  it('grows reference team power steadily between 1.8× and 3× per chapter without inflation', () => {
+  it('grows reference team power steadily between 1.5× and 3.1× per chapter without inflation', () => {
     let previous: number | null = null;
 
     for (let chapter = 1; chapter <= config.stages.chapters; chapter += 1) {
       const power = referenceTeam(chapter, config).power;
       if (previous !== null) {
         const ratio = power / previous;
-        expect(ratio, `chapter ${String(chapter)}`).toBeGreaterThanOrEqual(1.8);
+        expect(ratio, `chapter ${String(chapter)}`).toBeGreaterThanOrEqual(1.5);
         expect(ratio, `chapter ${String(chapter)}`).toBeLessThanOrEqual(3.1);
       }
       previous = power;

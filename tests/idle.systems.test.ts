@@ -69,7 +69,7 @@ describe('character progression', () => {
     expect(enhanced?.value.level).toBe(1);
     expect(ascendItem(item, wallet({ gold: 1e12, essence: 1e12 }), balance)).toBeNull();
 
-    const atCap: EquipmentItem = { ...item, level: 10 };
+    const atCap: EquipmentItem = { ...item, level: 20 };
     const ascended = ascendItem(atCap, wallet({ gold: 1e12, essence: 1e12 }), balance);
     expect(ascended?.value.ascension).toBe(1);
   });

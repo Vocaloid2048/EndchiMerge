@@ -25,10 +25,10 @@
     "enemyDefenseK": 50
   },
   "growth": {
-    "levelGrowthPerLevel": 1.045,
+    "levelGrowthPerLevel": 1.032,
     "levelCapPerBreakthrough": 10,
     "maxBreakthrough": 9,
-    "breakthroughStatMult": 1.2,
+    "breakthroughStatMult": 1.14,
     "rarityStatMult": {
       "1": 1.0,
       "2": 1.08,
@@ -77,40 +77,40 @@
   "economy": {
     "chapterCostScale": [
       1,
-      20,
-      600,
-      7000,
-      250000,
-      3000000,
-      40000000,
-      300000000,
-      2000000000,
-      12000000000
+      3,
+      6,
+      12,
+      24,
+      48,
+      96,
+      180,
+      320,
+      560
     ],
     "characterLevel": {
-      "goldBase": 5,
-      "expBase": 3,
-      "perLevelRamp": 0.1
+      "goldBase": 12,
+      "expBase": 8,
+      "perLevelRamp": 0.14
     },
     "breakthrough": {
-      "goldBase": 40,
-      "essenceBase": 4
+      "goldBase": 100,
+      "essenceBase": 6
     },
     "weaponEnhance": {
-      "goldBase": 5,
-      "perLevelRamp": 0.1
+      "goldBase": 10,
+      "perLevelRamp": 0.14
     },
     "weaponAscend": {
-      "goldBase": 30,
-      "essenceBase": 3
+      "goldBase": 60,
+      "essenceBase": 5
     },
     "accessoryEnhance": {
-      "goldBase": 3,
-      "perLevelRamp": 0.1
+      "goldBase": 8,
+      "perLevelRamp": 0.14
     },
     "accessoryAscend": {
-      "goldBase": 20,
-      "essenceBase": 2
+      "goldBase": 45,
+      "essenceBase": 4
     },
     "rewards": {
       "mobGoldBase": 1,
@@ -128,8 +128,8 @@
       "universalFragmentChance": 0.02,
       "ticketChanceBossMin": 0.001,
       "ticketChanceBossMax": 0.005,
-      "rewardChapterMult": 10,
-      "inChapterRewardGrowth": 0.05
+      "rewardChapterMult": 1.75,
+      "inChapterRewardGrowth": 0.02
     }
   },
   "drops": {
