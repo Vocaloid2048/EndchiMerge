@@ -55,10 +55,10 @@ describe('shipped config', () => {
     expect(DEFAULT_CITY_CONFIG.landing.groundSafeHalfWidth).toBe(300);
   });
 
-  it('ships all 21 character names in roster order', () => {
+  it('ships all 26 character names in roster order', () => {
     expect(DEFAULT_CITY_CONFIG.roster).toEqual(CITY_DEFAULT_ROSTER);
-    expect(DEFAULT_CITY_CONFIG.roster).toHaveLength(21);
-    expect(new Set(DEFAULT_CITY_CONFIG.roster).size).toBe(21);
+    expect(DEFAULT_CITY_CONFIG.roster).toHaveLength(26);
+    expect(new Set(DEFAULT_CITY_CONFIG.roster).size).toBe(26);
   });
 });
 

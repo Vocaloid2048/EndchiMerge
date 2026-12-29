@@ -224,6 +224,11 @@ export const CITY_DEFAULT_ROSTER: readonly string[] = [
   '陳千語',
   '餘燼',
   '黎風',
+  '厄什栗',
+  '法索',
+  '艾維文娜',
+  '賽希',
+  '阿芙',
 ];
 
 /**

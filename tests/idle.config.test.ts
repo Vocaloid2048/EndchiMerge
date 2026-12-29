@@ -23,7 +23,7 @@ describe('idle shipped config', () => {
     const config = loadShippedIdleConfig();
 
     expect(config.attributes.order).toHaveLength(8);
-    expect(config.characters.characters).toHaveLength(21);
+    expect(config.characters.characters).toHaveLength(26);
     expect(config.bosses.bosses).toHaveLength(10);
     expect(config.endlessBosses.bosses).toHaveLength(10);
     expect(config.equipment.weapons).toHaveLength(10);
@@ -43,13 +43,13 @@ describe('idle shipped config', () => {
       byAttribute.set(character.attribute, (byAttribute.get(character.attribute) ?? 0) + 1);
     }
 
-    expect(byRarity.get(3)).toBe(5);
-    expect(byRarity.get(2)).toBe(6);
-    expect(byRarity.get(1)).toBe(10);
+    expect(byRarity.get(3)).toBe(6);
+    expect(byRarity.get(2)).toBe(15);
+    expect(byRarity.get(1)).toBe(5);
     for (const attribute of config.attributes.order) {
       const count = byAttribute.get(attribute) ?? 0;
       expect(count).toBeGreaterThanOrEqual(2);
-      expect(count).toBeLessThanOrEqual(3);
+      expect(count).toBeLessThanOrEqual(4);
     }
   });
 
