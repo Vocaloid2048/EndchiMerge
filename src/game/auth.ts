@@ -290,6 +290,13 @@ export async function deleteUserAccount(): Promise<{ ok: boolean; error?: string
     if (sdkAuth !== null) await signOut(sdkAuth);
   }
 
+  // 清除所有本機遊戲存檔與快取（Merge / Citybloxx / Idle Endchi / Auth）
+  try {
+    window.localStorage.clear();
+  } catch {
+    // Ignore storage errors in private mode.
+  }
+
   emit({
     status: firebaseConfig === null ? 'unconfigured' : 'signed_out',
     user: null,

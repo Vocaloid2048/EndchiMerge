@@ -3,7 +3,7 @@
  * Publish-settings fields: replaces manual display-name input with Google Sign-In while keeping sharing consent & upload flow.
  */
 
-import { getAuthState, signInWithGoogle, signOutUser, subscribeAuth } from '../game/auth';
+import { deleteUserAccount, getAuthState, signInWithGoogle, signOutUser, subscribeAuth } from '../game/auth';
 import type { LeaderboardSource } from '../game/leaderboard';
 import { i18nText } from '../i18n';
 import { appendChildren, el } from './dom';
@@ -34,6 +34,45 @@ export function createPublishFields(options: PublishFieldsOptions): PublishField
   accountBtn.type = 'button';
   appendChildren(accountRow, accountText, accountBtn);
 
+  const deleteBtn = el('button', 'publish-fields__account-btn home-settings__btn--danger', '刪除帳戶');
+  deleteBtn.type = 'button';
+  deleteBtn.hidden = true;
+  let delArmed = false;
+  let delTimer: number | null = null;
+  const resetDeleteBtn = (): void => {
+    delArmed = false;
+    if (delTimer !== null) {
+      window.clearInterval(delTimer);
+      delTimer = null;
+    }
+    deleteBtn.disabled = false;
+    deleteBtn.textContent = '刪除帳戶';
+  };
+  deleteBtn.addEventListener('click', (): void => {
+    if (!delArmed) {
+      delArmed = true;
+      let left = 5;
+      deleteBtn.disabled = true;
+      deleteBtn.textContent = `確認刪除帳戶 (${String(left)}s)`;
+      if (delTimer !== null) window.clearInterval(delTimer);
+      delTimer = window.setInterval((): void => {
+        left -= 1;
+        if (left <= 0) {
+          if (delTimer !== null) window.clearInterval(delTimer);
+          delTimer = null;
+          deleteBtn.disabled = false;
+          deleteBtn.textContent = '確認刪除帳戶';
+        } else {
+          deleteBtn.textContent = `確認刪除帳戶 (${String(left)}s)`;
+        }
+      }, 1000);
+      return;
+    }
+    deleteBtn.disabled = true;
+    void deleteUserAccount().then(() => window.location.reload());
+  });
+  accountRow.append(deleteBtn);
+
   const shareInput = el('input', 'publish-fields__share-input');
   shareInput.type = 'checkbox';
 
@@ -56,10 +95,13 @@ export function createPublishFields(options: PublishFieldsOptions): PublishField
       accountBtn.textContent = '登出';
       accountBtn.disabled = false;
       accountBtn.classList.remove('publish-fields__account-btn--primary');
+      deleteBtn.hidden = false;
       if (source.displayName !== auth.user.displayName) {
         source.setDisplayName(auth.user.displayName);
       }
     } else {
+      resetDeleteBtn();
+      deleteBtn.hidden = true;
       accountText.textContent = auth.status === 'unconfigured' ? '尚未設定 Firebase 環境變數' : '尚未登入 Google 帳號';
       accountBtn.textContent = auth.status === 'signing_in' ? '登入中…' : '使用 Google 帳號登入';
       accountBtn.disabled = auth.status === 'signing_in';
@@ -144,6 +186,7 @@ export function createPublishFields(options: PublishFieldsOptions): PublishField
     sync,
     focus,
     dispose(): void {
+      resetDeleteBtn();
       accountBtn.removeEventListener('click', onAccountClick);
       shareInput.removeEventListener('change', onShareChange);
       unsubscribeAuth();

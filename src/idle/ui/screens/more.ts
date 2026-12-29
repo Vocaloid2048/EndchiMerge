@@ -105,21 +105,30 @@ export function renderMore(ctx: IdleUiContext): HTMLElement {
 
     const delBtn = el('button', 'home-settings__btn home-settings__btn--danger', t('idle.settings.delete'));
     delBtn.type = 'button';
+    let delArmed = false;
+    let delTimer: number | null = null;
     delBtn.addEventListener('click', (): void => {
-      ctx.openModal({
-        title: t('idle.settings.delete'),
-        lines: [t('idle.settings.deleteConfirm')],
-        actions: [
-          { label: t('common.cancel') },
-          {
-            label: t('idle.settings.delete'),
-            primary: true,
-            onClick: (): void => {
-              void deleteUserAccount().then(() => ctx.rerender());
-            },
-          },
-        ],
-      });
+      if (!delArmed) {
+        delArmed = true;
+        let left = 5;
+        delBtn.disabled = true;
+        delBtn.textContent = `${t('idle.settings.delete')} (${String(left)}s)`;
+        if (delTimer !== null) window.clearInterval(delTimer);
+        delTimer = window.setInterval((): void => {
+          left -= 1;
+          if (left <= 0) {
+            if (delTimer !== null) window.clearInterval(delTimer);
+            delTimer = null;
+            delBtn.disabled = false;
+            delBtn.textContent = `${t('idle.settings.delete')} (✓)`;
+          } else {
+            delBtn.textContent = `${t('idle.settings.delete')} (${String(left)}s)`;
+          }
+        }, 1000);
+        return;
+      }
+      delBtn.disabled = true;
+      void deleteUserAccount().then(() => window.location.reload());
     });
     authControl.append(delBtn);
   } else {

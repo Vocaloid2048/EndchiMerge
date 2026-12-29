@@ -6,13 +6,14 @@
 import type { PreferencesStore } from '../../game/preferences';
 import { t, type MessageKey } from '../../i18n';
 import { appendChildren, el } from '../../ui/dom';
-import { nextStageInfo, settleOffline, squadPower, teamViews, touchSave, yieldPerMinute, type IdleSave, type OfflineSummary } from '../core/player';
+import { bossStatsForStage, mobStatsForStage } from '../core/offline';
+import { nextStageInfo, prestigeTotalsOf, settleOffline, squadPower, teamViews, touchSave, yieldPerMinute, type IdleSave, type OfflineSummary } from '../core/player';
 import type { IdleConfig } from '../data/config';
 import type { IdleSaveStore } from '../save/store';
 import { IDLE_TABS, type IdleTab, type IdleUiContext, type ModalOptions } from './context';
 import { buildAttrIcons } from './attricons';
 import { bossName, charName, duration as fmtDuration, fullNum, num, portraitUrl } from './format';
-import { localAiPattern } from './i18nData';
+import { localAiPattern, localEnemyIntelStats } from './i18nData';
 import { attrIcon, resourceIcon, tabIcon, uiIcon } from './icons';
 import { chapterBgUrl } from './scene';
 import { createMusicToggle } from '../../ui/music';
@@ -160,18 +161,7 @@ export function createIdleApp(options: IdleAppOptions): void {
     back.setAttribute('aria-label', t('chrome.back'));
     back.append(uiIcon('back'));
     back.addEventListener('click', (): void => {
-      const leave = (): void => {
-        window.location.assign(window.location.pathname);
-      };
-      if (save.stats.bestCleared > 0) {
-        ctx.openModal({
-          title: t('back.title'),
-          lines: [t('back.message')],
-          actions: [{ label: t('common.cancel') }, { label: t('back.confirm'), primary: true, onClick: leave }],
-        });
-      } else {
-        leave();
-      }
+      window.location.assign(window.location.pathname);
     });
 
     const brand = el('div', 'idle-brand');
@@ -321,13 +311,24 @@ export function createIdleApp(options: IdleAppOptions): void {
     const intelBody = el('div', 'idle-side__intelbody');
     const attrRow = el('div', 'idle-side__intelrow idle-side__intelattr');
     attrRow.append(el('span', 'idle-muted', t(info.bossDef !== null ? 'idle.battle.intelBossAttr' : 'idle.battle.intelMobAttr')), attrIcon(enemyAttr));
+    const enemyMult = prestigeTotalsOf(saveNow, config).enemyMult;
+    const enemyNums =
+      info.bossDef !== null
+        ? bossStatsForStage(info.stage, config.stages, config.balance, enemyMult)
+        : mobStatsForStage(info.stage, config.stages, config.balance, enemyMult);
+    const enemyPower = Math.max(1, Math.round(enemyNums.hp * 1.6 + enemyNums.atk * 3.2));
+    const intelStats = localEnemyIntelStats(num(enemyNums.hp), num(enemyPower), num(enemyNums.def), info.bossDef === null && enemyNums.def >= 20);
     intelBody.append(
       attrRow,
+      el('div', 'idle-side__intelrow', intelStats.stats),
       el('div', 'idle-side__intelrow', t('idle.battle.intelAction', { label: aiPattern.label })),
       el('div', 'idle-muted idle-side__intelrow', info.bossDef !== null ? t('idle.battle.intelBoss', { name: bossName(info.bossDef.id, info.bossDef.name) }) : t('idle.battle.intelMobs', { count: info.mobs })),
       el('div', 'idle-muted idle-side__intelrow', t('idle.battle.intelBuffs', { buffs: extraBuffs.length > 0 ? extraBuffs.join('・') : t('idle.battle.intelNone') })),
-      el('div', 'idle-muted idle-side__inteltip', t('idle.battle.intelTip', { tip: aiPattern.tip })),
     );
+    if (intelStats.rule !== null) {
+      intelBody.append(el('div', 'idle-side__intelrow idle-side__intelrule', intelStats.rule));
+    }
+    intelBody.append(el('div', 'idle-muted idle-side__inteltip', t('idle.battle.intelTip', { tip: aiPattern.tip })));
     intelCard.append(intelSummary, intelBody);
     side.append(intelCard);
   }

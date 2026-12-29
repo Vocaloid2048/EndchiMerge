@@ -125,14 +125,34 @@ export function createHomeSettings(options: HomeSettingsOptions): HomeSettingsVi
       nickRow.append(nickInput, saveNickBtn);
       authControl.append(nickRow, nickMsg);
 
-      // 刪除帳戶
+      // 刪除帳戶（5 秒倒數確認）
       const dangerRow = el('div', 'home-settings__dangerrow');
       const delBtn = el('button', 'home-settings__btn home-settings__btn--danger', '刪除帳戶');
       delBtn.type = 'button';
+      let delArmed = false;
+      let delTimer: number | null = null;
       delBtn.addEventListener('click', (): void => {
-        if (!window.confirm('確定要刪除帳戶並清除該帳戶所有資料嗎？此動作無法復原。')) return;
+        if (!delArmed) {
+          delArmed = true;
+          let left = 5;
+          delBtn.disabled = true;
+          delBtn.textContent = `確認刪除帳戶 (${String(left)}s)`;
+          if (delTimer !== null) window.clearInterval(delTimer);
+          delTimer = window.setInterval((): void => {
+            left -= 1;
+            if (left <= 0) {
+              if (delTimer !== null) window.clearInterval(delTimer);
+              delTimer = null;
+              delBtn.disabled = false;
+              delBtn.textContent = '確認刪除帳戶（清除本機與雲端）';
+            } else {
+              delBtn.textContent = `確認刪除帳戶 (${String(left)}s)`;
+            }
+          }, 1000);
+          return;
+        }
         delBtn.disabled = true;
-        void deleteUserAccount();
+        void deleteUserAccount().then(() => window.location.reload());
       });
       dangerRow.append(delBtn);
       authControl.append(dangerRow);
