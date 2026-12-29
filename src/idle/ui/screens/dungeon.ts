@@ -19,15 +19,6 @@ import { num } from '../format';
 import { localCountdown, localDungeonDesc, localDungeonName, localTierLabel } from '../i18nData';
 import { resourceIcon, uiIcon } from '../icons';
 
-function formatCountdown(ms: number): string {
-  const totalMinutes = Math.max(0, Math.floor(ms / 60000));
-  const hours = Math.floor(totalMinutes / 60);
-  const mins = totalMinutes % 60;
-  if (hours > 0) return `${String(hours)}小時 ${String(mins)}分`;
-
-  return `${String(mins)}分`;
-}
-
 function rewardSummary(reward: DungeonReward): string {
   const parts: string[] = [];
   if (reward.gold) parts.push(`${t('idle.res.gold')} +${num(reward.gold)}`);

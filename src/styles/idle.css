@@ -1094,7 +1094,7 @@ span.idle-muted {
   object-fit: contain;
   user-select: none;
   transform: scaleX(-1);
-  filter: saturate(0.82) brightness(0.82) contrast(1.08) drop-shadow(0 0 12px rgba(235, 64, 52, 0.6)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5));
+  filter: saturate(0.85) brightness(0.82) contrast(1.1) drop-shadow(0 0 18px rgba(235, 45, 45, 0.85)) drop-shadow(0 0 6px rgba(255, 90, 90, 0.7)) drop-shadow(0 10px 16px rgba(0, 0, 0, 0.6));
   transition: opacity 0.4s ease, filter 0.4s ease, transform 0.4s ease;
 }
 
@@ -1144,7 +1144,7 @@ span.idle-muted {
   height: auto;
   user-select: none;
   transform: scaleX(-1);
-  filter: saturate(0.8) brightness(0.82) contrast(1.06) drop-shadow(0 0 8px rgba(235, 64, 52, 0.5));
+  filter: saturate(0.88) brightness(0.86) contrast(1.04) drop-shadow(0 8px 10px rgba(0, 0, 0, 0.5));
 }
 
 .idle-mob--slot0 {
@@ -4810,6 +4810,17 @@ span.idle-muted {
 .idle-roster__costchip .idle-icon {
   width: 14px;
   height: 14px;
+}
+
+.idle-stage__farmnote {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(10, 12, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .idle-wish-rates {

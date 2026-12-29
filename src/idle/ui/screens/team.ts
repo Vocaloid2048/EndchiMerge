@@ -9,7 +9,7 @@ import { memberView, quickTeam, squadPower, TEAM_SIZE, type IdleSave } from '../
 import { combatPower } from '../../core/stats';
 import type { IdleUiContext } from '../context';
 import { renderCharGrid } from '../chargrid';
-import { attrName, charName, num, portraitUrl, rarityClass } from '../format';
+import { charName, num, portraitUrl, rarityClass } from '../format';
 import { localResonanceText } from '../i18nData';
 import { attrIcon, uiIcon } from '../icons';
 import { evaluateResonance, RAINBOW_START_ENERGY, RAINBOW_ULT_CHARGE, SAME_ELEMENT_ATK_BONUS } from '../../core/resonance';

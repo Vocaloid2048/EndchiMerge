@@ -6,7 +6,7 @@
 import type { PreferencesStore } from '../../game/preferences';
 import { t, type MessageKey } from '../../i18n';
 import { appendChildren, el } from '../../ui/dom';
-import { bossStatsForStage, mobStatsForStage } from '../core/offline';
+import { bossStatsForStage, estimateRequiredPower, mobStatsForStage } from '../core/offline';
 import { nextStageInfo, prestigeTotalsOf, settleOffline, squadPower, teamViews, touchSave, yieldPerMinute, type IdleSave, type OfflineSummary } from '../core/player';
 import type { IdleConfig } from '../data/config';
 import type { IdleSaveStore } from '../save/store';
@@ -322,7 +322,14 @@ export function createIdleApp(options: IdleAppOptions): void {
       info.bossDef !== null
         ? bossStatsForStage(info.stage, config.stages, config.balance, enemyMult)
         : mobStatsForStage(info.stage, config.stages, config.balance, enemyMult);
-    const enemyPower = Math.max(1, Math.round(enemyNums.hp * 1.6 + enemyNums.atk * 3.2));
+    const enemyPower = estimateRequiredPower(
+      info.stage,
+      config.stages,
+      config.balance,
+      info.bossDef !== null,
+      info.bossDef?.shield?.hpFactor ?? 0,
+      enemyMult,
+    );
     const intelStats = localEnemyIntelStats(num(enemyNums.hp), num(enemyPower), num(enemyNums.def), info.bossDef === null && enemyNums.def >= 20);
     intelBody.append(
       attrRow,

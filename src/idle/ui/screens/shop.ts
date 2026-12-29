@@ -42,17 +42,6 @@ function rewardIcon(offer: ShopOffer): HTMLElement {
   }
 }
 
-function formatResetCountdown(ms: number): string {
-  const totalMinutes = Math.max(0, Math.floor(ms / 60000));
-  const days = Math.floor(totalMinutes / (60 * 24));
-  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-  const mins = totalMinutes % 60;
-  if (days > 0) return `${String(days)}天 ${String(hours)}小時`;
-  if (hours > 0) return `${String(hours)}小時 ${String(mins)}分`;
-
-  return `${String(mins)}分`;
-}
-
 /** 渲染商店畫面。 / Renders the shop screen. */
 export function renderShop(ctx: IdleUiContext): HTMLElement {
   const nowMs = Date.now();

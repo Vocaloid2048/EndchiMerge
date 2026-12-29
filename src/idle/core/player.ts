@@ -86,6 +86,7 @@ export interface BattleProgressState {
   readonly mobsLeft: number;
   readonly allyHp: number[];
   readonly allyAlive: boolean[];
+  readonly savedAt?: number;
 }
 
 export interface DungeonState {
@@ -573,28 +574,46 @@ export function pushNormalStage(save: IdleSave, config: IdleConfig, now: number)
   return applyStageClear(base, config, info, sim.result, createRng(seed), now);
 }
 
-/** 挑戰目前的首領關（直接對戰首領，避免因前置小怪暗中判負）；非首領關或主線已清回 `null`。 / Challenges the current boss stage directly against the boss. */
+/** 挑戰目前的首領關；非首領關或主線已清回 `null`。 / Challenges the current boss stage; `null` when not on a boss stage. */
 export function challengeBossStage(save: IdleSave, config: IdleConfig, now: number): StageOutcome | null {
   const info = nextStageInfo(save, config);
   if (info.mainCleared || !info.boss || info.bossDef === null) return null;
+
+  return challengeStageDirect(save, config, now);
+}
+
+/** 手動挑戰當前關卡（無論首領關或普通關，皆以全員滿血直接對戰首領，避免前置模擬造成畫面與結果不一致）。 / Manually challenges the current stage directly against a boss with a fresh full-HP squad. */
+export function challengeStageDirect(save: IdleSave, config: IdleConfig, now: number): StageOutcome | null {
+  const info = nextStageInfo(save, config);
+  if (info.mainCleared) return null;
   const team = teamViews(save, config);
   if (team.length === 0) return null;
   const prestige = prestigeTotalsOf(save, config);
-  const bossStats = bossStatsForStage(info.stage, config.stages, config.balance, prestige.enemyMult);
+  const isBoss = info.boss && info.bossDef !== null;
+  const enemyMult = prestige.enemyMult;
+  const bossStats = bossStatsForStage(info.stage, config.stages, config.balance, enemyMult);
   const bossDef = info.bossDef;
-  const shield = bossDef.shield === null ? null : { hp: bossStats.hp * bossDef.shield.hpFactor, attributes: bossDef.shield.attributes };
+  const chapterAttr =
+    bossDef?.attribute ??
+    config.bosses.bosses.find((b) => b.chapter === info.chapter)?.attribute ??
+    'flame';
+  const shield =
+    isBoss && bossDef !== null && bossDef.shield !== null
+      ? { hp: bossStats.hp * bossDef.shield.hpFactor, attributes: bossDef.shield.attributes }
+      : null;
   const battle = {
     ...config.balance.battle,
     enemyDefenseK:
       config.balance.battle.enemyDefenseK *
-      stageEnemyMultiplier(info.stage, config.stages, prestige.enemyMult) *
-      config.stages.bossFactor,
+      stageEnemyMultiplier(info.stage, config.stages, enemyMult) *
+      (isBoss ? config.stages.bossFactor : 1),
   };
   const seed = bumpSeed(save.seed);
   const allies: AllyUnitInput[] = team.map((view, slot) => {
     const activeSkill = config.skills.skills.find((s) => s.id === view.character.activeSkillId) ?? config.skills.skills[0]!;
     const ultimateSkill = config.skills.skills.find((s) => s.id === view.character.ultimateSkillId) ?? config.skills.skills[0]!;
     return {
+      key: view.character.id,
       id: view.character.id,
       name: view.character.name,
       attribute: view.character.attribute,
@@ -604,22 +623,23 @@ export function challengeBossStage(save: IdleSave, config: IdleConfig, now: numb
       ultimateSkill,
     };
   });
+  const enemyName = isBoss && bossDef !== null ? bossDef.name : '首領';
   const bossResult = simulateBattle({
     allies,
     enemies: [
       {
-        id: bossDef.id,
-        name: bossDef.name,
-        attribute: bossDef.attribute,
+        id: isBoss && bossDef !== null ? bossDef.id : `stage_boss_${String(info.stage)}`,
+        name: enemyName,
+        attribute: chapterAttr,
         hp: bossStats.hp,
         atk: bossStats.atk,
         def: bossStats.def,
         isBoss: true,
         aiPattern: enemyAiPatternForStage(info.stage),
         shield,
-        controlImmune: bossDef.controlImmune,
-        enrageRound: bossDef.enrageRound,
-        pattern: bossDef.pattern,
+        controlImmune: isBoss && bossDef !== null ? bossDef.controlImmune : false,
+        enrageRound: isBoss && bossDef !== null ? bossDef.enrageRound : 15,
+        pattern: isBoss && bossDef !== null ? bossDef.pattern : [],
       },
     ],
     attributes: config.attributes,

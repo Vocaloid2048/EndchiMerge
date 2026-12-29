@@ -8,10 +8,11 @@ import { appendChildren, el } from '../../../ui/dom';
 import { callout, floatText, glow, hit, lunge, prefersReducedMotion, throwOrb, wobble } from '../anim';
 import type { BattleEvent } from '../../core/combat';
 import { addPotion, consumePotion, pickAutoPotion, potionCount, rollMobPotionDrop } from '../../core/potions';
-import { bossStatsForStage, mobStatsForStage, type StageSimResult } from '../../core/offline';
+import { bossStatsForStage, estimateRequiredPower, mobStatsForStage, type StageSimResult } from '../../core/offline';
 import {
   applyFarmReward,
   challengeBossStage,
+  challengeStageDirect,
   farmPlan,
   farmStageOf,
   nextStageInfo,
@@ -32,7 +33,7 @@ import type { AttributeId, SlotId } from '../../core/types';
 import type { IdleConfig } from '../../data/config';
 import type { IdleUiContext } from '../context';
 import { attrName, bossName, charName, num, portraitUrl, templateName } from '../format';
-import { localBossBtnText, localMobName, localPotionName, localPowerLine } from '../i18nData';
+import { localBossBtnText, localFarmReason, localMobName, localPotionName, localPowerLine } from '../i18nData';
 import { attrIcon, resourceIcon, slotIcon, uiIcon } from '../icons';
 import { attrBadge, attributePalette, bossArtUrl, buildMobSprite, buildParticles, chapterBgUrl } from '../scene';
 
@@ -299,23 +300,27 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     const save = ctx.getSave();
     const team = teamViews(save, config);
     const prestige = prestigeTotalsOf(save, config);
+    const mobList = outcome.result.mobResults;
     const fallbackLog =
-      outcome.result.mobResults.length > 0
-        ? outcome.result.mobResults[0] ?? null
+      mobList.length > 0
+        ? outcome.won
+          ? (mobList[0] ?? null)
+          : (mobList[mobList.length - 1] ?? null)
         : null;
     const log = bossResult ?? fallbackLog;
     if (log === null || log.events.length === 0) return null;
 
-    if (bossResult !== null && info.bossDef !== null) {
+    if (bossResult !== null) {
       const stats = bossStatsForStage(info.stage, config.stages, config.balance, prestige.enemyMult);
-      const shieldMax = info.bossDef.shield === null ? 0 : stats.hp * info.bossDef.shield.hpFactor;
+      const bossDef = info.bossDef ?? config.bosses.bosses.find((b) => b.chapter === info.chapter) ?? null;
+      const shieldMax = bossDef === null || bossDef.shield === null ? 0 : stats.hp * bossDef.shield.hpFactor;
 
       return {
         outcome,
-        info,
+        info: bossDef !== null ? { ...info, boss: true, bossDef } : info,
         rounds: groupRounds(bossResult.events),
         index: 0,
-        bossName: bossName(info.bossDef.id, info.bossDef.name),
+        bossName: bossDef !== null ? bossName(bossDef.id, bossDef.name) : '',
         bossHpMax: stats.hp,
         shieldMax,
         allyNames: team.map((view) => view.character.name),
@@ -342,6 +347,16 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     const mobAttr = config.bosses.bosses.find((b) => b.chapter === info.chapter)?.attribute ?? 'flame';
     const mobLabel = localMobName(attrName(config, mobAttr));
 
+    const prevLog =
+      !outcome.won && mobList.length >= 2
+        ? (mobList[mobList.length - 2] ?? null)
+        : null;
+    const startAllyHp =
+      prevLog !== null && prevLog.allyHpLeft.length === team.length
+        ? [...prevLog.allyHpLeft]
+        : team.map((view) => view.stats.hp);
+    const startAllyAlive = startAllyHp.map((hp) => hp > 0);
+
     return {
       outcome,
       info,
@@ -353,9 +368,9 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       allyNames: team.map((view) => view.character.name),
       allyAttrs: team.map((view) => view.character.attribute),
       allyMaxHp: team.map((view) => view.stats.hp),
-      allyHp: team.map((view) => view.stats.hp),
+      allyHp: startAllyHp,
       allyEnergy: team.map((view) => Math.max(0, Math.min(100, view.stats.startEnergy))),
-      allyAlive: team.map(() => true),
+      allyAlive: startAllyAlive,
       bossHp: mobStats.hp,
       bossShield: 0,
       bossAlive: true,
@@ -387,7 +402,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
 
   function applyRound(state: Playback, group: RoundGroup): number {
     const refs = arenaRefs;
-    const step = Math.round((state.kind === 'mob' ? 32 : 85) / state.speed);
+    const step = Math.round((state.kind === 'mob' ? 65 : 140) / state.speed);
     const enemyAttr = state.info.bossDef?.attribute ?? chapterAttribute(config, state.info.chapter);
     const enemyColor = attributePalette(enemyAttr).main;
     let delayed = 0;
@@ -426,7 +441,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
           break;
         }
         case 'damage': {
-          const flightMs = Math.round((event.note === 'ultimate' ? 320 : 260) / state.speed);
+          const flightMs = Math.round((event.note === 'ultimate' ? 420 : 360) / state.speed);
           const impactDelay = delay + (refs !== null ? flightMs : 0);
           maxImpactMs = Math.max(maxImpactMs, impactDelay);
           if (targetIsAlly) {
@@ -566,7 +581,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
         }
         case 'death': {
           if (targetAlly >= 0) {
-            const allyDownDelay = maxImpactMs;
+            const allyDownDelay = Math.max(maxImpactMs, Math.round(420 / state.speed)) + Math.round(280 / state.speed);
             window.setTimeout((): void => {
               if (playback !== state) return;
               state.allyAlive[targetAlly] = false;
@@ -710,6 +725,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
               mobsLeft: state.mobsLeft,
               allyHp: [...state.allyHp],
               allyAlive: [...state.allyAlive],
+              savedAt: Date.now(),
             },
           },
           false,
@@ -728,7 +744,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
 
     state.timer = window.setTimeout(() => {
       if (playback === state) playTick();
-    }, Math.max(maxImpactMs + 160, (state.kind === 'mob' ? MOB_ROUND_MS : ROUND_MS) / state.speed));
+    }, Math.max(maxImpactMs + (state.kind === 'mob' ? 220 : 420), (state.kind === 'mob' ? MOB_ROUND_MS : ROUND_MS) / state.speed));
   }
 
   function finishPlayback(state: Playback): void {
@@ -771,11 +787,10 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     clearAutoTimer();
     if (manual) bossBlocked = false;
     const save = ctx.getSave();
-    const info = nextStageInfo(save, config);
-    const outcome = info.boss
-      ? challengeBossStage(save, config, Date.now())
-      : pushNormalStage(save, config, Date.now());
+    const outcome = manual ? challengeStageDirect(save, config, Date.now()) : challengeBossStage(save, config, Date.now());
     if (outcome === null) return;
+    /* 手動挑戰普通關：若回放使用第一場小怪戰且實際結果因後續小怪陣亡為失敗，
+       同步顯示為真正決定勝負的最後一場，確保畫面勝負與結算卡 100% 一致。 */
     token += 1;
     busy = false;
     resultView = null;
@@ -879,7 +894,11 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       if (!farmUsable(save)) return;
       farmStalled = false;
     }
-    if (info.boss && save.settings.autoBoss && !bossBlocked) {
+    const enemyMult = prestigeTotalsOf(save, config).enemyMult;
+    const chapterBoss = info.bossDef ?? config.bosses.bosses.find((b) => b.chapter === info.chapter);
+    const reqPower = estimateRequiredPower(info.stage, config.stages, config.balance, true, chapterBoss?.shield?.hpFactor ?? 0.32, enemyMult);
+    const estWinRate = Math.min(100, Math.max(0, Math.round((squadPower(save, config) / reqPower) * 100)));
+    if (info.boss && save.settings.autoBoss && !bossBlocked && bossCdRemainingSec() <= 0 && estWinRate >= 25) {
       startBossFight();
 
       return;
@@ -911,7 +930,9 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       savedProg !== undefined &&
       savedProg.stage === info.stage &&
       savedProg.mobsLeft > 0 &&
-      savedProg.mobsLeft < result.mobs;
+      savedProg.mobsLeft < result.mobs &&
+      savedProg.savedAt !== undefined &&
+      Date.now() - savedProg.savedAt <= 60_000;
     const initialMobsLeft = resume ? savedProg.mobsLeft : result.mobs;
     const initialAllyHp =
       resume && savedProg.allyHp.length === team.length
@@ -1090,6 +1111,10 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     const stageLabel = el('span', 'idle-stage__label', info.boss ? t('idle.battle.bossStageNum', { stage: info.stage }) : t('idle.battle.stageNum', { stage: info.stage }));
     const waveLabel = el('span', 'idle-stage__wave', t('idle.battle.mobs', { count: info.mobs }));
     banner.append(stageLabel, waveLabel);
+    const mainNext = nextStageInfo(save, config);
+    if (!mainNext.mainCleared && info.stage < mainNext.stage) {
+      banner.append(el('span', 'idle-stage__farmnote', localFarmReason(mainNext.stage, info.stage)));
+    }
     liveWave = waveLabel;
 
     const tools = el('div', 'idle-stage__tools');
@@ -1439,8 +1464,16 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
           : t('idle.battle.stageNum', { stage: info.stage });
     if (!info.mainCleared && (powerBlocked || farmStalled)) {
       const curPower = squadPower(save, config);
-      const mobStat = mobStatsForStage(info.stage, config.stages, config.balance, prestigeTotalsOf(save, config).enemyMult);
-      const reqPower = Math.max(1, Math.round(mobStat.hp * 1.6 + mobStat.atk * 3.2));
+      const enemyMult = prestigeTotalsOf(save, config).enemyMult;
+      const chapterBoss = info.bossDef ?? config.bosses.bosses.find((b) => b.chapter === info.chapter);
+      const reqPower = estimateRequiredPower(
+        info.stage,
+        config.stages,
+        config.balance,
+        true,
+        chapterBoss?.shield?.hpFactor ?? 0.32,
+        enemyMult,
+      );
       const winRate = Math.min(100, Math.max(0, Math.round((curPower / reqPower) * 100)));
       titleText = localPowerLine(num(curPower), num(reqPower), winRate);
     }
@@ -1475,7 +1508,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     }
 
     if (playing !== null && playback !== null) {
-      const built = buildArena({ info: playing.info, mode: 'playback', visual: playback });
+      const built = buildArena({ info: playback.info, mode: 'playback', visual: playback });
       arenaRefs = built.refs;
       const wrap = el('div', 'idle-stage-wrap');
       wrap.append(built.element);
@@ -1510,8 +1543,16 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     if (powerBlocked || farmStalled) {
       const hint = el('div', 'idle-card idle-battle__blocked');
       const curPower = squadPower(save, config);
-      const mobStat = mobStatsForStage(info.stage, config.stages, config.balance, prestigeTotalsOf(save, config).enemyMult);
-      const reqPower = Math.max(1, Math.round(mobStat.hp * 1.6 + mobStat.atk * 3.2));
+      const enemyMult = prestigeTotalsOf(save, config).enemyMult;
+      const chapterBoss = info.bossDef ?? config.bosses.bosses.find((b) => b.chapter === info.chapter);
+      const reqPower = estimateRequiredPower(
+        info.stage,
+        config.stages,
+        config.balance,
+        true,
+        chapterBoss?.shield?.hpFactor ?? 0.32,
+        enemyMult,
+      );
       const winRate = Math.min(100, Math.max(0, Math.round((curPower / reqPower) * 100)));
       const minRate = save.settings.minWinRate ?? 50;
 

@@ -62,26 +62,26 @@ const CHAR_NAMES: Readonly<Record<string, Entry>> = {
 
 /** 首領名稱（主線 10 + 無盡 10）。 / Boss names (10 story + 10 endless). */
 const BOSS_NAMES: Readonly<Record<string, Entry>> = {
-  boss_1: ['凍原守衛', '冻原守卫', 'Tundra Warden', '凍原の番人'],
-  boss_2: ['鳴雷巨像', '鸣雷巨像', 'Thunder Colossus', '鳴雷の巨像'],
-  boss_3: ['裂風魔像', '裂风魔像', 'Gale Golem', '裂風のゴーレム'],
-  boss_4: ['潮汐巨獸', '潮汐巨兽', 'Tidal Behemoth', '潮汐の巨獣'],
-  boss_5: ['磐巖戰像', '磐岩战像', 'Crag Sentinel', '磐岩の戦像'],
-  boss_6: ['晨曦裁判官', '晨曦裁判官', 'Dawn Arbiter', '晨曦の審判官'],
-  boss_7: ['黯淵行者', '黯渊行者', 'Abyssal Walker', '黯淵の歩行者'],
-  boss_8: ['煉獄領主', '炼狱领主', 'Inferno Lord', '煉獄の領主'],
-  boss_9: ['雷獄天罰', '雷狱天罚', 'Storm Judgment', '雷獄の天罰'],
-  boss_10: ['團圓終焉', '团圆终焉', 'Final Reunion', '団円の終焉'],
-  endless_1: ['無盡・霜牙', '无尽・霜牙', 'Endless: Frostfang', '無限・霜牙'],
-  endless_2: ['無盡・鳴雷', '无尽・鸣雷', 'Endless: Stormcall', '無限・鳴雷'],
-  endless_3: ['無盡・嵐災', '无尽・岚灾', 'Endless: Galebane', '無限・嵐災'],
-  endless_4: ['無盡・潮噬', '无尽・潮噬', 'Endless: Tidereaver', '無限・潮噬'],
-  endless_5: ['無盡・磐嶽', '无尽・磐岳', 'Endless: Monolith', '無限・磐嶽'],
-  endless_6: ['無盡・曦罰', '无尽・曦罚', 'Endless: Dawnwrath', '無限・曦罰'],
-  endless_7: ['無盡・黯潮', '无尽・黯潮', 'Endless: Shade Surge', '無限・黯潮'],
-  endless_8: ['無盡・煉獄', '无尽・炼狱', 'Endless: Purgatory', '無限・煉獄'],
-  endless_9: ['無盡・雙相', '无尽・双相', 'Endless: Dual Phase', '無限・双相'],
-  endless_10: ['無盡・終焉', '无尽・终焉', 'Endless: Finale', '無限・終焉'],
+  boss_1: ['狂暴・賽希', '狂暴・赛希', 'Enraged Xaihi', '暴走・ザイヒ'],
+  boss_2: ['狂暴・艾維文娜', '狂暴・艾维文娜', 'Enraged Avywenna', '暴走・アイヴィエナ'],
+  boss_3: ['狂暴・湯湯', '狂暴・汤汤', 'Enraged Tangtang', '暴走・タンタン'],
+  boss_4: ['狂暴・佩麗卡', '狂暴・佩丽卡', 'Enraged Perlica', '暴走・ペリカ'],
+  boss_5: ['狂暴・弭弗', '狂暴・弭弗', 'Enraged Mi Fu', '暴走・ミフ'],
+  boss_6: ['狂暴・法索', '狂暴・法索', 'Enraged Firtho', '暴走・ファソ'],
+  boss_7: ['狂暴・訣', '狂暴・诀', 'Enraged Jue', '暴走・訣'],
+  boss_8: ['狂暴・厄什栗', '狂暴・厄什栗', 'Enraged Ashley', '暴走・アシュリー'],
+  boss_9: ['狂暴・陳千語', '狂暴・陈千语', 'Enraged Chen Qianyu', '暴走・チェン・センユー'],
+  boss_10: ['狂暴・阿芙', '狂暴・阿芙', 'Enraged Alf', '暴走・アルフ'],
+  endless_1: ['狂暴・賽希', '狂暴・赛希', 'Enraged Xaihi', '暴走・ザイヒ'],
+  endless_2: ['狂暴・艾維文娜', '狂暴・艾维文娜', 'Enraged Avywenna', '暴走・アイヴィエナ'],
+  endless_3: ['狂暴・湯湯', '狂暴・汤汤', 'Enraged Tangtang', '暴走・タンタン'],
+  endless_4: ['狂暴・佩麗卡', '狂暴・佩丽卡', 'Enraged Perlica', '暴走・ペリカ'],
+  endless_5: ['狂暴・弭弗', '狂暴・弭弗', 'Enraged Mi Fu', '暴走・ミフ'],
+  endless_6: ['狂暴・法索', '狂暴・法索', 'Enraged Firtho', '暴走・ファソ'],
+  endless_7: ['狂暴・訣', '狂暴・诀', 'Enraged Jue', '暴走・訣'],
+  endless_8: ['狂暴・厄什栗', '狂暴・厄什栗', 'Enraged Ashley', '暴走・アシュリー'],
+  endless_9: ['狂暴・陳千語', '狂暴・陈千语', 'Enraged Chen Qianyu', '暴走・チェン・センユー'],
+  endless_10: ['狂暴・阿芙', '狂暴・阿芙', 'Enraged Alf', '暴走・アルフ'],
 };
 
 /** 武器名稱。 / Weapon names. */
@@ -311,12 +311,22 @@ export function localAiPattern(index: number): { label: string; tip: string } {
   };
 }
 
-export function localMobName(attrLabel: string): string {
+export function localMobName(_attrLabel: string): string {
   const lang = activeLang();
   if (lang === 'en') return MOB_WORD[2];
-  if (lang === 'ja') return `${attrLabel}${MOB_WORD[3]}`;
+  if (lang === 'ja') return MOB_WORD[3];
 
-  return `${attrLabel}${lang === 'zh-Hans' ? MOB_WORD[1] : MOB_WORD[0]}`;
+  return lang === 'zh-Hans' ? MOB_WORD[1] : MOB_WORD[0];
+}
+
+/** 掛機刷較低關卡時的簡短理由說明。 / Short reason when farming an earlier stage because higher waves cannot be auto-cleared yet. */
+export function localFarmReason(mainStage: number, farmStage: number): string {
+  const lang = activeLang();
+  if (lang === 'en') return `Main Stg.${String(mainStage)} · Wave unstable, farming Stg.${String(farmStage)}`;
+  if (lang === 'ja') return `本編第${String(mainStage)}話・全滅不可のため第${String(farmStage)}話を周回中`;
+  if (lang === 'zh-Hans') return `主线第 ${String(mainStage)} 关 · 未能稳定全清，改刷第 ${String(farmStage)} 关`;
+
+  return `主線第 ${String(mainStage)} 關 · 未能穩定全清，改刷第 ${String(farmStage)} 關`;
 }
 
 export function localTechFilter(id: 'all' | 'affordable' | 'combat' | 'idle'): string {

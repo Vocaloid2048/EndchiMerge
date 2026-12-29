@@ -41,13 +41,13 @@ export function rollMobPotionDrop(roll: number): PotionDef | null {
   return null;
 }
 
-/** 依目前血量比例挑選最適合且庫存 > 0 的藥水。 / Picks the best available potion for the ally's HP ratio. */
+/** 依目前血量比例挑選最適合且庫存 > 0 的藥水（所有戰鬥默認自動使用，血量低於 60% 即觸發）。 / Picks the best available potion when an ally drops below 60% HP. */
 export function pickAutoPotion(save: IdleSave, hpRatio: number): PotionDef | null {
-  if (hpRatio <= 0 || hpRatio >= 0.45) return null;
+  if (hpRatio <= 0 || hpRatio >= 0.6) return null;
   const order: readonly PotionId[] =
-    hpRatio < 0.18
+    hpRatio < 0.25
       ? ['large', 'medium', 'small']
-      : hpRatio < 0.32
+      : hpRatio < 0.45
         ? ['medium', 'small', 'large']
         : ['small', 'medium', 'large'];
   for (const id of order) {

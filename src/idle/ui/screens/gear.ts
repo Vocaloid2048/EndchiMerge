@@ -42,7 +42,7 @@ function openSpareGearModal(ctx: IdleUiContext, uid: string): void {
     }
     const catalog = equipmentCatalogOf(config);
     const substats = ensureFourSubstats(latestItem, catalog, createRng(latestSave.seed));
-    const rerollPrice = rerollSubstatsCost(substats);
+    const rerollPrice = rerollSubstatsCost(substats.filter((s) => s.locked === true).length);
 
     const modalBody = el('div', 'idle-gmodal');
 

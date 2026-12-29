@@ -303,24 +303,11 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
   }
   screen.append(tabs);
 
-  const ready =
-    mode === 'silver_palace'
-      ? true
-      : mode === 'designated'
-        ? gacha.designatedCharId !== null
-        : gacha.rangeIds.length > 0;
+  const ready = mode === 'designated' ? gacha.designatedCharId !== null : gacha.rangeIds.length > 0;
   screen.append(buildBanner(ctx, ready));
 
   const poolCard = el('div', 'idle-card');
-  if (mode === 'silver_palace') {
-    poolCard.append(el('p', 'idle-muted', localSilverPalaceText('desc')));
-    const grid = el('div', 'idle-gacha-grid');
-    for (const character of config.characters.characters) {
-      if (character.origin !== '白銀之城') continue;
-      grid.append(characterButton(config, character, true, (): void => undefined));
-    }
-    poolCard.append(grid);
-  } else if (mode === 'designated') {
+  if (mode === 'designated') {
     poolCard.append(el('p', 'idle-muted', t('idle.gacha.pickDesignated', { pity: config.gacha.designatedPity })));
     const grid = el('div', 'idle-gacha-grid');
     for (const character of config.characters.characters) {

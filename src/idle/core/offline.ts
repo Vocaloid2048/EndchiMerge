@@ -72,6 +72,39 @@ export function bossStatsForStage(stage: number, stages: StageConfig, balance: B
   return { hp: balance.enemyBase.hp * mult, atk, def: balance.enemyBase.def * mult * postTenDef };
 }
 
+/**
+ * 依關卡進度與實際戰力尺度估算建議小隊戰力：
+ * 第 25 關約 250、第 30 關約 400，70 關後斜率明顯提高。
+ * Estimates recommended squad power (~250 at stage 25, ~400 at stage 30, steeper past stage 70).
+ */
+export function estimateRequiredPower(
+  stage: number,
+  stages: StageConfig,
+  balance: BalanceConfig,
+  isBoss: boolean,
+  shieldFactor = 0,
+  extraMult = 1,
+): number {
+  const s = Math.max(1, stage);
+  // 基礎曲線：s <= 30 由 ~10 成長至 400；30–70 平穩上升；70+ 提高斜率
+  let base: number;
+  if (s <= 25) {
+    base = 12 * Math.pow(250 / 12, (s - 1) / 24);
+  } else if (s <= 30) {
+    base = 250 * Math.pow(400 / 250, (s - 25) / 5);
+  } else if (s <= 70) {
+    base = 400 * Math.pow(1.06, s - 30);
+  } else {
+    base = 400 * Math.pow(1.06, 40) * Math.pow(1.11, s - 70);
+  }
+  const bossScale = isBoss ? 1 + Math.max(0, shieldFactor) * 0.45 : 0.72;
+
+  void stages;
+  void balance;
+
+  return Math.max(1, Math.round(base * bossScale * extraMult));
+}
+
 /** 找該章節的 Boss；超出章數時用最後一隻。 / Looks up the chapter's boss; past the last chapter falls back to the last boss. */
 export function bossForChapter(chapter: number, bosses: readonly BossDef[]): BossDef | undefined {
   return bosses.find((boss) => boss.chapter === chapter) ?? bosses[bosses.length - 1];
