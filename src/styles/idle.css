@@ -1093,18 +1093,19 @@ span.idle-muted {
   height: clamp(96px, 22cqw, 220px);
   object-fit: contain;
   user-select: none;
-  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
+  transform: scaleX(-1);
+  filter: saturate(0.82) brightness(0.82) contrast(1.08) drop-shadow(0 0 12px rgba(235, 64, 52, 0.6)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5));
   transition: opacity 0.4s ease, filter 0.4s ease, transform 0.4s ease;
 }
 
 .idle-boss--down .idle-boss__sprite {
   opacity: 0.25;
   filter: grayscale(1) brightness(0.5) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
-  transform: translateY(18px) rotate(-10deg);
+  transform: scaleX(-1) translateY(18px) rotate(-10deg);
 }
 
 .idle-boss--charging .idle-boss__sprite {
-  filter: drop-shadow(0 0 18px rgba(255, 120, 120, 0.85)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
+  filter: saturate(0.95) brightness(0.92) contrast(1.12) drop-shadow(0 0 22px rgba(255, 86, 72, 0.92)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5));
 }
 
 .idle-boss--charging .idle-boss__art::before {
@@ -1131,15 +1132,19 @@ span.idle-muted {
 
 .idle-mob {
   flex: none;
-  width: var(--mob-size, clamp(44px, 9cqw, 90px));
+  width: var(--mob-size, clamp(52px, 11cqw, 108px));
   filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.35));
   animation: idle-bob 2.6s ease-in-out infinite;
 }
 
-.idle-mob svg {
+.idle-mob svg,
+.idle-mob__img {
   display: block;
   width: 100%;
   height: auto;
+  user-select: none;
+  transform: scaleX(-1);
+  filter: saturate(0.8) brightness(0.82) contrast(1.06) drop-shadow(0 0 8px rgba(235, 64, 52, 0.5));
 }
 
 .idle-mob--slot0 {
@@ -2708,6 +2713,8 @@ span.idle-muted {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transform: scaleX(-1);
+  filter: saturate(0.82) brightness(0.85) contrast(1.06) drop-shadow(0 0 6px rgba(235, 64, 52, 0.5));
 }
 
 .idle-bosscard__name {

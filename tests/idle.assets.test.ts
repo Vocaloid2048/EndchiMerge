@@ -1,4 +1,4 @@
-import { existsSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ATTRIBUTE_PALETTE } from '../src/idle/ui/icons';
@@ -11,18 +11,19 @@ describe('idle artwork', () => {
     expect(chapterBgUrl(10)).toMatch(/chapter_10\.webp$/);
     expect(chapterBgUrl(0)).toMatch(/chapter_1\.webp$/);
     expect(chapterBgUrl(99)).toMatch(/chapter_10\.webp$/);
-    expect(bossArtUrl('boss_3')).toMatch(/boss_3\.webp$/);
-    expect(bossArtUrl('endless_12')).toMatch(/boss_2\.webp$/);
-    expect(bossArtUrl('unknown')).toMatch(/boss_1\.webp$/);
+    expect(bossArtUrl('boss_1')).toMatch(/assets\/character\/賽希_img\.webp$/);
+    expect(bossArtUrl('boss_3')).toMatch(/assets\/character\/湯湯_img\.webp$/);
+    expect(bossArtUrl('endless_12')).toMatch(/assets\/character\/艾維文娜_img\.webp$/);
+    expect(bossArtUrl('unknown')).toMatch(/assets\/character\/賽希_img\.webp$/);
   });
 
-  it('ships a chapter backdrop for every chapter and validates any boss art present', () => {
+  it('ships a chapter backdrop for every chapter and an Endchi portrait for every boss', () => {
     for (let index = 1; index <= 10; index += 1) {
-      const boss = fileURLToPath(new URL(`../public/assets/idle/boss/boss_${String(index)}.webp`, import.meta.url));
       const backdrop = fileURLToPath(new URL(`../public/assets/idle/bg/chapter_${String(index)}.webp`, import.meta.url));
       expect(statSync(backdrop).size).toBeGreaterThan(5_000);
-      /* 首領立繪待重畫，未入版控時略過大小檢查。 / Boss art awaits a redraw; skip the size check while untracked. */
-      if (existsSync(boss)) expect(statSync(boss).size).toBeGreaterThan(5_000);
+      const bossFile = bossArtUrl(`boss_${String(index)}`).split('/assets/')[1];
+      const portrait = fileURLToPath(new URL(`../public/assets/${String(bossFile)}`, import.meta.url));
+      expect(statSync(portrait).size).toBeGreaterThan(5_000);
     }
   });
 
