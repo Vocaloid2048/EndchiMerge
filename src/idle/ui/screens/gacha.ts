@@ -18,7 +18,7 @@ import type { CharacterDef } from '../../core/types';
 import type { IdleConfig } from '../../data/config';
 import type { IdleUiContext } from '../context';
 import { charName, portraitUrl, rarityClass, stars } from '../format';
-import { localPickTitle, localSilverPalaceText } from '../i18nData';
+import { localPickTitle, localPoolRatesLabel, localSilverPalaceText } from '../i18nData';
 import { ATTRIBUTE_PALETTE, attrIcon, resourceIcon } from '../icons';
 
 let mode: 'designated' | 'range' | 'silver_palace' = 'designated';
@@ -169,6 +169,39 @@ function buildBanner(ctx: IdleUiContext, ready: boolean): HTMLElement {
   );
   info.append(pityRow);
 
+  const rateDetails = el('details', 'idle-wish-rates');
+  rateDetails.append(el('summary', 'idle-wish-rates__summary idle-fold__summary', localPoolRatesLabel('title')));
+  const rateBody = el('div', 'idle-wish-rates__body');
+  const eligible = config.characters.characters.filter((c) => {
+    if (c.id === 'admin') return false;
+    if (mode === 'designated') return c.origin !== '白銀之城';
+    if (mode === 'silver_palace') return c.origin === '白銀之城';
+
+    return true;
+  });
+  for (const r of [3, 2, 1] as const) {
+    const rate = config.gacha.rates[String(r) as '1' | '2' | '3'];
+    const group = eligible.filter((c) => c.rarity === r);
+    const section = el('div', 'idle-wish-rates__section');
+    section.append(el('div', `idle-wish-rates__tier ${rarityClass(r)}`, `${stars(r)} ${String(rate)}%`));
+    const grid = el('div', 'idle-wish-rates__grid');
+    for (const c of group) {
+      const tile = el('div', `idle-wish-rates__tile idle-wish-rates__tile--r${String(r)}`);
+      tile.title = charName(config, c.id);
+      const img = el('img', 'idle-wish-rates__img');
+      img.src = portraitUrl(c.portrait);
+      img.alt = charName(config, c.id);
+      img.decoding = 'async';
+      img.draggable = false;
+      tile.append(img);
+      grid.append(tile);
+    }
+    section.append(grid);
+    rateBody.append(section);
+  }
+  rateDetails.append(rateBody);
+  info.append(rateDetails);
+
   const art = el('div', 'idle-wish-banner__art');
   if (featured !== undefined) {
     const img = el('img', 'idle-wish-banner__img');
@@ -257,13 +290,9 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
   screen.append(head);
 
   const tabs = el('div', 'idle-tabs idle-wish-tabs');
-  for (const kind of ['designated', 'range', 'silver_palace'] as const) {
-    const label =
-      kind === 'silver_palace'
-        ? localSilverPalaceText('tab')
-        : kind === 'designated'
-          ? t('idle.gacha.designated')
-          : t('idle.gacha.range');
+  if (mode === 'silver_palace') mode = 'designated';
+  for (const kind of ['designated', 'range'] as const) {
+    const label = kind === 'designated' ? t('idle.gacha.designated') : t('idle.gacha.range');
     const button = el('button', `idle-tab${mode === kind ? ' idle-tab--active' : ''}`, label);
     button.type = 'button';
     button.addEventListener('click', (): void => {
@@ -305,8 +334,13 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
     }
     poolCard.append(grid);
   } else {
-    poolCard.append(el('p', 'idle-muted', t('idle.gacha.pickRange', { size: config.gacha.rangeSize, pity: config.gacha.rangePity })));
-    const selectedIds = rangeDraft.length > 0 ? rangeDraft : [...gacha.rangeIds];
+    poolCard.append(el('p', 'idle-muted', `${t('idle.gacha.pickRange', { size: config.gacha.rangeSize, pity: config.gacha.rangePity })} · ${localPoolRatesLabel('onlyThree')}`));
+    const validThreeIds = new Set(
+      config.characters.characters
+        .filter((c) => c.id !== 'admin' && c.rarity >= config.gacha.designatedRarity)
+        .map((c) => c.id),
+    );
+    const selectedIds = (rangeDraft.length > 0 ? rangeDraft : [...gacha.rangeIds]).filter((id) => validThreeIds.has(id));
     const infoRow = el('div', 'idle-row idle-row--wrap');
     infoRow.append(el('span', 'idle-muted', t('idle.gacha.rangeSelected', { count: selectedIds.length, size: config.gacha.rangeSize })));
     const apply = el('button', 'idle-btn idle-btn--sm', t('idle.gacha.applyRange'));
@@ -326,7 +360,7 @@ export function renderGacha(ctx: IdleUiContext): HTMLElement {
     poolCard.append(infoRow);
     const grid = el('div', 'idle-gacha-grid idle-gacha-grid--all');
     for (const character of config.characters.characters) {
-      if (character.id === 'admin') continue;
+      if (character.id === 'admin' || character.rarity < config.gacha.designatedRarity) continue;
       grid.append(
         characterButton(
           config,

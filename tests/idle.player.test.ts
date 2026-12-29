@@ -341,7 +341,7 @@ describe('gacha', () => {
 
   it('pulls the range pool after picking exactly five characters', () => {
     const ids = config.characters.characters
-      .filter((entry) => entry.id !== 'admin')
+      .filter((entry) => entry.id !== 'admin' && entry.rarity >= config.gacha.designatedRarity)
       .slice(0, config.gacha.rangeSize)
       .map((entry) => entry.id);
     expect(setRangeChars(freshSave(), ids.slice(0, 3), config)).toBeNull();

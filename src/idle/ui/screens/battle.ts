@@ -32,7 +32,7 @@ import type { AttributeId, SlotId } from '../../core/types';
 import type { IdleConfig } from '../../data/config';
 import type { IdleUiContext } from '../context';
 import { attrName, bossName, charName, num, portraitUrl, templateName } from '../format';
-import { localMobName, localPotionName } from '../i18nData';
+import { localBossBtnText, localMobName, localPotionName, localPowerLine } from '../i18nData';
 import { attrIcon, resourceIcon, slotIcon, uiIcon } from '../icons';
 import { attrBadge, attributePalette, bossArtUrl, buildMobSprite, buildParticles, chapterBgUrl } from '../scene';
 
@@ -171,11 +171,41 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
   let liveTitle: HTMLElement | null = null;
   let autoTimer: number | null = null;
   let bossBlocked = false;
+  let mobsClearedAfterLoss = false;
+  let bossCooldownUntil = 0;
+  let bossCdTimer: number | null = null;
+  let bossBtnRef: HTMLButtonElement | null = null;
+  let bossBtnLabelRef: HTMLElement | null = null;
   let powerBlocked = false;
   let farmStalled = false;
   let montageResolve: (() => void) | null = null;
   const farmRemainder = { gold: 0, exp: 0, essence: 0, universalFragments: 0 };
   const AUTO_CONTINUE_MS = 1500;
+  const BOSS_FAIL_CD_MS = 60_000;
+
+  function bossCdRemainingSec(): number {
+    return Math.max(0, Math.ceil((bossCooldownUntil - Date.now()) / 1000));
+  }
+
+  function syncBossButton(): void {
+    const left = bossCdRemainingSec();
+    const canChallenge = left <= 0 && (mobsClearedAfterLoss || nextStageInfo(ctx.getSave(), config).boss);
+    if (bossBtnRef !== null) bossBtnRef.disabled = !canChallenge;
+    if (bossBtnLabelRef !== null) bossBtnLabelRef.textContent = localBossBtnText(t('idle.battle.challengeBoss'), left);
+  }
+
+  function startBossCooldown(): void {
+    bossCooldownUntil = Date.now() + BOSS_FAIL_CD_MS;
+    if (bossCdTimer !== null) window.clearInterval(bossCdTimer);
+    bossCdTimer = window.setInterval((): void => {
+      syncBossButton();
+      if (bossCdRemainingSec() <= 0 && bossCdTimer !== null) {
+        window.clearInterval(bossCdTimer);
+        bossCdTimer = null;
+      }
+    }, 1000);
+    syncBossButton();
+  }
 
   function clearAutoTimer(): void {
     if (autoTimer !== null) {
@@ -600,6 +630,8 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     if (arenaRefs !== null) applyVisual(arenaRefs, state);
 
     if (mobDied && state.mobsLeft <= 0) {
+      mobsClearedAfterLoss = true;
+      syncBossButton();
       /* 最後一隻小怪倒下：等光球命中與退場動畫播完後立刻結束本輪，避免停在 0 隻小怪。 / Last mob slain: finish skirmish cleanly after exit animation instead of staying at 0. */
       const exitMs = Math.round(maxImpactMs + 520 / state.speed);
       state.timer = window.setTimeout(() => {
@@ -692,14 +724,17 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     clearAutoTimer();
     if (manual) bossBlocked = false;
     const save = ctx.getSave();
-    const outcome = challengeBossStage(save, config, Date.now());
+    const info = nextStageInfo(save, config);
+    const outcome = info.boss
+      ? challengeBossStage(save, config, Date.now())
+      : pushNormalStage(save, config, Date.now());
     if (outcome === null) return;
     token += 1;
     busy = false;
     resultView = null;
     resultVisual = null;
     const bossResult = outcome.result.bossResult;
-    const animate = bossResult !== null && bossResult.events.length > 0 && !prefersReducedMotion();
+    const animate = bossResult !== null && bossResult.events.length > 0 && (manual || !prefersReducedMotion());
     if (!animate) {
       finishFight(outcome);
 
@@ -732,16 +767,29 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     resultView = null;
     resultVisual = null;
     farmStalled = false;
-    if (outcome !== null && !outcome.won) bossBlocked = true;
+    if (outcome !== null && !outcome.won) {
+      bossBlocked = true;
+      mobsClearedAfterLoss = false;
+      startBossCooldown();
+    }
     ctx.rerender();
     scheduleAutoPush();
   }
 
   /** 手動挑戰首領：中止自動推進、解除封鎖並開打。 / Manual boss challenge: stops the auto loop, clears the block and fights. */
   function challengeBossManually(): void {
+    if (bossCdRemainingSec() > 0) {
+      syncBossButton();
+      return;
+    }
+    const info = nextStageInfo(ctx.getSave(), config);
+    if (info.mainCleared) return;
     token += 1;
     busy = false;
+    powerBlocked = false;
+    farmStalled = false;
     bossBlocked = false;
+    mobsClearedAfterLoss = false;
     startBossFight(true);
   }
 
@@ -1007,11 +1055,17 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
     const roundLabel = el('span', 'idle-stage__round', '');
     tools.append(buildToggle('autoPush', 'idle.battle.autoPush', 'play'), buildToggle('autoBoss', 'idle.battle.autoBoss', 'crown'));
     const nextInfo = nextStageInfo(save, config);
-    if (mode !== 'playback' && mode !== 'result' && nextInfo.boss && nextInfo.bossDef !== null) {
+    const showBossBtn = mode !== 'playback' && mode !== 'result' && (mobsClearedAfterLoss || (nextInfo.boss && nextInfo.bossDef !== null));
+    if (showBossBtn) {
       const bossButton = el('button', 'idle-btn idle-btn--sm idle-btn--primary idle-stage__bossbtn');
       bossButton.type = 'button';
-      bossButton.append(uiIcon('crown'), el('span', undefined, t('idle.battle.challengeBoss')));
+      const cdLeft = bossCdRemainingSec();
+      bossButton.disabled = cdLeft > 0;
+      const bossLabel = el('span', undefined, localBossBtnText(t('idle.battle.challengeBoss'), cdLeft));
+      bossButton.append(uiIcon('crown'), bossLabel);
       bossButton.addEventListener('click', challengeBossManually);
+      bossBtnRef = bossButton;
+      bossBtnLabelRef = bossLabel;
       tools.append(bossButton);
     }
     if (mode === 'playback') {
@@ -1344,7 +1398,7 @@ export function createBattleController(ctx: IdleUiContext): BattleController {
       const mobStat = mobStatsForStage(info.stage, config.stages, config.balance, prestigeTotalsOf(save, config).enemyMult);
       const reqPower = Math.max(1, Math.round(mobStat.hp * 1.6 + mobStat.atk * 3.2));
       const winRate = Math.min(100, Math.max(0, Math.round((curPower / reqPower) * 100)));
-      titleText = `${t('idle.battle.powerBlocked')} · ${t('idle.battle.powerRatio', { cur: num(curPower), req: num(reqPower) })} · ${t('idle.battle.winRate', { rate: winRate })}`;
+      titleText = localPowerLine(num(curPower), num(reqPower), winRate);
     }
     const titleEl = el('h2', 'idle-screen__title idle-battle__titletext', titleText);
     titleBlock.append(titleEl);

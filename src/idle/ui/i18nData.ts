@@ -36,7 +36,7 @@ const CHAR_NAMES: Readonly<Record<string, Entry>> = {
   si: ['祀', '祀', 'Si', '祀'],
   chenqianyu: ['陳千語', '陈千语', 'Chen Qianyu', 'チェン・センユー'],
   peilika: ['佩麗卡', '佩丽卡', 'Perlica', 'ペリカ'],
-  yezhimiao: ['夜芷喵', '夜芷喵', 'Yezhimiao', '夜芷喵'],
+  yezhimiao: ['夜芷喵', '夜芷喵', 'Vocchi', 'Vocchi'],
   laiwanting: ['萊萬汀', '莱万汀', 'Laevatain', 'レーヴァテイン'],
   jieerpeita: ['潔爾佩塔', '洁尔佩塔', 'Gilberta', 'ギルベルタ'],
   tangtang: ['湯湯', '汤汤', 'Tangtang', 'タンタン'],
@@ -435,4 +435,229 @@ export function localSilverPalaceText(kind: 'tab' | 'badge' | 'desc'): string {
   };
 
   return pick(map, kind, kind);
+}
+
+/** 裝備詳情視窗強化按鈕文字。 / Gear modal enhance button labels. */
+export function localGearModalText(kind: 'levelUpOne' | 'enhanceTo' | 'maxed', targetLevel = 20): string {
+  if (kind === 'enhanceTo') {
+    const lang = activeLang();
+    if (lang === 'en') return `Enhance to Lv.${String(targetLevel)}`;
+    if (lang === 'ja') return `Lv.${String(targetLevel)}まで強化`;
+    if (lang === 'zh-Hans') return `强化至 Lv.${String(targetLevel)}`;
+
+    return `強化至 Lv.${String(targetLevel)}`;
+  }
+  const map: Record<string, Entry> = {
+    levelUpOne: ['升級一等', '升级一等', 'Level Up +1', '1レベル強化'],
+    maxed: ['已滿級 (Lv.20)', '已满级 (Lv.20)', 'Max Level (Lv.20)', '最大レベル (Lv.20)'],
+  };
+
+  return pick(map, kind, kind);
+}
+
+/** 角色升級／突破按鈕標籤。 / Character upgrade & breakthrough button labels. */
+export function localCharBtnText(kind: 'levelUpOne' | 'levelUpTo' | 'breakthrough' | 'universal', targetLevel = 1): string {
+  const lang = activeLang();
+  if (kind === 'levelUpTo') {
+    if (lang === 'en') return `Level to Lv.${String(targetLevel)}`;
+    if (lang === 'ja') return `Lv.${String(targetLevel)}まで強化`;
+    if (lang === 'zh-Hans') return `强化至 Lv.${String(targetLevel)}`;
+
+    return `強化至 Lv.${String(targetLevel)}`;
+  }
+  const map: Record<string, Entry> = {
+    levelUpOne: ['升級一等', '升级一等', 'Level Up +1', '1レベル強化'],
+    breakthrough: ['突破', '突破', 'Breakthrough', '突破'],
+    universal: ['萬能命座', '万能命座', 'Universal', '汎用命座'],
+  };
+
+  return pick(map, kind, kind);
+}
+
+/** 隊伍共鳴標籤與提示。 / Team resonance chips & hint text. */
+export function localResonanceText(
+  kind: 'same' | 'rainbow' | 'hint',
+  params?: { count?: number; atkPct?: number; energy?: number; chargePct?: number },
+): string {
+  const lang = activeLang();
+  if (kind === 'same') {
+    const c = String(params?.count ?? 2);
+    const a = String(params?.atkPct ?? 15);
+    if (lang === 'en') return `Resonance (${c}): ATK +${a}%`;
+    if (lang === 'ja') return `共鳴(${c})：攻撃 +${a}%`;
+    if (lang === 'zh-Hans') return `共鸣(${c})：攻击 +${a}%`;
+
+    return `共鳴(${c})：攻擊 +${a}%`;
+  }
+  if (kind === 'rainbow') {
+    const e = String(params?.energy ?? 15);
+    const ch = String(params?.chargePct ?? 10);
+    if (lang === 'en') return `Rainbow: Energy +${e} · Ult Charge +${ch}%`;
+    if (lang === 'ja') return `多元共鳴：気力 +${e}・チャージ +${ch}%`;
+    if (lang === 'zh-Hans') return `多元共鸣：气力 +${e}・充能 +${ch}%`;
+
+    return `多元共鳴：氣力 +${e}・充能 +${ch}%`;
+  }
+  const a = String(params?.atkPct ?? 15);
+  const e = String(params?.energy ?? 15);
+  const ch = String(params?.chargePct ?? 10);
+  if (lang === 'en') return `Resonance: 2 same element → ATK +${a}% | 4 distinct → Energy +${e}, Ult Charge +${ch}%`;
+  if (lang === 'ja') return `共鳴：同属性2人 攻撃+${a}%｜4属性 気力+${e}・チャージ+${ch}%`;
+  if (lang === 'zh-Hans') return `共鸣：同属性 2 位攻击 +${a}%｜4 位不同属性气力 +${e}・充能 +${ch}%`;
+
+  return `共鳴提示：同屬性 2 位攻擊 +${a}%｜4 位不同屬性氣力 +${e}・充能 +${ch}%`;
+}
+
+/** 技能數值詞條轉可讀名稱（避免直接顯示變數名）。 / Human-readable stat labels for skill descriptions. */
+export function localSkillStatLabel(stat: string): string {
+  const map: Record<string, Entry> = {
+    atk: ['攻擊', '攻击', 'ATK', '攻撃'],
+    atkPct: ['攻擊', '攻击', 'ATK', '攻撃'],
+    hp: ['生命', '生命', 'HP', 'HP'],
+    hpPct: ['生命', '生命', 'HP', 'HP'],
+    def: ['防禦', '防御', 'DEF', '防御'],
+    defPct: ['防禦', '防御', 'DEF', '防御'],
+    skillDmg: ['技能傷害', '技能伤害', 'Skill DMG', 'スキルダメージ'],
+    ultCharge: ['終結技充能', '终结技充能', 'Ult Charge', '必殺チャージ'],
+    atkSpeed: ['攻擊速度', '攻击速度', 'ATK SPD', '攻撃速度'],
+    atkSpeedPct: ['攻擊速度', '攻击速度', 'ATK SPD', '攻撃速度'],
+    healBonus: ['治療加成', '治疗加成', 'Healing', '回復効果'],
+    breakBonus: ['破盾加成', '破盾加成', 'Break DMG', 'ブレイク'],
+    dmgTaken: ['承受傷害', '承受伤害', 'DMG Taken', '被ダメージ'],
+  };
+
+  return pick(map, stat, stat);
+}
+
+/** 技能簡述字串組合（依語系）。 / Localized, human-readable skill description. */
+export function localSkillPhrase(
+  kind: 'damage' | 'heal' | 'shield' | 'taunt' | 'stun' | 'dot' | 'energy' | 'status' | 'cd',
+  params: {
+    all?: boolean;
+    pct?: number;
+    shieldMult?: number;
+    rounds?: number;
+    amount?: number;
+    stat?: string;
+    cd?: number;
+  },
+): string {
+  const lang = activeLang();
+  const p = String(params.pct ?? 0);
+  const r = String(params.rounds ?? 1);
+  if (kind === 'damage') {
+    const sm = params.shieldMult !== undefined && params.shieldMult > 1 ? params.shieldMult : null;
+    if (lang === 'en') {
+      const tgt = params.all ? 'all enemies' : 'one enemy';
+      return `Deals ${p}% DMG to ${tgt}${sm !== null ? ` (${String(sm)}× to shields)` : ''}`;
+    }
+    if (lang === 'ja') {
+      const tgt = params.all ? '敵全体' : '敵単体';
+      return `${tgt}に${p}%ダメージ${sm !== null ? `（シールド${String(sm)}倍）` : ''}`;
+    }
+    const tgt = params.all ? (lang === 'zh-Hans' ? '全体敌人' : '全體敵人') : (lang === 'zh-Hans' ? '单个敌人' : '單體敵人');
+    return `對${tgt}造成 ${p}% 傷害${sm !== null ? `（破盾×${String(sm)}）` : ''}`;
+  }
+  if (kind === 'heal') {
+    if (lang === 'en') return `Heals ${params.all ? 'all allies' : 'lowest HP ally'} for ${p}%`;
+    if (lang === 'ja') return `${params.all ? '味方全体' : 'HP最低の味方'}を${p}%回復`;
+    return `${lang === 'zh-Hans' ? '回复' : '回復'}${params.all ? (lang === 'zh-Hans' ? '全体队友' : '全體隊友') : (lang === 'zh-Hans' ? '生命最低队友' : '最低血量隊友')} ${p}%`;
+  }
+  if (kind === 'shield') {
+    if (lang === 'en') return `Grants ${params.all ? 'all allies' : 'self'} a ${p}% shield`;
+    if (lang === 'ja') return `${params.all ? '味方全体' : '自身'}に${p}%シールド付与`;
+    return `為${params.all ? (lang === 'zh-Hans' ? '全体队友' : '全體隊友') : '自身'}附加 ${p}% ${lang === 'zh-Hans' ? '护盾' : '護盾'}`;
+  }
+  if (kind === 'taunt') {
+    if (lang === 'en') return `Taunts enemies for ${r} turn${params.rounds === 1 ? '' : 's'}`;
+    if (lang === 'ja') return `${r}ターンの間、挑発`;
+    return `嘲諷 ${r} 回合`;
+  }
+  if (kind === 'stun') {
+    if (lang === 'en') return `Stuns for ${r} turn${params.rounds === 1 ? '' : 's'}`;
+    if (lang === 'ja') return `${r}ターンの間、スタン`;
+    return `${lang === 'zh-Hans' ? '晕眩' : '暈眩'} ${r} 回合`;
+  }
+  if (kind === 'dot') {
+    if (lang === 'en') return `Burns for ${p}% DMG per turn (${r} turns)`;
+    if (lang === 'ja') return `${r}ターン継続の火傷（毎ターン${p}%）`;
+    return `${lang === 'zh-Hans' ? '灼烧' : '灼燒'} ${p}% × ${r} 回合`;
+  }
+  if (kind === 'energy') {
+    const a = String(params.amount ?? 0);
+    if (lang === 'en') return `Restores +${a} Energy`;
+    if (lang === 'ja') return `気力 +${a}`;
+    return `${lang === 'zh-Hans' ? '气力' : '氣力'} +${a}`;
+  }
+  if (kind === 'status') {
+    const label = localSkillStatLabel(params.stat ?? '');
+    const amt = params.amount ?? 0;
+    const sign = amt >= 0 ? '+' : '';
+    if (lang === 'en') return `${params.all ? 'Team' : 'Enemy'} ${label} ${sign}${String(Math.round(amt * 100))}%`;
+    if (lang === 'ja') return `${params.all ? '味方全体' : '敵'} ${label} ${sign}${String(Math.round(amt * 100))}%`;
+    return `${params.all ? (lang === 'zh-Hans' ? '全队' : '全隊') : (lang === 'zh-Hans' ? '敌方' : '敵方')} ${label} ${sign}${String(Math.round(amt * 100))}%`;
+  }
+  const cd = String(params.cd ?? 0);
+  if (lang === 'en') return ` (CD ${cd})`;
+  if (lang === 'ja') return `（CT ${cd}）`;
+
+  return `（${lang === 'zh-Hans' ? '冷却' : '冷卻'} ${cd}）`;
+}
+
+/** 抽卡機率明細標籤。 / Collapsible gacha pool rate labels. */
+export function localPoolRatesLabel(kind: 'title' | 'onlyThree' | 'otherRandom'): string {
+  const map: Record<string, Entry> = {
+    title: ['機率與角色明細', '概率与角色明细', 'Rates & Pool Details', '排出率・ラインナップ'],
+    onlyThree: ['僅可自選 3★ 方團團（其餘星級隨機抽出）', '仅可自选 3★ 方团团（其余星级随机抽出）', 'Select 3★ Endchi only (1★/2★ are random)', '3★エンドチのみ選択可（1★/2★はランダム）'],
+    otherRandom: ['隨機池', '随机池', 'Random Pool', 'ランダム枠'],
+  };
+
+  return pick(map, kind, kind);
+}
+
+/** 關卡情報內的敵方數值與防禦追擊說明。 / Enemy stat summary & DEF multi-hit note for Stage Intel. */
+export function localEnemyIntelStats(hp: string, power: string, def: string, multiHit: boolean): { stats: string; rule: string | null } {
+  const lang = activeLang();
+  const stats =
+    lang === 'en'
+      ? `HP ${hp} · Power ${power} · DEF ${def}`
+      : lang === 'ja'
+        ? `HP ${hp} · 戦力 ${power} · 防御 ${def}`
+        : `生命 ${hp} · 戰力 ${power} · 防禦 ${def}`;
+  if (!multiHit) return { stats, rule: null };
+  const rule =
+    lang === 'en'
+      ? 'DEF ≥ 20: 35% chance for a 2nd hit (0.75× DMG)'
+      : lang === 'ja'
+        ? '防御 ≥ 20：35%の確率で追撃（0.75×ダメージ）'
+        : lang === 'zh-Hans'
+          ? '防御 ≥ 20：35% 概率发动第 2 次追击（0.75× 伤害）'
+          : '防禦 ≥ 20：35% 機率發動第 2 次追擊（0.75× 傷害）';
+
+  return { stats, rule };
+}
+
+/** 簡潔戰力與勝率狀態行。 / Concise power & win rate status line. */
+export function localPowerLine(cur: string, req: string, winRate: number): string {
+  const lang = activeLang();
+  if (lang === 'en') return `Power ${cur} / ${req} · ~${String(winRate)}%`;
+  if (lang === 'ja') return `戦力 ${cur} / ${req} · 勝率約 ${String(winRate)}%`;
+  if (lang === 'zh-Hans') return `战力 ${cur} / ${req} · 胜率约 ${String(winRate)}%`;
+
+  return `戰力 ${cur} / ${req} · 勝率約 ${String(winRate)}%`;
+}
+
+/** 挑戰首領按鈕（含冷卻倒數）。 / Challenge Boss button label with optional cooldown seconds. */
+export function localBossBtnText(base: string, cdSeconds: number): string {
+  return cdSeconds > 0 ? `${base} (${String(cdSeconds)}s)` : base;
+}
+
+/** 非首領關點擊挑戰首領時的簡短提示。 / Short toast when pressing Challenge Boss outside a boss stage. */
+export function localBossNotReady(): string {
+  const lang = activeLang();
+  if (lang === 'en') return 'Reach the boss stage to challenge it';
+  if (lang === 'ja') return 'ボスステージ到達後に挑戦できます';
+  if (lang === 'zh-Hans') return '到达首领关后即可挑战';
+
+  return '到達首領關後即可挑戰';
 }

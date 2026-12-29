@@ -1999,7 +1999,9 @@ span.idle-muted {
   gap: 10px;
   width: min(440px, 100%);
   max-height: 86vh;
+  overflow-x: hidden;
   overflow-y: auto;
+  box-sizing: border-box;
   padding: 18px 20px;
   border-radius: 20px;
   background: var(--glass-fill, rgba(20, 22, 32, 0.92));
@@ -2007,10 +2009,46 @@ span.idle-muted {
   box-shadow: var(--glass-shadow, 0 20px 60px rgba(0, 0, 0, 0.45));
 }
 
+.idle-modal__head {
+  position: sticky;
+  top: -18px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -18px -20px 2px;
+  padding: 16px 16px 10px 20px;
+  background: var(--glass-fill, rgba(20, 22, 32, 0.96));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 .idle-modal__title {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
+}
+
+.idle-modal__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-fg);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.idle-modal__close:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 .idle-modal__line {
@@ -3963,9 +4001,18 @@ span.idle-muted {
 }
 
 .idle-gmodal__menucost {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 13px;
   font-weight: 700;
   color: #ffd76a;
+}
+
+.idle-gmodal__menucost .idle-icon,
+.idle-gmodal__menucost svg {
+  width: 15px;
+  height: 15px;
 }
 
 .idle-gmodal__foot {
@@ -4653,6 +4700,192 @@ span.idle-muted {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.idle-forge__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 8px;
+}
+
+.idle-forge__tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  aspect-ratio: 1 / 1;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-fg);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.idle-forge__tile:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-1px);
+}
+
+.idle-forge__tileslot {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: rgba(10, 12, 20, 0.78);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.idle-forge__tileslot svg {
+  width: 13px;
+  height: 13px;
+}
+
+.idle-forge__tilelock {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.idle-forge__tileico {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+
+.idle-forge__tileico svg {
+  width: 100%;
+  height: 100%;
+}
+
+.idle-forge__tilelv {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.88);
+  font-variant-numeric: tabular-nums;
+}
+
+.idle-roster__actbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+}
+
+.idle-roster__actlabel {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.idle-roster__actcost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.idle-roster__costchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.idle-roster__costchip svg,
+.idle-roster__costchip .idle-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.idle-wish-rates {
+  margin-top: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(10, 12, 20, 0.55);
+  padding: 6px 10px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.idle-wish-rates__summary {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.88);
+  cursor: pointer;
+}
+
+.idle-wish-rates__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.idle-wish-rates__section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.idle-wish-rates__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 5px;
+}
+
+.idle-wish-rates__tile {
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+}
+
+.idle-wish-rates__tile--r3 {
+  border-color: rgba(255, 215, 106, 0.55);
+}
+
+.idle-wish-rates__tile--r2 {
+  border-color: rgba(186, 155, 255, 0.45);
+}
+
+.idle-wish-rates__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.idle-wish-rates__tier {
+  flex: none;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.idle-wish-rates__names {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.idle-gmodal__foot--triple {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .idle-item {

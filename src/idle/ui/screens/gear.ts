@@ -5,13 +5,25 @@
 
 import { t } from '../../../i18n';
 import { appendChildren, el } from '../../../ui/dom';
-import { craftCost } from '../../core/equipment';
-import { craftEquipment, type IdleSave } from '../../core/player';
-import type { SlotId } from '../../core/types';
+import { craftCost, enhanceCost, ensureFourSubstats, rerollSubstatsCost } from '../../core/equipment';
+import {
+  advanceSeed,
+  craftEquipment,
+  dismantleEquipment,
+  enhanceEquipment,
+  equipmentCatalogOf,
+  rerollUnlockedSubstats,
+  toggleEquipmentLock,
+  toggleSubstatLock,
+  type IdleSave,
+} from '../../core/player';
+import { createRng } from '../../core/rng';
+import type { EquipmentItem, SlotId } from '../../core/types';
 import type { IdleConfig } from '../../data/config';
 import type { IdleUiContext } from '../context';
-import { itemMods, itemName, modsText, num, setName, slotName, templateName } from '../format';
-import { buildGearActions, collectOwned, type OwnedEntry } from '../gearpanel';
+import { itemMods, itemName, modText, modsText, num, setName, slotName, statValue, templateName } from '../format';
+import { collectOwned, openWearerPicker, type OwnedEntry } from '../gearpanel';
+import { localGearModalText } from '../i18nData';
 import { gearIcon, resourceIcon, slotIcon } from '../icons';
 
 let craftSlot: SlotId = 'weapon';
@@ -19,29 +31,216 @@ let craftTemplateId: string | null = null;
 
 const CRAFT_SLOTS: readonly SlotId[] = ['weapon', 'head', 'body', 'legs', 'boots'];
 
-function buildItemRow(ctx: IdleUiContext, save: IdleSave, entry: OwnedEntry): HTMLElement {
+function openSpareGearModal(ctx: IdleUiContext, uid: string): void {
   const config = ctx.config;
-  const item = entry.item;
-  const row = el('div', 'idle-item idle-forge__item');
-  const icon = el('div', 'idle-item__icon');
-  icon.append(gearIcon(item.templateId, item.slot));
-  const body = el('div', 'idle-item__body');
-  const info = el('div', 'idle-item__info');
-  const titleRow = el('div', 'idle-item__titlerow');
-  titleRow.append(
-    el('span', 'idle-item__name', `${itemName(config, item)}${item.locked === true ? ' 🔒' : ''}`),
-    el('span', 'idle-muted', `${slotName(item.slot)} · Lv.${String(item.level)} / 20`),
-  );
-  const acc = item.slot === 'weapon' ? undefined : config.equipment.accessories.find((a) => a.id === item.templateId);
-  const setDef = acc === undefined ? undefined : config.sets.sets.find((s) => s.id === acc.setId);
-  appendChildren(info, titleRow, el('div', 'idle-muted idle-item__mods', modsText(itemMods(config, item))));
-  if (setDef !== undefined) {
-    info.append(el('div', 'idle-muted idle-item__set', `${setName(setDef.id, setDef.name)}: 2pc ${modsText(setDef.twoPiece)}・4pc ${modsText(setDef.fourPiece)}`));
-  }
-  body.append(info, buildGearActions(ctx, save, item, null));
-  row.append(icon, body);
+  const renderModal = (): void => {
+    const latestSave = ctx.getSave();
+    const latestItem: EquipmentItem | undefined = latestSave.inventory.find((entry) => entry.uid === uid);
+    if (latestItem === undefined) {
+      ctx.closeModal();
+      return;
+    }
+    const catalog = equipmentCatalogOf(config);
+    const substats = ensureFourSubstats(latestItem, catalog, createRng(latestSave.seed));
+    const rerollPrice = rerollSubstatsCost(substats);
 
-  return row;
+    const modalBody = el('div', 'idle-gmodal');
+
+    const top = el('div', 'idle-gmodal__head');
+    const iconBox = el('span', 'idle-gmodal__icon');
+    iconBox.append(gearIcon(latestItem.templateId, latestItem.slot));
+    const headInfo = el('div', 'idle-gmodal__headinfo');
+    const titleRow = el('div', 'idle-gmodal__titlerow');
+    titleRow.append(el('span', 'idle-gmodal__name', itemName(config, latestItem)));
+    headInfo.append(
+      titleRow,
+      el('div', 'idle-muted idle-gmodal__meta', `${slotName(latestItem.slot)} · Lv.${String(latestItem.level)} / 20`),
+    );
+    top.append(iconBox, headInfo);
+    modalBody.append(top);
+
+    const allMods = itemMods(config, { ...latestItem, substats });
+    const rawMains = allMods.slice(0, Math.max(0, allMods.length - substats.length));
+    const singleMain = rawMains.find((m) => m.stat.endsWith('Pct')) ?? rawMains[0];
+    if (singleMain !== undefined) {
+      const mainBox = el('div', 'idle-gmodal__main');
+      mainBox.append(
+        el('span', 'idle-gmodal__maintag', t('idle.roster.mainStat')),
+        el('span', 'idle-gmodal__mainval', modText(singleMain)),
+      );
+      modalBody.append(mainBox);
+    }
+
+    const subsWrap = el('div', 'idle-gmodal__subs');
+    substats.forEach((sub, idx) => {
+      const def = config.equipment.affixes.find((a) => a.stat === sub.stat);
+      const isMax = def !== undefined && def.max > 0 && sub.value >= def.max * 0.999;
+      const subRow = el('div', `idle-gmodal__sub${sub.locked === true ? ' idle-gmodal__sub--locked' : ''}`);
+      const textWrap = el('div', 'idle-gmodal__subtext');
+      textWrap.append(el('span', 'idle-gmodal__subval', modText(sub)));
+      if (isMax) {
+        textWrap.append(el('span', 'idle-gmodal__max', t('idle.roster.maxTag')));
+      } else if (def !== undefined && def.max > 0) {
+        textWrap.append(el('span', 'idle-muted idle-gmodal__cap', t('idle.roster.cap', { max: statValue(sub.stat, def.max) })));
+      }
+      const lockSub = el('button', `idle-gmodal__sublock${sub.locked === true ? ' idle-gmodal__sublock--on' : ''}`, sub.locked === true ? '🔒' : '🔓');
+      lockSub.type = 'button';
+      lockSub.title = t(sub.locked === true ? 'idle.roster.unlockAffix' : 'idle.roster.lockAffix');
+      lockSub.addEventListener('click', (): void => {
+        const next = toggleSubstatLock(ctx.getSave(), latestItem.uid, idx, config);
+        if (next !== null) {
+          ctx.commit(next);
+          renderModal();
+        }
+      });
+      subRow.append(textWrap, lockSub);
+      subsWrap.append(subRow);
+    });
+    modalBody.append(subsWrap);
+
+    modalBody.append(el('div', 'idle-gmodal__section', t('idle.roster.reforgeMenu')));
+    const menuBox = el('div', 'idle-gmodal__menu');
+
+    const rerollBtn = el('button', 'idle-gmodal__menubtn');
+    rerollBtn.type = 'button';
+    rerollBtn.disabled = rerollPrice === null || latestSave.wallet.universalFragments < rerollPrice;
+    const rerollCostWrap = el('span', 'idle-gmodal__menucost');
+    if (rerollPrice === null) {
+      rerollCostWrap.textContent = t('idle.roster.allLocked');
+    } else {
+      rerollCostWrap.append(resourceIcon('fragments'), document.createTextNode(num(rerollPrice)));
+    }
+    rerollBtn.append(el('div', 'idle-gmodal__menutitle', t('idle.roster.reroll')), rerollCostWrap);
+    rerollBtn.addEventListener('click', (): void => {
+      const current = ctx.getSave();
+      const res = rerollUnlockedSubstats(current, latestItem.uid, config, createRng(current.seed));
+      if (res !== null) {
+        ctx.commit(advanceSeed(res.save));
+        renderModal();
+      }
+    });
+    menuBox.append(rerollBtn);
+
+    const enhPrice = enhanceCost(latestItem, config.balance);
+    const enhanceBtn = el('button', 'idle-gmodal__menubtn');
+    enhanceBtn.type = 'button';
+    enhanceBtn.disabled = latestItem.level >= 20 || latestSave.wallet.gold < enhPrice;
+    const enhCostWrap = el('span', 'idle-gmodal__menucost');
+    if (latestItem.level >= 20) enhCostWrap.textContent = 'MAX';
+    else enhCostWrap.append(resourceIcon('gold'), document.createTextNode(num(enhPrice)));
+    enhanceBtn.append(
+      el('div', 'idle-gmodal__menutitle', latestItem.level >= 20 ? localGearModalText('maxed') : localGearModalText('levelUpOne')),
+      enhCostWrap,
+    );
+    enhanceBtn.addEventListener('click', (): void => {
+      const res = enhanceEquipment(ctx.getSave(), latestItem.uid, config);
+      if (res !== null) {
+        ctx.commit(res.save);
+        renderModal();
+      }
+    });
+    menuBox.append(enhanceBtn);
+
+    if (latestItem.level < 20) {
+      let maxLevel = latestItem.level;
+      let maxGold = 0;
+      let budget = latestSave.wallet.gold;
+      while (maxLevel < 20) {
+        const stepCost = enhanceCost({ ...latestItem, level: maxLevel }, config.balance);
+        if (budget < stepCost) break;
+        budget -= stepCost;
+        maxGold += stepCost;
+        maxLevel += 1;
+      }
+      const canReachAny = maxLevel > latestItem.level;
+      const targetLv = canReachAny ? maxLevel : latestItem.level + 1;
+      const shownCost = canReachAny ? maxGold : enhPrice;
+      const enhMaxBtn = el('button', 'idle-gmodal__menubtn idle-gmodal__menubtn--gold');
+      enhMaxBtn.type = 'button';
+      enhMaxBtn.disabled = !canReachAny;
+      const maxCostWrap = el('span', 'idle-gmodal__menucost');
+      maxCostWrap.append(resourceIcon('gold'), document.createTextNode(num(shownCost)));
+      enhMaxBtn.append(el('div', 'idle-gmodal__menutitle', localGearModalText('enhanceTo', targetLv)), maxCostWrap);
+      enhMaxBtn.addEventListener('click', (): void => {
+        let current = ctx.getSave();
+        let count = 0;
+        for (let i = 0; i < 20; i += 1) {
+          const res = enhanceEquipment(current, latestItem.uid, config);
+          if (res === null) break;
+          current = res.save;
+          count += 1;
+        }
+        if (count > 0) {
+          ctx.commit(current);
+          renderModal();
+        }
+      });
+      menuBox.append(enhMaxBtn);
+    }
+    modalBody.append(menuBox);
+
+    const foot = el('div', 'idle-gmodal__foot idle-gmodal__foot--triple');
+    const equipBtn = el('button', 'idle-btn idle-btn--sm idle-btn--primary', t('idle.gear.equip'));
+    equipBtn.type = 'button';
+    equipBtn.addEventListener('click', (): void => {
+      openWearerPicker(ctx, latestItem);
+    });
+    const protectBtn = el('button', `idle-btn idle-btn--sm${latestItem.locked === true ? ' idle-btn--primary' : ''}`, t(latestItem.locked === true ? 'idle.roster.locked' : 'idle.roster.lock'));
+    protectBtn.type = 'button';
+    protectBtn.addEventListener('click', (): void => {
+      const next = toggleEquipmentLock(ctx.getSave(), latestItem.uid);
+      if (next !== null) {
+        ctx.commit(next);
+        renderModal();
+      }
+    });
+    const dismantleBtn = el('button', 'idle-btn idle-btn--sm', t('idle.gear.dismantle'));
+    dismantleBtn.type = 'button';
+    dismantleBtn.disabled = latestItem.locked === true;
+    dismantleBtn.addEventListener('click', (): void => {
+      const result = dismantleEquipment(ctx.getSave(), latestItem.uid, config);
+      if (result !== null) {
+        ctx.closeModal();
+        ctx.commit(result.save);
+      }
+    });
+    foot.append(equipBtn, protectBtn, dismantleBtn);
+    modalBody.append(foot);
+
+    ctx.openModal({
+      title: `${slotName(latestItem.slot)} · ${itemName(config, latestItem)}`,
+      body: modalBody,
+      actions: [],
+    });
+  };
+  renderModal();
+}
+
+function buildItemTile(ctx: IdleUiContext, entry: OwnedEntry): HTMLButtonElement {
+  const item = entry.item;
+  const tile = el('button', 'idle-forge__tile');
+  tile.type = 'button';
+  tile.title = `${itemName(ctx.config, item)} · Lv.${String(item.level)}`;
+
+  const slotBadge = el('span', 'idle-forge__tileslot');
+  slotBadge.append(slotIcon(item.slot));
+  tile.append(slotBadge);
+
+  if (item.locked === true) {
+    tile.append(el('span', 'idle-forge__tilelock', '🔒'));
+  }
+
+  const iconWrap = el('span', 'idle-forge__tileico');
+  iconWrap.append(gearIcon(item.templateId, item.slot));
+  tile.append(iconWrap);
+
+  tile.append(el('span', 'idle-forge__tilelv', `Lv.${String(item.level)}`));
+
+  tile.addEventListener('click', (): void => {
+    openSpareGearModal(ctx, item.uid);
+  });
+
+  return tile;
 }
 
 function craftTemplates(config: IdleConfig, slot: SlotId): { id: string; label: string; setName?: string }[] {
@@ -177,8 +376,8 @@ export function renderGear(ctx: IdleUiContext): HTMLElement {
   if (spare.length === 0) {
     listCard.append(el('p', 'idle-muted', t('idle.forge.spareEmpty')));
   } else {
-    const list = el('div', 'idle-gear__list');
-    for (const entry of spare) list.append(buildItemRow(ctx, save, entry));
+    const list = el('div', 'idle-forge__grid');
+    for (const entry of spare) list.append(buildItemTile(ctx, entry));
     listCard.append(list);
   }
   appendChildren(layout, buildCraftCard(ctx, save), listCard);

@@ -31,9 +31,9 @@ import type { CharacterDef, EquipmentItem, ModStat, Role, SkillDef, StatMod } fr
 import type { IdleUiContext } from '../context';
 import { renderCharGrid } from '../chargrid';
 import { attrName, charName, itemMods, itemName, modText, modsText, num, passiveName, pct, portraitUrl, rarityClass, setName, skillName, slotName, statValue, stars } from '../format';
-import { localSetBonusLabel } from '../i18nData';
 import { openSlotGearPicker } from '../gearpanel';
-import { ATTRIBUTE_PALETTE, attrIcon, gearIcon, slotIcon, tabIcon, uiIcon } from '../icons';
+import { ATTRIBUTE_PALETTE, attrIcon, gearIcon, resourceIcon, slotIcon, tabIcon, uiIcon } from '../icons';
+import { localCharBtnText, localGearModalText, localSetBonusLabel, localSkillPhrase } from '../i18nData';
 import { attrBadge } from '../scene';
 
 let selectedId: string | null = null;
@@ -83,47 +83,37 @@ function describeSkill(skill: SkillDef | undefined): string {
   const parts: string[] = [];
   for (const eff of skill.effects) {
     switch (eff.kind) {
-      case 'damage': {
-        const tgt = eff.target === 'allEnemies' ? '全體' : '敵方';
-        const shield = eff.shieldMult !== undefined && eff.shieldMult > 1 ? `（破盾×${eff.shieldMult}）` : '';
-        parts.push(`${tgt}${Math.round(eff.multiplier * 100)}%傷害${shield}`);
+      case 'damage':
+        parts.push(localSkillPhrase('damage', { all: eff.target === 'allEnemies', pct: Math.round(eff.multiplier * 100), shieldMult: eff.shieldMult }));
         break;
-      }
-      case 'heal': {
-        const tgt = eff.target === 'allAllies' ? '全體' : '最低血隊友';
-        parts.push(`回復${tgt}${Math.round(eff.multiplier * 100)}%`);
+      case 'heal':
+        parts.push(localSkillPhrase('heal', { all: eff.target === 'allAllies', pct: Math.round(eff.multiplier * 100) }));
         break;
-      }
-      case 'shield': {
-        const tgt = eff.target === 'allAllies' ? '全體' : '自身';
-        parts.push(`${tgt}${Math.round(eff.multiplier * 100)}%護盾`);
+      case 'shield':
+        parts.push(localSkillPhrase('shield', { all: eff.target === 'allAllies', pct: Math.round(eff.multiplier * 100) }));
         break;
-      }
       case 'taunt':
-        parts.push(`嘲諷${String(eff.rounds)}回合`);
+        parts.push(localSkillPhrase('taunt', { rounds: eff.rounds }));
         break;
       case 'stun':
-        parts.push(`暈眩${String(eff.rounds)}回合`);
+        parts.push(localSkillPhrase('stun', { rounds: eff.rounds }));
         break;
       case 'dot':
-        parts.push(`灼傷${Math.round(eff.multiplier * 100)}%×${String(eff.rounds)}回合`);
+        parts.push(localSkillPhrase('dot', { pct: Math.round(eff.multiplier * 100), rounds: eff.rounds }));
         break;
       case 'energy':
-        parts.push(`氣力+${String(eff.amount)}`);
+        parts.push(localSkillPhrase('energy', { amount: eff.amount }));
         break;
-      case 'status': {
-        const who = eff.target === 'allAllies' ? '全隊' : '敵方';
-        const sign = eff.amount >= 0 ? '+' : '';
-        parts.push(`${who}${eff.stat}${sign}${Math.round(eff.amount * 100)}%`);
+      case 'status':
+        parts.push(localSkillPhrase('status', { all: eff.target === 'allAllies', stat: eff.stat, amount: eff.amount }));
         break;
-      }
       default:
         break;
     }
   }
-  const cd = skill.cooldown > 0 ? t('idle.roster.cooldown', { cd: skill.cooldown }) : '';
+  const cd = skill.cooldown > 0 ? localSkillPhrase('cd', { cd: skill.cooldown }) : '';
 
-  return `${parts.join('・')}${cd}`;
+  return `${parts.join(' · ')}${cd}`;
 }
 
 function buildHero(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLElement {
@@ -240,7 +230,7 @@ function buildModLines(config: IdleUiContext['config'], item: EquipmentItem, rol
 
   if (singleMain !== undefined) {
     const mainRow = el('div', 'idle-roster__gmain');
-    mainRow.append(el('span', 'idle-roster__gmaintag', '主'), el('span', 'idle-roster__gmainval', modText(singleMain)));
+    mainRow.append(el('span', 'idle-roster__gmaintag', t('idle.roster.mainStat')), el('span', 'idle-roster__gmainval', modText(singleMain)));
     wrap.append(mainRow);
   }
 
@@ -406,9 +396,15 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
           const rerollBtn = el('button', 'idle-gmodal__menubtn');
           rerollBtn.type = 'button';
           rerollBtn.disabled = rerollPrice === null || latestSave.wallet.universalFragments < rerollPrice;
+          const rerollCostWrap = el('span', 'idle-gmodal__menucost');
+          if (rerollPrice === null) {
+            rerollCostWrap.textContent = t('idle.roster.allLocked');
+          } else {
+            rerollCostWrap.append(resourceIcon('fragments'), document.createTextNode(num(rerollPrice)));
+          }
           rerollBtn.append(
             el('div', 'idle-gmodal__menutitle', t('idle.roster.reroll')),
-            el('span', 'idle-gmodal__menucost', rerollPrice === null ? t('idle.roster.allLocked') : t('idle.roster.shardsCost', { cost: rerollPrice })),
+            rerollCostWrap,
           );
           rerollBtn.addEventListener('click', (): void => {
             const current = ctx.getSave();
@@ -424,9 +420,15 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
           const enhanceBtn = el('button', 'idle-gmodal__menubtn');
           enhanceBtn.type = 'button';
           enhanceBtn.disabled = latestItem.level >= 20 || latestSave.wallet.gold < enhPrice;
+          const enhCostWrap = el('span', 'idle-gmodal__menucost');
+          if (latestItem.level >= 20) {
+            enhCostWrap.textContent = 'MAX';
+          } else {
+            enhCostWrap.append(resourceIcon('gold'), document.createTextNode(num(enhPrice)));
+          }
           enhanceBtn.append(
-            el('div', 'idle-gmodal__menutitle', latestItem.level >= 20 ? '已滿級 (Lv.20)' : `強化 → Lv.${String(latestItem.level + 1)}`),
-            el('span', 'idle-gmodal__menucost', latestItem.level >= 20 ? 'MAX' : `金幣 ${num(enhPrice)}`),
+            el('div', 'idle-gmodal__menutitle', latestItem.level >= 20 ? localGearModalText('maxed') : localGearModalText('levelUpOne')),
+            enhCostWrap,
           );
           enhanceBtn.addEventListener('click', (): void => {
             const res = enhanceEquipment(ctx.getSave(), latestItem.uid, config);
@@ -438,12 +440,27 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
           menuBox.append(enhanceBtn);
 
           if (latestItem.level < 20) {
+            let maxLevel = latestItem.level;
+            let maxGold = 0;
+            let budget = latestSave.wallet.gold;
+            while (maxLevel < 20) {
+              const stepCost = enhanceCost({ ...latestItem, level: maxLevel }, config.balance);
+              if (budget < stepCost) break;
+              budget -= stepCost;
+              maxGold += stepCost;
+              maxLevel += 1;
+            }
+            const canReachAny = maxLevel > latestItem.level;
+            const targetLv = canReachAny ? maxLevel : latestItem.level + 1;
+            const shownCost = canReachAny ? maxGold : enhPrice;
             const enhMaxBtn = el('button', 'idle-gmodal__menubtn idle-gmodal__menubtn--gold');
             enhMaxBtn.type = 'button';
-            enhMaxBtn.disabled = latestSave.wallet.gold < enhPrice;
+            enhMaxBtn.disabled = !canReachAny;
+            const maxCostWrap = el('span', 'idle-gmodal__menucost');
+            maxCostWrap.append(resourceIcon('gold'), document.createTextNode(num(shownCost)));
             enhMaxBtn.append(
-              el('div', 'idle-gmodal__menutitle', '強化至最高等級'),
-              el('span', 'idle-gmodal__menucost', 'Lv.20'),
+              el('div', 'idle-gmodal__menutitle', localGearModalText('enhanceTo', targetLv)),
+              maxCostWrap,
             );
             enhMaxBtn.addEventListener('click', (): void => {
               let current = ctx.getSave();
@@ -489,7 +506,7 @@ function buildGearSlots(ctx: IdleUiContext, save: IdleSave, charId: string): HTM
           ctx.openModal({
             title: `${slotName(slot)} · ${itemName(config, latestItem)}`,
             body: modalBody,
-            actions: [{ label: t('common.close') }],
+            actions: [],
           });
         };
         renderModal();
@@ -565,8 +582,17 @@ function buildPanel(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLEle
 
   const actions = el('div', 'idle-actions idle-roster__actions');
   const levelCost = characterLevelCost(owned.level, balance);
-  const levelUp = el('button', 'idle-btn idle-btn--sm idle-btn--primary', `${t('idle.roster.levelUp')}（${t('idle.roster.cost', { gold: num(levelCost.gold), exp: num(levelCost.exp) })}）`);
+  const makeCostChip = (kind: 'gold' | 'exp' | 'essence' | 'universal', value: string): HTMLElement => {
+    const chip = el('span', 'idle-roster__costchip');
+    chip.append(resourceIcon(kind), document.createTextNode(value));
+    return chip;
+  };
+
+  const levelUp = el('button', 'idle-btn idle-btn--sm idle-btn--primary idle-roster__actbtn');
   levelUp.type = 'button';
+  const lvOneCosts = el('span', 'idle-roster__actcost');
+  lvOneCosts.append(makeCostChip('gold', num(levelCost.gold)), makeCostChip('exp', num(levelCost.exp)));
+  levelUp.append(el('span', 'idle-roster__actlabel', localCharBtnText('levelUpOne')), lvOneCosts);
   levelUp.disabled = atCap || save.wallet.gold < levelCost.gold || save.wallet.exp < levelCost.exp;
   levelUp.addEventListener('click', (): void => {
     const result = levelUpCharacterBy(ctx.getSave(), charId, config, 1);
@@ -574,9 +600,31 @@ function buildPanel(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLEle
   });
   actions.append(levelUp);
 
-  const levelMax = el('button', 'idle-btn idle-btn--sm', t('idle.roster.levelUpMax'));
+  let maxLv = owned.level;
+  let maxGold = 0;
+  let maxExp = 0;
+  let budgetGold = save.wallet.gold;
+  let budgetExp = save.wallet.exp;
+  while (maxLv < cap) {
+    const step = characterLevelCost(maxLv, balance);
+    if (budgetGold < step.gold || budgetExp < step.exp) break;
+    budgetGold -= step.gold;
+    budgetExp -= step.exp;
+    maxGold += step.gold;
+    maxExp += step.exp;
+    maxLv += 1;
+  }
+  const canMulti = maxLv > owned.level;
+  const shownMaxLv = canMulti ? maxLv : Math.min(cap, owned.level + 1);
+  const shownMaxGold = canMulti ? maxGold : levelCost.gold;
+  const shownMaxExp = canMulti ? maxExp : levelCost.exp;
+
+  const levelMax = el('button', 'idle-btn idle-btn--sm idle-roster__actbtn');
   levelMax.type = 'button';
-  levelMax.disabled = levelUp.disabled;
+  const lvMaxCosts = el('span', 'idle-roster__actcost');
+  lvMaxCosts.append(makeCostChip('gold', num(shownMaxGold)), makeCostChip('exp', num(shownMaxExp)));
+  levelMax.append(el('span', 'idle-roster__actlabel', localCharBtnText('levelUpTo', shownMaxLv)), lvMaxCosts);
+  levelMax.disabled = !canMulti;
   levelMax.addEventListener('click', (): void => {
     const result = levelUpCharacterBy(ctx.getSave(), charId, config, 1000);
     if (result !== null) ctx.commit(result.save);
@@ -584,8 +632,11 @@ function buildPanel(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLEle
   actions.append(levelMax);
 
   const breakCost = breakthroughCost(owned.breakthrough, balance);
-  const breakthrough = el('button', 'idle-btn idle-btn--sm', `${t('idle.roster.breakthrough')}（${t('idle.roster.breakCost', { gold: num(breakCost.gold), essence: num(breakCost.essence) })}）`);
+  const breakthrough = el('button', 'idle-btn idle-btn--sm idle-roster__actbtn');
   breakthrough.type = 'button';
+  const brkCosts = el('span', 'idle-roster__actcost');
+  brkCosts.append(makeCostChip('gold', num(breakCost.gold)), makeCostChip('essence', num(breakCost.essence)));
+  breakthrough.append(el('span', 'idle-roster__actlabel', localCharBtnText('breakthrough')), brkCosts);
   breakthrough.disabled = !canBreak || !atCap || save.wallet.gold < breakCost.gold || save.wallet.essence < breakCost.essence;
   breakthrough.title = atCap ? '' : t('idle.roster.needBreakthrough');
   breakthrough.addEventListener('click', (): void => {
@@ -594,8 +645,11 @@ function buildPanel(ctx: IdleUiContext, save: IdleSave, charId: string): HTMLEle
   });
   actions.append(breakthrough);
 
-  const universal = el('button', 'idle-btn idle-btn--sm', `${t('idle.roster.useUniversal')}（${save.ledger.universalConstellations}）`);
+  const universal = el('button', 'idle-btn idle-btn--sm idle-roster__actbtn');
   universal.type = 'button';
+  const uniCosts = el('span', 'idle-roster__actcost');
+  uniCosts.append(makeCostChip('universal', String(save.ledger.universalConstellations)));
+  universal.append(el('span', 'idle-roster__actlabel', localCharBtnText('universal')), uniCosts);
   universal.disabled = save.ledger.universalConstellations < 1 || owned.constellation >= balance.shards.maxConstellation;
   universal.addEventListener('click', (): void => {
     const next = useUniversalOn(ctx.getSave(), charId, config);

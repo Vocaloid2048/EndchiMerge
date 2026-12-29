@@ -25,30 +25,38 @@ export function showModal(root: HTMLElement, options: ModalOptions): void {
   });
 
   const card = el('div', 'idle-card idle-modal__card');
+  const head = el('div', 'idle-modal__head');
   const title = el('h2', 'idle-modal__title', options.title);
-  card.append(title);
+  const closeBtn = el('button', 'idle-modal__close', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Close');
+  closeBtn.addEventListener('click', (): void => closeModal());
+  head.append(title, closeBtn);
+  card.append(head);
 
   if (options.lines !== undefined) {
     for (const line of options.lines) card.append(el('p', 'idle-modal__line', line));
   }
   if (options.body !== undefined) card.append(options.body);
 
-  const actions = el('div', 'idle-modal__actions');
-
-  for (const action of options.actions) {
-    const button = el('button', action.primary === true ? 'idle-btn idle-btn--primary' : 'idle-btn', action.label);
-    button.type = 'button';
-    button.addEventListener('click', (): void => {
-      closeModal();
-      action.onClick?.();
-    });
-    actions.append(button);
+  let actions: HTMLElement | null = null;
+  if (options.actions.length > 0) {
+    actions = el('div', 'idle-modal__actions');
+    for (const action of options.actions) {
+      const button = el('button', action.primary === true ? 'idle-btn idle-btn--primary' : 'idle-btn', action.label);
+      button.type = 'button';
+      button.addEventListener('click', (): void => {
+        closeModal();
+        action.onClick?.();
+      });
+      actions.append(button);
+    }
+    card.append(actions);
   }
-  card.append(actions);
   overlay.append(card);
   root.append(overlay);
   activeModal = overlay;
-  actions.querySelector<HTMLButtonElement>('.idle-btn--primary')?.focus();
+  actions?.querySelector<HTMLButtonElement>('.idle-btn--primary')?.focus();
 }
 
 /** 建立浮動提示節點（由外殼控制顯示時間）。 / Builds the toast node (the shell controls its lifetime). */

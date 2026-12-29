@@ -10,6 +10,7 @@ import { combatPower } from '../../core/stats';
 import type { IdleUiContext } from '../context';
 import { renderCharGrid } from '../chargrid';
 import { attrName, charName, num, portraitUrl, rarityClass } from '../format';
+import { localResonanceText } from '../i18nData';
 import { attrIcon, uiIcon } from '../icons';
 import { evaluateResonance, RAINBOW_START_ENERGY, RAINBOW_ULT_CHARGE, SAME_ELEMENT_ATK_BONUS } from '../../core/resonance';
 
@@ -213,14 +214,14 @@ export function renderTeam(ctx: IdleUiContext): HTMLElement {
   const resRow = el('div', 'idle-team__resonance');
   for (const entry of resonance.sameElements) {
     const chip = el('span', 'idle-chip idle-chip--good idle-team__reschip');
-    chip.append(attrIcon(entry.attribute), document.createTextNode(`${attrName(config, entry.attribute)}共鳴(${String(entry.count)})：攻擊 +${String(Math.round(SAME_ELEMENT_ATK_BONUS * 100))}%`));
+    chip.append(attrIcon(entry.attribute), document.createTextNode(localResonanceText('same', { count: entry.count, atkPct: Math.round(SAME_ELEMENT_ATK_BONUS * 100) })));
     resRow.append(chip);
   }
   if (resonance.rainbow) {
-    resRow.append(el('span', 'idle-chip idle-chip--accent idle-team__reschip', `多元共鳴：氣力 +${String(RAINBOW_START_ENERGY)}・充能 +${String(Math.round(RAINBOW_ULT_CHARGE * 100))}%`));
+    resRow.append(el('span', 'idle-chip idle-chip--accent idle-team__reschip', localResonanceText('rainbow', { energy: RAINBOW_START_ENERGY, chargePct: Math.round(RAINBOW_ULT_CHARGE * 100) })));
   }
   if (resRow.childElementCount === 0) {
-    resRow.append(el('span', 'idle-muted idle-team__reshint', '共鳴提示：同屬性 2 位攻擊 +15%｜4 位不同屬性氣力 +15・充能 +10%'));
+    resRow.append(el('span', 'idle-muted idle-team__reshint', localResonanceText('hint', { atkPct: Math.round(SAME_ELEMENT_ATK_BONUS * 100), energy: RAINBOW_START_ENERGY, chargePct: Math.round(RAINBOW_ULT_CHARGE * 100) })));
   }
   stage.append(resRow);
 

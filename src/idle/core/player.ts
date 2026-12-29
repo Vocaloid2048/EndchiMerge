@@ -876,10 +876,18 @@ export function setDesignatedChar(save: IdleSave, charId: string, config: IdleCo
   return { ...save, gacha: setDesignatedPool(save.gacha, charId) };
 }
 
-/** 改範圍池名單（須為指定人數、不重複、不含管理員）。 / Sets the range-pool list (excludes admin). */
+/** 改範圍池名單（須為指定人數、不重複、僅限 3★ 且不含管理員）。 / Sets the range-pool list (3★ only, excludes admin). */
 export function setRangeChars(save: IdleSave, ids: readonly string[], config: IdleConfig): IdleSave | null {
   if (ids.length !== config.gacha.rangeSize || new Set(ids).size !== ids.length) return null;
-  if (!ids.every((id) => id !== 'admin' && config.characters.characters.some((entry) => entry.id === id))) return null;
+  if (
+    !ids.every((id) => {
+      if (id === 'admin') return false;
+      const entry = config.characters.characters.find((c) => c.id === id);
+      return entry !== undefined && entry.rarity >= config.gacha.designatedRarity;
+    })
+  ) {
+    return null;
+  }
 
   return { ...save, gacha: setRangePool(save.gacha, ids) };
 }
