@@ -146,7 +146,7 @@ async function bootstrap(): Promise<void> {
 async function bootMenu(options: { host: HTMLElement; preferences: PreferencesStore }): Promise<void> {
   const branding = await loadBranding();
 
-  document.title = `${branding.gameName} ${branding.gameNameZh}`;
+  document.title = 'Endchi 方團團';
 
   let syncMusicBtn: (() => void) | null = null;
   const homeSettings = createHomeSettings({
